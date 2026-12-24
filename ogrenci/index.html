@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Çalışma sayfanız</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Lora:wght@400;700&display=swap">
+<style>
+  /* Renkler ve yazı tipleri kitapçıkla aynıdır (Kitapcik/Uretim/sablon/temel.typ). */
+  :root {
+    --ana: #173242; --vurgu: #1f7a6d; --ince: #e8eef0; --cizgi: #b9c6cb;
+    --uyari: #a1461f; --yumusak: #f5f8f9; --soluk: #546a76;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--ana); font: 17px/1.55 Lato, "Segoe UI", sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 28px 20px 64px; }
+  h1, h2 { font-family: Lora, Georgia, serif; line-height: 1.25; margin: 0; }
+  h1 { font-size: 30px; font-weight: 400; }
+  h2 { font-size: 21px; padding-bottom: 6px; border-bottom: 2px solid var(--vurgu); }
+  p { margin: 10px 0; }
+  .soluk { color: var(--soluk); }
+  .kucuk { font-size: 15px; }
+  section { margin-top: 40px; }
+
+  fieldset, .soru { border: 0; margin: 24px 0 0; padding: 0; min-width: 0; }
+  legend, .soru > label { display: block; padding: 0; font-weight: 700; }
+  .ipucu { display: block; color: var(--soluk); font-size: 15px; font-weight: 400; }
+  input[type=text], input[type=email], input[type=date], textarea {
+    display: block; width: 100%; margin-top: 8px; padding: 11px 12px; border: 1px solid var(--cizgi); border-radius: 6px;
+    background: #fff; color: inherit; font: inherit; min-height: 48px;
+  }
+  textarea { min-height: 104px; resize: vertical; }
+
+  .secenekler { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .secenek { position: relative; }
+  .secenek input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .secenek span {
+    display: flex; align-items: center; justify-content: center; min-width: 48px; min-height: 46px; padding: 8px 16px;
+    border: 1px solid var(--cizgi); border-radius: 6px; background: #fff;
+  }
+  .secenek input:hover + span { border-color: var(--vurgu); }
+  .secenek input:checked + span { border-color: var(--vurgu); background: var(--vurgu); color: #fff; font-weight: 700; }
+  .secenek input:disabled + span { color: var(--soluk); background: var(--ince); }
+  .secenek input:disabled { cursor: default; }
+
+  :is(input, textarea, button, summary, h1):focus-visible, .secenek input:focus-visible + span { outline: 3px solid var(--vurgu); outline-offset: 2px; }
+  h1:focus { outline: none; }
+
+  .hata { display: block; margin-top: 6px; color: var(--uyari); font-size: 15px; font-weight: 700; }
+  .hata:empty { display: none; }
+  .hatali input[type=text], .hatali input[type=email], .hatali input[type=date], .hatali textarea { border-color: var(--uyari); }
+
+  .dugme {
+    width: 100%; min-height: 52px; margin-top: 24px; padding: 12px 20px; border: 0; border-radius: 6px;
+    background: var(--vurgu); color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+  }
+  .dugme:hover { background: #17604f; }
+  .dugme:disabled { background: var(--soluk); cursor: progress; }
+  [hidden] { display: none !important; }
+</style>
+
+<style>
+  h3 { font-size: 18px; margin: 0; }
+  #pin { max-width: 180px; font-size: 24px; letter-spacing: 8px; text-align: center; }
+  .baglanti { border: 0; background: none; padding: 10px 0; color: var(--vurgu); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  .satir { display: flex; gap: 10px; align-items: center; margin-top: 16px; }
+  .satir input { width: 22px; height: 22px; accent-color: var(--vurgu); }
+  .haftalar { display: flex; gap: 6px; margin-top: 20px; }
+  .haftalar button { flex: 1; min-width: 0; min-height: 46px; padding: 0; border: 1px solid var(--cizgi); border-radius: 6px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
+  .haftalar button.tamam { background: var(--ince); }
+  .haftalar button[aria-current=true] { background: var(--vurgu); border-color: var(--vurgu); color: #fff; font-weight: 700; }
+  .haftalar button:disabled { border-style: dashed; color: var(--soluk); cursor: default; }
+  a.dugme { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  .gun { padding: 16px 0; border-bottom: 1px solid var(--ince); }
+  .gun > p { margin: 2px 0 0; }
+  .ikili { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .sec { min-height: 46px; padding: 8px 16px; border: 1px solid var(--cizgi); border-radius: 6px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
+  .sec:hover { border-color: var(--vurgu); }
+  .sec[aria-pressed=true] { border-color: var(--vurgu); background: var(--vurgu); color: #fff; font-weight: 700; }
+  .sec:disabled { cursor: progress; }
+  .puanlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 12px; align-items: end; }
+  .kutu { margin-top: 12px; padding: 12px 14px; border-radius: 6px; background: var(--yumusak); }
+  .kutu p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cevap { border-left: 4px solid var(--vurgu); }
+  .ikincil { background: #fff; color: var(--vurgu); border: 1px solid var(--vurgu); margin-top: 12px; }
+  .ikincil:hover { background: var(--yumusak); }
+  audio { display: block; width: 100%; margin-top: 12px; }
+  input[type=file] { display: block; width: 100%; margin-top: 8px; font: inherit; }
+  ::file-selector-button { min-height: 44px; margin-right: 10px; padding: 8px 14px; border: 1px solid var(--cizgi); border-radius: 6px; background: #fff; color: var(--ana); font: inherit; cursor: pointer; }
+  label.soru { display: block; margin-top: 16px; }
+  #bildirim { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 6px; background: var(--ana); color: #fff; }
+  #bildirim.kotu { background: var(--uyari); }
+</style>
+</head>
+<body>
+<main>
+  <form id="giris" novalidate>
+    <h1>Çalışma sayfanız</h1>
+    <div class="soru">
+      <label for="pin">4 haneli PIN'iniz</label>
+      <input type="text" id="pin" inputmode="numeric" maxlength="4" autocomplete="off">
+    </div>
+    <div class="satir"><input type="checkbox" id="hatirla"><label for="hatirla">Bu cihazda hatırla <span class="ipucu">Cihazı başkaları da kullanıyorsa işaretlemeyin.</span></label></div>
+    <button class="dugme" id="ac">Aç</button>
+    <span class="hata" id="giris-hata" role="alert"></span>
+    <button type="button" class="baglanti" id="unuttum">PIN'imi unuttum</button>
+    <p id="pin-mesaj" role="status"></p>
+  </form>
+  <div id="sayfa" hidden></div>
+</main>
+<div id="bildirim" role="status" hidden></div>
+
+<script>
+/**
+ * Google'daki işlevi çağırır (Sunucu/Kod.gs doPost), cevabı döner. Bağlantı yoksa ya da işlev hata verirse hata fırlatır.
+ * credentials: 'omit' şart: hesap bilgisi giderse, birden çok Google hesabı açık telefonda Google isteği başka adrese çeviriyor ve istek kayboluyor.
+ * Başlık eklenmez: eklenirse tarayıcı önce izin sorar, Google o soruya cevap vermez.
+ */
+const sunucu = async (islev, ...arg) => (await fetch("https://script.google.com/macros/s/AKfycbw9k_W6WPkQ1T0Ccw8Lqfjw-8sKCqQZUpEScgbSFC4UG0Qh7ZrScMBS15qsJRZ2Ncrm/exec", { method: 'POST', credentials: 'omit', body: JSON.stringify({ islev, arg }) })).json();
+</script>
+
+<script>
+const KOD = new URLSearchParams(location.search).get('o') || '';
+const METIN_SINIRI = 3000, FOTOGRAF_SINIRI = 3, DOSYA_SINIRI = 10485760;
+const KAYIT_SINIRI = 5 * 60; // saniye
+
+const bul = id => document.getElementById(id);
+const kimlik = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+const sayi = n => n.toLocaleString('tr-TR');
+const tarih = (t, yil) => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: yil ? 'numeric' : undefined, timeZone: 'UTC' });
+let pin = '', durum = null, secili = 0, mesgul = false;
+
+/** Öğe kurar. Metin her zaman metin olarak eklenir, HTML olarak yorumlanmaz. */
+function o(ad, oz, ...ic) {
+  const e = document.createElement(ad);
+  for (const [k, d] of Object.entries(oz || {})) {
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), d);
+    else if (k in e && k !== 'list') e[k] = d;
+    else e.setAttribute(k, d);
+  }
+  e.append(...ic.flat().filter(x => x !== null && x !== undefined && x !== false && x !== ''));
+  return e;
+}
+
+// Bazı tarayıcılar bu sayfada kaydı engeller, o zaman PIN her açılışta sorulur
+const hafiza = {
+  al: () => { try { return localStorage.getItem('pin-' + KOD) || ''; } catch { return ''; } },
+  yaz: d => { try { if (d) localStorage.setItem('pin-' + KOD, d); else localStorage.removeItem('pin-' + KOD); } catch { /* kayıt kapalı */ } },
+};
+
+const cagir = (islev, ...arg) => sunucu(islev, KOD, ...arg);
+
+let bildirimSaati;
+function bildir(metin, kotu) {
+  const b = bul('bildirim');
+  b.textContent = metin;
+  b.classList.toggle('kotu', !!kotu);
+  b.hidden = false;
+  clearTimeout(bildirimSaati);
+  bildirimSaati = setTimeout(() => { b.hidden = true; }, kotu ? 7000 : 3000);
+}
+
+const BAGLANTI_HATASI = 'Kaydedilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.';
+
+/** Kaydeder, güncel durumu gösterir. Başarısızsa ekrandaki her şey olduğu gibi kalır. Dönen: başarılı mı? */
+async function kaydet(islev, veri, sonuc, dugme) {
+  if (mesgul) return false;
+  mesgul = true;
+  const yazi = dugme.textContent;
+  dugme.disabled = true;
+  if (dugme.classList.contains('dugme')) dugme.textContent = 'Gönderiliyor…'; else bildir('Kaydediliyor…');
+  try {
+    const y = await cagir(islev, pin, veri);
+    if (y.giris) { hafiza.yaz(''); girisGoster(y.mesaj); return false; }
+    if (!y.durum) { bildir(y.mesaj, true); return false; }
+    const once = acikSayisi();
+    durum = y.durum;
+    const yeni = acikSayisi() > once && once > 0;
+    bildir(yeni ? 'Hafta tamam. Sıradaki haftanız açıldı.' : sonuc);
+    return true;
+  } catch {
+    bildir(BAGLANTI_HATASI, true);
+    return false;
+  } finally {
+    mesgul = false;
+    dugme.disabled = false;
+    dugme.textContent = yazi;
+  }
+}
+
+const acikSayisi = () => durum && durum.program ? durum.program.haftalar.filter(h => h.acik).length : 0;
+
+// ---------------- Giriş ----------------
+function girisGoster(mesaj) {
+  bul('sayfa').hidden = true;
+  bul('giris').hidden = false;
+  bul('giris-hata').textContent = mesaj || '';
+  bul('pin').value = '';
+  bul('pin').focus();
+}
+
+async function ac(girilen, sakla) {
+  bul('ac').disabled = true;
+  bul('ac').textContent = 'Açılıyor…';
+  bul('giris-hata').textContent = '';
+  try {
+    const y = await cagir('ogrenciAc', girilen);
+    if (!y.durum) { hafiza.yaz(''); return girisGoster(y.mesaj); }
+    pin = girilen;
+    if (sakla) hafiza.yaz(pin);
+    durum = y.durum;
+    secili = Math.max(0, acikSayisi() - 1);
+    bul('giris').hidden = true;
+    bul('sayfa').hidden = false;
+    ciz();
+    bul('sayfa').querySelector('h1').focus();
+  } catch {
+    girisGoster('Sayfa açılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.');
+  } finally {
+    bul('ac').disabled = false;
+    bul('ac').textContent = 'Aç';
+  }
+}
+
+bul('giris').addEventListener('submit', olay => {
+  olay.preventDefault();
+  const girilen = bul('pin').value.trim();
+  if (!/^\d{4}$/.test(girilen)) { bul('giris-hata').textContent = '4 rakam yazın.'; return bul('pin').focus(); }
+  ac(girilen, bul('hatirla').checked);
+});
+
+bul('unuttum').addEventListener('click', async () => {
+  bul('unuttum').disabled = true;
+  try { bul('pin-mesaj').textContent = (await cagir('pinYenile')).mesaj; } catch { bul('pin-mesaj').textContent = 'İstek gönderilemedi. İnternet bağlantınızı kontrol edin.'; }
+  bul('unuttum').disabled = false;
+});
+
+// Yazılıp gönderilmeyen metin, puan ve fotoğraf, sayfa yeniden çizilince (gün işaretleme) kaybolmasın
+const taslak = {};
+
+// ---------------- Test puanı ----------------
+function puanBolumu(test, hafta, gun) {
+  const sonuc = test.sonuc && o('div', { className: 'kutu' },
+    o('p', {}, o('b', {}, test.sonuc.satirlar.every(s => s.yeterli) ? 'Bütün sınırların üstündesiniz.' : 'Sınırın altında kalan bölüm var.')),
+    test.sonuc.satirlar.map(s => o('p', {}, s.ad + ': ' + sayi(s.puan) + '/' + s.enCok + (s.sinir === null ? '' : s.yeterli ? ', yeterli (sınır ' + s.sinir + ')' : ', sınırın altında (sınır ' + s.sinir + ')'))));
+  const girisler = {}, anahtar = 'puan-' + hafta + '-' + gun, yazilan = taslak[anahtar] = taslak[anahtar] || {};
+  const form = o('form', { noValidate: true, onsubmit: async olay => {
+    olay.preventDefault();
+    const puanlar = {}, bozuk = [];
+    for (const a of test.alanlar) {
+      const yazi = girisler[a.ad].value.trim().replace(',', '.');
+      puanlar[a.ad] = yazi === '' ? NaN : Number(yazi);
+      if (!(puanlar[a.ad] >= 0 && puanlar[a.ad] <= a.enCok)) bozuk.push(a.ad + ' (0 ile ' + a.enCok + ' arası)');
+    }
+    hata.textContent = bozuk.length ? 'Puanı kontrol edin: ' + bozuk.join(', ') : '';
+    if (!bozuk.length && await kaydet('puanKaydet', { hafta, gun, puanlar }, 'Puanınız kaydedildi.', dugme)) { delete taslak[anahtar]; ciz(); }
+  } });
+  const hata = o('span', { className: 'hata', role: 'alert' }), dugme = o('button', { className: 'dugme ikincil' }, test.sonuc ? 'Puanı düzelt' : 'Puanı kaydet');
+  form.append(o('div', { className: 'puanlar' }, test.alanlar.map(a => {
+    const eski = test.sonuc && test.sonuc.satirlar.find(s => s.ad === a.ad);
+    girisler[a.ad] = o('input', { type: 'text', inputMode: 'decimal', maxLength: 5, autocomplete: 'off', value: yazilan[a.ad] !== undefined ? yazilan[a.ad] : eski ? String(eski.puan).replace('.', ',') : '',
+      oninput: olay => { yazilan[a.ad] = olay.target.value; } });
+    return o('label', {}, a.ad, o('span', { className: 'ipucu' }, 'en çok ' + a.enCok), girisler[a.ad]);
+  })), hata, dugme);
+  return [sonuc, form];
+}
+
+// ---------------- Günler ----------------
+function gunBolumu(h, g, i) {
+  const gun = i + 1;
+  const kaydetGun = (olay, d, zorluk) => kaydet('gunKaydet', { hafta: h.no, gun, durum: d, zorluk }, 'Kaydedildi.', olay.currentTarget).then(t => {
+    if (!t) return;
+    ciz();
+    const yeni = bul('gun-' + gun + (zorluk ? '-' + zorluk : '-' + d));
+    if (yeni) yeni.focus({ preventScroll: true });
+  });
+  const dugme = (yazi, basili, is) => o('button', { type: 'button', id: 'gun-' + gun + '-' + yazi[0].toLowerCase() + yazi.slice(1), className: 'sec', 'aria-pressed': String(basili), onclick: is }, yazi);
+  return o('div', { className: 'gun' },
+    o('h3', {}, 'Gün ' + gun), o('p', {}, g.ad),
+    o('div', { className: 'ikili', role: 'group', 'aria-label': 'Gün ' + gun },
+      dugme('Tamamladım', g.durum === 'tamamladım', e => kaydetGun(e, 'tamamladım', g.zorluk)),
+      dugme('Tamamlayamadım', g.durum === 'tamamlayamadım', e => kaydetGun(e, 'tamamlayamadım', ''))),
+    g.durum === 'tamamladım' && o('div', { className: 'ikili', role: 'group', 'aria-label': 'Gün ' + gun + ' nasıldı?' },
+      ['kolaydı', 'uygundu', 'zordu'].map(z => dugme(z[0].toUpperCase() + z.slice(1), g.zorluk === z, e => kaydetGun(e, 'tamamladım', z)))),
+    g.durum === 'tamamlayamadım' && o('p', { className: 'soluk kucuk' }, 'Sorun değil. Bitirince "Tamamladım"a dokunun.'),
+    g.test && puanBolumu(g.test, h.no, gun));
+}
+
+// ---------------- Yazı, kayıt, soru ----------------
+function gonderilenler(liste, tur) {
+  return liste.filter(t => t.tur === tur).map(t => o('div', { className: 'kutu' + (t.cevap ? ' cevap' : '') },
+    o('p', { className: 'soluk kucuk' }, tarih(t.zaman) + ', gönderildi' + (t.dosya ? tur === 'yazı' ? ', ' + t.dosya + ' fotoğraf' : ', 1 kayıt' : '')),
+    t.metin && o('p', {}, t.metin),
+    t.cevap && [o('p', {}, o('b', {}, tur === 'soru' ? 'Cevap' : 'Düzeltme')), o('p', {}, t.cevap)]));
+}
+
+const oku64 = blob => new Promise((tamam, hata) => { const r = new FileReader(); r.onload = () => tamam(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = hata; r.readAsDataURL(blob); });
+
+/** Fotoğraf telefonda küçültülür: yükleme kısalır, çekildiği yerin bilgisi gitmez. */
+async function fotografKucult(dosya) {
+  const url = URL.createObjectURL(dosya);
+  try {
+    const r = new Image();
+    r.src = url;
+    await r.decode();
+    const oran = Math.min(1, 1800 / Math.max(r.naturalWidth, r.naturalHeight));
+    const t = o('canvas', { width: Math.round(r.naturalWidth * oran), height: Math.round(r.naturalHeight * oran) });
+    t.getContext('2d').drawImage(r, 0, 0, t.width, t.height);
+    return await new Promise((tamam, hata) => t.toBlob(b => b ? tamam(b) : hata(new Error('boş')), 'image/jpeg', 0.82));
+  } finally { URL.revokeObjectURL(url); }
+}
+
+function metinFormu({ anahtar, tur, hafta, etiket, ipucu, satir, sinir, fotograf, dugmeYazisi, sonuc }) {
+  let no = kimlik();
+  const kutu = o('textarea', { rows: satir, maxLength: sinir, value: taslak[anahtar] || '', oninput: () => { taslak[anahtar] = kutu.value; no = kimlik(); } });
+  const dosya = fotograf && o('input', { type: 'file', accept: 'image/*', multiple: true, onchange: () => { taslak[anahtar + '-foto'] = dosya.files; no = kimlik(); } });
+  if (dosya && taslak[anahtar + '-foto']) dosya.files = taslak[anahtar + '-foto'];
+  const hata = o('span', { className: 'hata', role: 'alert' }), dugme = o('button', { className: 'dugme' }, dugmeYazisi);
+  return o('form', { noValidate: true, onsubmit: async olay => {
+    olay.preventDefault();
+    hata.textContent = '';
+    const metin = kutu.value.trim(), secilen = dosya ? [...dosya.files] : [];
+    if (!metin) { hata.textContent = tur === 'soru' ? 'Sorunuzu yazın.' : 'Yazınızı kutuya yazın.'; return kutu.focus(); }
+    if (secilen.length > FOTOGRAF_SINIRI) { hata.textContent = 'En çok ' + FOTOGRAF_SINIRI + ' fotoğraf seçin.'; return; }
+    const dosyalar = [];
+    try { for (const f of secilen) dosyalar.push({ tur: 'image/jpeg', veri: await oku64(await fotografKucult(f)) }); } catch { hata.textContent = 'Fotoğraf açılamadı. Başka bir fotoğraf seçin.'; return; }
+    if (await kaydet('teslimEt', { no, tur, hafta, metin, dosyalar }, sonuc, dugme)) { delete taslak[anahtar]; delete taslak[anahtar + '-foto']; ciz(); }
+  } },
+  o('label', { className: 'soru' }, o('b', {}, etiket), ipucu && o('span', { className: 'ipucu' }, ipucu), kutu),
+  dosya && o('label', { className: 'soru' }, o('b', {}, 'Fotoğraf'), o('span', { className: 'ipucu' }, 'İsteğe bağlı, en çok ' + FOTOGRAF_SINIRI + ' fotoğraf.'), dosya),
+  hata, dugme);
+}
+
+// Seçilen kayıt da yeniden çizimde korunur: hafta -> { no, blob }
+const kayitlar = {};
+let kaydedici = null;
+function kayitFormu(h) {
+  const hata = o('span', { className: 'hata', role: 'alert' }), yer = o('div');
+  const sec = blob => {
+    hata.textContent = '';
+    if (blob.size > DOSYA_SINIRI) { hata.textContent = 'Dosya çok büyük. En çok 10 MB olabilir.'; return; }
+    kayitlar[h.no] = { no: kimlik(), blob };
+    goster();
+  };
+  const dosya = o('input', { type: 'file', accept: 'audio/*,video/mp4,video/quicktime', onchange: () => { if (dosya.files[0]) sec(dosya.files[0]); } });
+  const kaydet_ = o('button', { type: 'button', className: 'dugme ikincil', onclick: async () => {
+    if (kaydedici) return kaydedici.stop();
+    hata.textContent = '';
+    let akis;
+    try { akis = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch {
+      hata.textContent = 'Mikrofon açılamadı. Telefonunuzun ses kaydedicisiyle kaydedip dosyayı aşağıdan seçin.';
+      return;
+    }
+    const parcalar = [], bas = Date.now();
+    const k = kaydedici = new MediaRecorder(akis, { audioBitsPerSecond: 48000 });
+    k.ondataavailable = e => parcalar.push(e.data);
+    const yaz = () => { const s = Math.floor((Date.now() - bas) / 1000); kaydet_.textContent = 'Kaydı bitir (' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ')'; if (s >= KAYIT_SINIRI && k.state === 'recording') k.stop(); };
+    const saat = setInterval(yaz, 500);
+    k.onstop = () => { clearInterval(saat); akis.getTracks().forEach(t => t.stop()); kaydedici = null; kaydet_.textContent = 'Yeniden kaydet'; sec(new Blob(parcalar, { type: k.mimeType })); };
+    k.start();
+    yaz();
+  } }, 'Kaydı başlat');
+  const gonder = o('button', { className: 'dugme' }, 'Kaydı gönder');
+  const goster = () => {
+    const k = kayitlar[h.no];
+    yer.replaceChildren(...(k ? [o('audio', { controls: true, src: URL.createObjectURL(k.blob) }), gonder] : []));
+  };
+  goster();
+  return o('form', { noValidate: true, onsubmit: async olay => {
+    olay.preventDefault();
+    const k = kayitlar[h.no];
+    if (!k) return;
+    let veri;
+    try { veri = await oku64(k.blob); } catch { hata.textContent = 'Dosya okunamadı. Yeniden seçin.'; return; }
+    if (await kaydet('teslimEt', { no: k.no, tur: 'konuşma', hafta: h.no, metin: '', dosyalar: [{ tur: k.blob.type, veri }] }, 'Kaydınız gönderildi.', gonder)) { delete kayitlar[h.no]; ciz(); }
+  } },
+  navigator.mediaDevices && window.MediaRecorder && kaydet_,
+  o('label', { className: 'soru' }, o('span', { className: 'ipucu' }, 'Ya da telefonunuzdaki kaydı seçin:'), dosya),
+  hata, yer);
+}
+
+// ---------------- Sayfa ----------------
+const kitapcik = (url, yazi) => url ? o('a', { className: 'dugme', href: url, target: '_blank', rel: 'noopener' }, yazi) : o('p', { className: 'kutu' }, 'Kitapçığınız hazırlanıyor. Hazır olunca burada açılır.');
+const bolum = (baslik, ...ic) => o('section', {}, o('h2', {}, baslik), ...ic);
+
+function haftaBolumleri(p, h) {
+  const biten = h.gunler.filter(g => g.durum === 'tamamladım').length;
+  return [
+    bolum(h.sira + '. hafta', o('p', { className: 'soluk' }, 'Planlanan: ' + tarih(h.ilk) + ' ile ' + tarih(h.son) + ' arası. ' + biten + '/6 gün tamam.'),
+      h.sira !== h.no && o('p', { className: 'kucuk' }, 'Kitapçığınızda bu hafta "Hafta ' + h.no + '" adıyla geçer.'),
+      kitapcik(h.kitapcik, 'Kitapçığı aç'), h.gunler.map((g, i) => gunBolumu(h, g, i)),
+      h.tamam && !p.haftalar.some(x => !x.acik) && h.sira === p.haftalar.length && o('p', { className: 'kutu' }, 'Programınızı tamamladınız. Tebrikler!')),
+    bolum('Haftanın yazısı', o('p', {}, 'Kitapçıktaki yeri: ' + h.yazi + '.'), gonderilenler(h.teslimler, 'yazı'),
+      metinFormu({ anahtar: 'yazi-' + h.no, tur: 'yazı', hafta: h.no, etiket: h.teslimler.some(t => t.tur === 'yazı') ? 'Yeniden gönderin' : 'Yazınız', satir: 7, sinir: METIN_SINIRI, fotograf: true, dugmeYazisi: 'Yazıyı gönder', sonuc: 'Yazınız gönderildi.' })),
+    bolum('Haftanın kaydı', o('p', {}, 'Kitapçıktaki yeri: ' + h.konusma + '. En çok 5 dakika konuşun.'), gonderilenler(h.teslimler, 'konuşma'), kayitFormu(h)),
+  ];
+}
+
+function ciz() {
+  // Kayıt sürerken sayfa yeniden çizilmez, kayıt düğmesi ekrandan kaybolurdu
+  if (kaydedici) return;
+  const p = durum.program, d = durum.deneme;
+  const h = p && p.haftalar[secili];
+  bul('sayfa').replaceChildren(...[
+    o('h1', { tabIndex: -1 }, 'Merhaba ' + durum.hitap),
+    p && o('p', {}, p.ad + (p.sinav ? ', sınavınız ' + tarih(p.sinav, true) : '')),
+    !p && !d && o('p', { className: 'kutu' }, 'Programınız hazırlanıyor. Hazır olunca burada görünür.'),
+    d && bolum('Önce Deneme 1', o('p', {}, 'Sınavınız yakın. Hangi haftaları çalışacağınızı bu denemenin sonucuna göre seçeceğim. Süre tutarak çözün, sonra puanınızı yazın.'), kitapcik(d.kitapcik, 'Denemeyi aç'), puanBolumu(d.test, 0, 0)),
+    p && o('div', { className: 'haftalar', role: 'group', 'aria-label': 'Haftalar' }, p.haftalar.map((x, i) => o('button', {
+      type: 'button', disabled: !x.acik, className: x.tamam ? 'tamam' : '', 'aria-current': String(i === secili),
+      'aria-label': x.sira + '. hafta' + (x.acik ? x.tamam ? ', tamam' : '' : ', kapalı'), onclick: () => { if (!kaydedici) { secili = i; ciz(); } else bildir('Önce kaydı bitirin.', true); },
+    }, String(x.sira)))),
+    p && p.haftalar.some(x => !x.acik) && o('p', { className: 'soluk kucuk' }, p.yakin ? 'Haftalar planlanan tarihte açılır.' : 'Altı günü de tamamlayınca sıradaki hafta açılır.'),
+    h && haftaBolumleri(p, h),
+    bolum('Soru sorun', metinFormu({ anahtar: 'soru', tur: 'soru', etiket: 'Sorunuz', ipucu: 'Kitapçıktan soruyorsanız haftayı, günü ve soru numarasını da yazın.', satir: 4, sinir: 1000, dugmeYazisi: 'Soruyu gönder', sonuc: 'Sorunuz gönderildi. Cevabı bu sayfada görürsünüz.' }), gonderilenler(durum.sorular, 'soru')),
+  ].flat(3).filter(Boolean));
+}
+
+if (hafiza.al()) { bul('hatirla').checked = true; ac(hafiza.al(), false); }
+</script>
+</body>
+</html>

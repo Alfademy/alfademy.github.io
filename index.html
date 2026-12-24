@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Çalışma programı başvurusu</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Lora:wght@400;700&display=swap">
+<style>
+  /* Renkler ve yazı tipleri kitapçıkla aynıdır (Kitapcik/Uretim/sablon/temel.typ). */
+  :root {
+    --ana: #173242; --vurgu: #1f7a6d; --ince: #e8eef0; --cizgi: #b9c6cb;
+    --uyari: #a1461f; --yumusak: #f5f8f9; --soluk: #546a76;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--ana); font: 17px/1.55 Lato, "Segoe UI", sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 28px 20px 64px; }
+  h1, h2 { font-family: Lora, Georgia, serif; line-height: 1.25; margin: 0; }
+  h1 { font-size: 30px; font-weight: 400; }
+  h2 { font-size: 21px; padding-bottom: 6px; border-bottom: 2px solid var(--vurgu); }
+  p { margin: 10px 0; }
+  .soluk { color: var(--soluk); }
+  .kucuk { font-size: 15px; }
+  section { margin-top: 40px; }
+
+  fieldset, .soru { border: 0; margin: 24px 0 0; padding: 0; min-width: 0; }
+  legend, .soru > label { display: block; padding: 0; font-weight: 700; }
+  .ipucu { display: block; color: var(--soluk); font-size: 15px; font-weight: 400; }
+  input[type=text], input[type=email], input[type=date], textarea {
+    display: block; width: 100%; margin-top: 8px; padding: 11px 12px; border: 1px solid var(--cizgi); border-radius: 6px;
+    background: #fff; color: inherit; font: inherit; min-height: 48px;
+  }
+  textarea { min-height: 104px; resize: vertical; }
+
+  .secenekler { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .secenek { position: relative; }
+  .secenek input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .secenek span {
+    display: flex; align-items: center; justify-content: center; min-width: 48px; min-height: 46px; padding: 8px 16px;
+    border: 1px solid var(--cizgi); border-radius: 6px; background: #fff;
+  }
+  .secenek input:hover + span { border-color: var(--vurgu); }
+  .secenek input:checked + span { border-color: var(--vurgu); background: var(--vurgu); color: #fff; font-weight: 700; }
+  .secenek input:disabled + span { color: var(--soluk); background: var(--ince); }
+  .secenek input:disabled { cursor: default; }
+
+  :is(input, textarea, button, summary, h1):focus-visible, .secenek input:focus-visible + span { outline: 3px solid var(--vurgu); outline-offset: 2px; }
+  h1:focus { outline: none; }
+
+  .hata { display: block; margin-top: 6px; color: var(--uyari); font-size: 15px; font-weight: 700; }
+  .hata:empty { display: none; }
+  .hatali input[type=text], .hatali input[type=email], .hatali input[type=date], .hatali textarea { border-color: var(--uyari); }
+
+  .dugme {
+    width: 100%; min-height: 52px; margin-top: 24px; padding: 12px 20px; border: 0; border-radius: 6px;
+    background: var(--vurgu); color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+  }
+  .dugme:hover { background: #17604f; }
+  .dugme:disabled { background: var(--soluk); cursor: progress; }
+  [hidden] { display: none !important; }
+</style>
+
+<style>
+  .onay { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 6px; background: var(--yumusak); }
+  .onay input { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: var(--vurgu); }
+  .zamanlar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .zamanlar > b { font-weight: 400; color: var(--soluk); font-size: 15px; }
+  .zamanlar .secenek span { height: 100%; flex-direction: column; text-align: center; line-height: 1.3; padding: 8px 6px; }
+  .zamanlar small { font-size: 14px; font-weight: 400; }
+  .tek { margin-top: 8px; }
+  details { margin-top: 12px; }
+  summary { padding: 8px 0; cursor: pointer; color: var(--vurgu); font-weight: 700; }
+  .web { position: absolute; left: -9999px; }
+</style>
+</head>
+<body>
+<main>
+  <form id="form" novalidate>
+    <h1>Çalışma programı başvurusu</h1>
+    <p>Programınızı size göre hazırlamam için birkaç soru. Yaklaşık 3 dakika sürer. Form A1 ve A2 kurları içindir.</p>
+    <p class="soluk kucuk">Daha önce doldurduysanız aynı e-posta adresiyle yeniden doldurun, bilgileriniz yenilenir.</p>
+
+    <section>
+      <h2>Siz</h2>
+      <div class="soru" data-alan="ad">
+        <label for="ad">Adınız ve soyadınız</label>
+        <input type="text" id="ad" autocomplete="name" maxlength="80">
+      </div>
+      <fieldset data-alan="hitap"><legend>Size nasıl hitap edeyim?</legend><div class="secenekler"></div></fieldset>
+      <div class="soru" data-alan="eposta">
+        <label for="eposta">E-posta adresiniz <span class="ipucu">Programınızın bağlantısı bu adrese gelir.</span></label>
+        <input type="email" id="eposta" autocomplete="email" maxlength="120" inputmode="email" autocapitalize="off" spellcheck="false">
+      </div>
+    </section>
+
+    <section>
+      <h2>Kursunuz ve hedefiniz</h2>
+      <fieldset data-alan="kur"><legend>Hangi kurdasınız?</legend><div class="secenekler"></div></fieldset>
+      <fieldset data-alan="modul"><legend>Şu an hangi modüldesiniz? <span class="ipucu">Bir modülü yeni bitirdiyseniz sıradaki modülü seçin.</span></legend><div class="secenekler"></div></fieldset>
+      <fieldset data-alan="kurum"><legend>Hangi sınava hazırlanıyorsunuz?</legend><div class="secenekler"></div></fieldset>
+      <div class="soru" data-alan="tarih" hidden>
+        <label for="tarih">Sınav tarihiniz <span class="ipucu">Belli değilse boş bırakın.</span></label>
+        <input type="date" id="tarih">
+      </div>
+      <fieldset data-alan="hedef"><legend>Hedef seviyeniz <span class="ipucu">Sınava girecekseniz sınavın seviyesini seçin.</span></legend><div class="secenekler"></div></fieldset>
+    </section>
+
+    <section>
+      <h2>Zamanınız</h2>
+      <fieldset data-alan="dakika"><legend>Günde ne kadar çalışabilirsiniz? <span class="ipucu">Yoğun bir gününüzü düşünün. Programın hızını buna göre ayarlıyorum.</span></legend><div class="secenekler"></div></fieldset>
+      <fieldset data-alan="gun"><legend>Haftada kaç gün çalışabilirsiniz?</legend><div class="secenekler"></div></fieldset>
+      <fieldset data-alan="canli"><legend>Canlı derslere hangi zamanlarda katılabilirsiniz? <span class="ipucu">Uyan bütün zamanları seçin.</span></legend>
+        <div class="zamanlar"><b>Hafta içi</b><b>Hafta sonu</b></div>
+        <div class="tek"></div>
+      </fieldset>
+    </section>
+
+    <section>
+      <h2>Zorlandığınız konular</h2>
+      <fieldset data-alan="zor">
+        <legend>Gördüğünüz konulardan hangileri zor geldi? <span class="ipucu" id="zor-ipucu">Önce kurunuzu ve modülünüzü seçin.</span></legend>
+        <div class="secenekler"></div>
+        <details hidden><summary>A1 konularını göster</summary><div class="secenekler"></div></details>
+      </fieldset>
+      <div class="soru" data-alan="not">
+        <label for="not">Eklemek istedikleriniz <span class="ipucu">İsteğe bağlı. Sağlık, aile ya da benzeri kişisel bilgileri yazmanıza gerek yok.</span></label>
+        <textarea id="not" maxlength="1000"></textarea>
+      </div>
+    </section>
+
+    <section>
+      <h2>Onayınız</h2>
+      <div class="soru" data-alan="onay">
+        <div class="onay"><input type="checkbox" id="onay"><label for="onay" id="onay-metni"></label></div>
+        <p class="soluk kucuk">Bilgilerinizin silinmesini istediğinizde bana yazmanız yeterlidir.</p>
+      </div>
+      <div class="web" aria-hidden="true"><label>Bu kutuyu boş bırakın <input type="text" id="web" tabindex="-1" autocomplete="off"></label></div>
+      <button class="dugme" id="gonder">Gönder</button>
+      <span class="hata" id="genel-hata" role="alert"></span>
+    </section>
+  </form>
+
+  <div id="bitti" hidden>
+    <h1 tabindex="-1">Başvurunuz ulaştı</h1>
+    <p>Programınızı hazırlayıp bağlantınızı <b id="bitti-adres"></b> adresine göndereceğim.</p>
+    <p>Adres yanlışsa sayfayı yenileyip formu doğru adresle yeniden doldurun.</p>
+    <p class="soluk">Metehan Şahin · Alfademy</p>
+  </div>
+</main>
+
+<script>
+/**
+ * Google'daki işlevi çağırır (Sunucu/Kod.gs doPost), cevabı döner. Bağlantı yoksa ya da işlev hata verirse hata fırlatır.
+ * credentials: 'omit' şart: hesap bilgisi giderse, birden çok Google hesabı açık telefonda Google isteği başka adrese çeviriyor ve istek kayboluyor.
+ * Başlık eklenmez: eklenirse tarayıcı önce izin sorar, Google o soruya cevap vermez.
+ */
+const sunucu = async (islev, ...arg) => (await fetch("https://script.google.com/macros/s/AKfycbw9k_W6WPkQ1T0Ccw8Lqfjw-8sKCqQZUpEScgbSFC4UG0Qh7ZrScMBS15qsJRZ2Ncrm/exec", { method: 'POST', credentials: 'omit', body: JSON.stringify({ islev, arg }) })).json();
+</script>
+
+<script>
+const SECENEKLER = {"hitap":["Hanım","Bey","Yalnız adımla"],"kur":["A1","A2"],"modul":[1,2,3,4,5,6,7,8],"kurum":["Goethe","ÖSD","telc","Sınav planım yok"],"hedef":["A1","A2","B1","B2","C1"],"dakika":[30,45,60,90,120],"gun":[3,4,5,6],"canli":["hafta içi sabah","hafta içi öğle","hafta içi öğleden sonra","hafta içi akşam","hafta sonu sabah","hafta sonu öğle","hafta sonu öğleden sonra","hafta sonu akşam"],"kayit":"Canlı derse katılamam"};
+const KONULAR = [{"kur":"A1","modul":1,"ad":"Die Zahlen und Jahreszahlen"},{"kur":"A1","modul":1,"ad":"nicht ve kein"},{"kur":"A1","modul":1,"ad":"Personalpronomen"},{"kur":"A1","modul":1,"ad":"Das Verb und Konjugation"},{"kur":"A1","modul":1,"ad":"Ünlüsü değişen fiiller"},{"kur":"A1","modul":1,"ad":"Sıfatlar 1: sehr groß, zu klein"},{"kur":"A1","modul":2,"ad":"Das Nomen"},{"kur":"A1","modul":2,"ad":"Der Artikel"},{"kur":"A1","modul":2,"ad":"İyelik: sein, ihr, unser, meinen"},{"kur":"A1","modul":2,"ad":"Yer edatları: in, auf, an, unter, neben"},{"kur":"A1","modul":3,"ad":"Der einfache Satz"},{"kur":"A1","modul":3,"ad":"Modalverben"},{"kur":"A1","modul":3,"ad":"Bağlaçlar: und, aber, oder, denn"},{"kur":"A1","modul":4,"ad":"Kasus, Part 1"},{"kur":"A1","modul":4,"ad":"Kasus, Part 2"},{"kur":"A1","modul":4,"ad":"Präfixverben"},{"kur":"A1","modul":4,"ad":"Perfekt und Partizip 2"},{"kur":"A1","modul":4,"ad":"Zamirler: mich, dich, ihn"},{"kur":"A1","modul":4,"ad":"mit, nach, aus, von, zu, bei, für, ohne"},{"kur":"A1","modul":5,"ad":"Imperativ"},{"kur":"A1","modul":5,"ad":"Futur 1"},{"kur":"A1","modul":5,"ad":"Tarih: am ersten Mai"},{"kur":"A1","modul":6,"ad":"Sıfatlar 2: gern, lieber, größer als"},{"kur":"A2","modul":1,"ad":"Wechselpräpositionen"},{"kur":"A2","modul":2,"ad":"Präpositionen mit Akkusativ"},{"kur":"A2","modul":2,"ad":"Präpositionen mit Dativ"},{"kur":"A2","modul":2,"ad":"Deklination der Adjektive"},{"kur":"A2","modul":2,"ad":"Karşılaştırma: größer als, am größten"},{"kur":"A2","modul":3,"ad":"Verben mit Präpositionen"},{"kur":"A2","modul":4,"ad":"Reflexive Verben"},{"kur":"A2","modul":5,"ad":"Kasus, Part 1"},{"kur":"A2","modul":5,"ad":"Kasus, Part 2"},{"kur":"A2","modul":6,"ad":"Ergänzungssätze"},{"kur":"A2","modul":8,"ad":"N-Deklination, Part 2"},{"kur":"A2","modul":8,"ad":"Genitiv"},{"kur":"A2","modul":8,"ad":"Präteritum"},{"kur":"A2","modul":8,"ad":"Relativsätze"}];
+const hatalariBul = function basvuruHatalari_(b, secenekler, konular, bugun) {
+  const hata = {};
+  const var_ = (liste, deger) => liste.indexOf(deger) !== -1;
+  if (typeof b.ad !== 'string' || !/\S+\s+\S+/.test(b.ad.trim()) || b.ad.length > 80) hata.ad = 'Adınızı ve soyadınızı yazın.';
+  if (!var_(secenekler.hitap, b.hitap)) hata.hitap = 'Birini seçin.';
+  if (typeof b.eposta !== 'string' || !/^[^\s@,<>"]+@[^\s@,<>"]+\.[^\s@,<>".]{2,}$/.test(b.eposta.trim()) || b.eposta.length > 120) hata.eposta = 'E-posta adresinizi kontrol edin.';
+  if (!var_(secenekler.kur, b.kur)) hata.kur = 'Kurunuzu seçin.';
+  if (!var_(secenekler.modul, b.modul)) hata.modul = 'Modülünüzü seçin.';
+  if (!var_(secenekler.kurum, b.kurum)) hata.kurum = 'Birini seçin.';
+  if (b.tarih) {
+    const gecerli = /^\d{4}-\d{2}-\d{2}$/.test(b.tarih) && !isNaN(Date.parse(b.tarih)) && new Date(b.tarih).toISOString().slice(0, 10) === b.tarih;
+    if (!gecerli) hata.tarih = 'Tarihi kontrol edin.';
+    else if (b.tarih <= bugun) hata.tarih = 'Sınav tarihi bugünden sonra olmalı.';
+    else if (Number(b.tarih.slice(0, 4)) > Number(bugun.slice(0, 4)) + 3) hata.tarih = 'Yılı kontrol edin.';
+  }
+  if (!var_(secenekler.hedef, b.hedef)) hata.hedef = 'Hedefinizi seçin.';
+  else if (!hata.kur && secenekler.hedef.indexOf(b.hedef) < secenekler.hedef.indexOf(b.kur)) hata.hedef = 'Hedef seviye, bulunduğunuz kurdan düşük olamaz.';
+  if (!var_(secenekler.dakika, b.dakika)) hata.dakika = 'Birini seçin.';
+  if (!var_(secenekler.gun, b.gun)) hata.gun = 'Birini seçin.';
+  if (!Array.isArray(b.canli) || !b.canli.length) hata.canli = 'En az bir zaman ya da "' + secenekler.kayit + '" seçin.';
+  else if (!(b.canli.length === 1 && b.canli[0] === secenekler.kayit) && !b.canli.every(z => var_(secenekler.canli, z))) hata.canli = 'Zamanları yeniden seçin.';
+  if (!Array.isArray(b.zor) || (!hata.kur && !b.zor.every(z => konular.some(k => k.ad === z && (k.kur === b.kur || k.kur === 'A1'))))) hata.zor = 'Konuları yeniden seçin.';
+  if (typeof b.not !== 'string' || b.not.length > 1000) hata.not = 'En çok 1000 karakter yazın.';
+  if (b.onay !== true) hata.onay = 'Devam etmek için onayınız gerekiyor.';
+  return hata;
+};
+
+const bul = id => document.getElementById(id);
+const alan = ad => document.querySelector('[data-alan="' + ad + '"]');
+const no = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+let denendi = false;
+
+function secenek(tur, ad, deger, yazi) {
+  const kutu = document.createElement('label');
+  kutu.className = 'secenek';
+  const giris = document.createElement('input');
+  Object.assign(giris, { type: tur, name: ad, value: deger });
+  const metin = document.createElement('span');
+  metin.append(...[].concat(yazi));
+  kutu.append(giris, metin);
+  return kutu;
+}
+
+const yazilar = { modul: d => 'Modül ' + d, dakika: d => d < 60 ? d + ' dakika' : { 60: '1 saat', 90: '1,5 saat', 120: '2 saat ya da daha çok' }[d], gun: d => d + ' gün' };
+for (const ad of ['hitap', 'kur', 'modul', 'kurum', 'hedef', 'dakika', 'gun']) {
+  alan(ad).querySelector('.secenekler').append(...SECENEKLER[ad].map(d => secenek('radio', ad, d, (yazilar[ad] || String)(d))));
+}
+
+// Canlı ders: sol sütun hafta içi, sağ sütun hafta sonu
+const saatler = { 'sabah': '12:00 öncesi', 'öğle': '12:00–15:00', 'öğleden sonra': '15:00–18:00', 'akşam': '18:00 sonrası' };
+for (const [saat, aralik] of Object.entries(saatler)) {
+  for (const gun of ['hafta içi', 'hafta sonu']) {
+    const kucuk = document.createElement('small');
+    kucuk.textContent = aralik;
+    const kutu = secenek('checkbox', 'canli', gun + ' ' + saat, [saat[0].toLocaleUpperCase('tr') + saat.slice(1), kucuk]);
+    kutu.firstChild.setAttribute('aria-label', gun + ' ' + saat + ', ' + aralik);
+    alan('canli').querySelector('.zamanlar').append(kutu);
+  }
+}
+alan('canli').querySelector('.tek').append(secenek('checkbox', 'canli', SECENEKLER.kayit, SECENEKLER.kayit + ', kaydını izlerim'));
+
+bul('onay-metni').textContent = "Çalışmalarımın ve ses kayıtlarımın saklanmasını, bu formdaki bilgilerimin programımı hazırlamak ve takip etmek için işlenmesini ve bana e-posta gönderilmesini kabul ediyorum.";
+
+// Her soruya hata satırı
+document.querySelectorAll('[data-alan]').forEach(kutu => {
+  const hata = document.createElement('span');
+  hata.className = 'hata';
+  hata.id = 'hata-' + kutu.dataset.alan;
+  kutu.append(hata);
+  kutu.querySelectorAll('input, textarea').forEach(g => g.setAttribute('aria-describedby', hata.id));
+});
+
+const secilen = ad => [...document.querySelectorAll('input[name="' + ad + '"]:checked')].map(g => g.value);
+const sayi = ad => secilen(ad).length ? Number(secilen(ad)[0]) : null;
+const kurumVar = () => secilen('kurum').length > 0 && secilen('kurum')[0] !== 'Sınav planım yok';
+
+function oku() {
+  return {
+    no, web: bul('web').value, ad: bul('ad').value, hitap: secilen('hitap')[0] || '', eposta: bul('eposta').value,
+    kur: secilen('kur')[0] || '', modul: sayi('modul'), kurum: secilen('kurum')[0] || '', tarih: kurumVar() ? bul('tarih').value : '',
+    hedef: secilen('hedef')[0] || '', dakika: sayi('dakika'), gun: sayi('gun'), canli: secilen('canli'), zor: secilen('zor'),
+    not: bul('not').value, onay: bul('onay').checked,
+  };
+}
+
+const bugun = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+
+function hatalariGoster(hatalar) {
+  document.querySelectorAll('[data-alan]').forEach(kutu => {
+    const metin = hatalar[kutu.dataset.alan] || '';
+    kutu.classList.toggle('hatali', !!metin);
+    kutu.querySelector('.hata').textContent = metin;
+  });
+}
+
+// Yalnız öğrencinin bulunduğu modüle kadarki konular. A2 öğrencisi A1 konularını da seçebilir.
+function konulariYaz() {
+  const kur = secilen('kur')[0], modul = sayi('modul'), isaretli = secilen('zor');
+  const [asil, a1] = alan('zor').querySelectorAll('.secenekler');
+  const yaz = (yer, liste) => yer.replaceChildren(...liste.map(k => {
+    const kutu = secenek('checkbox', 'zor', k.ad, k.ad);
+    kutu.firstChild.checked = isaretli.includes(k.ad);
+    kutu.firstChild.setAttribute('aria-describedby', 'hata-zor');
+    return kutu;
+  }));
+  const hazir = kur && modul;
+  const kendi = hazir ? KONULAR.filter(k => k.kur === kur && k.modul <= modul) : [];
+  yaz(asil, kendi);
+  yaz(a1, hazir && kur === 'A2' ? KONULAR.filter(k => k.kur === 'A1' && !kendi.some(x => x.ad === k.ad)) : []);
+  alan('zor').querySelector('details').hidden = !(hazir && kur === 'A2');
+  bul('zor-ipucu').textContent = hazir ? 'İsteğe bağlı. Seçtiğiniz konulara programda daha çok yer ayırıyorum.' : 'Önce kurunuzu ve modülünüzü seçin.';
+}
+
+document.addEventListener('change', olay => {
+  const g = olay.target;
+  if (g.name === 'kur' || g.name === 'modul') konulariYaz();
+  if (g.name === 'kurum') alan('tarih').hidden = !kurumVar();
+  if (g.name === 'canli' && g.checked) {
+    // "Katılamam" ile zamanlar birlikte seçilemez, son dokunulan geçerlidir
+    document.querySelectorAll('input[name=canli]').forEach(x => { if ((x.value === SECENEKLER.kayit) !== (g.value === SECENEKLER.kayit)) x.checked = false; });
+  }
+});
+// İlk gönderme denemesinden sonra hatalar düzeltildikçe silinir
+for (const tur of ['input', 'change']) document.addEventListener(tur, () => { if (denendi) hatalariGoster(hatalariBul(oku(), SECENEKLER, KONULAR, bugun())); });
+
+function ilkHatayaGit() {
+  const kutu = document.querySelector('.hatali');
+  if (!kutu) return;
+  kutu.scrollIntoView({ block: 'center' });
+  kutu.querySelector('input, textarea').focus({ preventScroll: true });
+}
+
+function bekle(evet) {
+  bul('gonder').disabled = evet;
+  bul('gonder').textContent = evet ? 'Gönderiliyor…' : 'Gönder';
+}
+
+bul('form').addEventListener('submit', async olay => {
+  olay.preventDefault();
+  denendi = true;
+  bul('genel-hata').textContent = '';
+  const b = oku();
+  const hatalar = hatalariBul(b, SECENEKLER, KONULAR, bugun());
+  hatalariGoster(hatalar);
+  if (Object.keys(hatalar).length) return ilkHatayaGit();
+  bekle(true);
+  let sonuc;
+  try { sonuc = await sunucu('basvuruGonder', b); } catch {
+    bul('genel-hata').textContent = 'Form gönderilemedi. İnternet bağlantınızı kontrol edip yeniden "Gönder"e basın. Yazdıklarınız duruyor.';
+    return;
+  } finally { bekle(false); }
+  if (sonuc.hatalar) { hatalariGoster(sonuc.hatalar); return ilkHatayaGit(); }
+  if (!sonuc.tamam) { bul('genel-hata').textContent = sonuc.mesaj; return; }
+  bul('bitti-adres').textContent = b.eposta.trim().toLowerCase();
+  bul('form').hidden = true;
+  bul('bitti').hidden = false;
+  window.scrollTo(0, 0);
+  bul('bitti').querySelector('h1').focus();
+});
+</script>
+</body>
+</html>
