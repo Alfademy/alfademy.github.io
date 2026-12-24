@@ -94,6 +94,10 @@
         <label for="eposta">E-posta adresiniz <span class="ipucu">Programınızın bağlantısı bu adrese gelir.</span></label>
         <input type="email" id="eposta" autocomplete="email" maxlength="120" inputmode="email" autocapitalize="off" spellcheck="false">
       </div>
+      <div class="soru" data-alan="whatsapp">
+        <label for="whatsapp">WhatsApp numaranız <span class="ipucu">Gerektiğinde size buradan yazarım. Türkiye dışındaki numaranın başına ülke kodunu yazın, +49 gibi.</span></label>
+        <input type="text" id="whatsapp" autocomplete="tel" maxlength="30" inputmode="tel">
+      </div>
     </section>
 
     <section>
@@ -169,6 +173,7 @@ const hatalariBul = function basvuruHatalari_(b, secenekler, konular, bugun) {
   if (typeof b.ad !== 'string' || !/\S+\s+\S+/.test(b.ad.trim()) || b.ad.length > 80) hata.ad = 'Adınızı ve soyadınızı yazın.';
   if (!var_(secenekler.hitap, b.hitap)) hata.hitap = 'Birini seçin.';
   if (typeof b.eposta !== 'string' || !/^[^\s@,<>"]+@[^\s@,<>"]+\.[^\s@,<>".]{2,}$/.test(b.eposta.trim()) || b.eposta.length > 120) hata.eposta = 'E-posta adresinizi kontrol edin.';
+  if (typeof b.whatsapp !== 'string' || !/^\+(905\d{9}|(?!90)[1-9]\d{7,14})$/.test(b.whatsapp)) hata.whatsapp = 'Numaranızı kontrol edin. Türkiye dışındaki numaranın başına ülke kodunu yazın, +49 gibi.';
   if (!var_(secenekler.kur, b.kur)) hata.kur = 'Kurunuzu seçin.';
   if (!var_(secenekler.modul, b.modul)) hata.modul = 'Modülünüzü seçin.';
   if (!var_(secenekler.kurum, b.kurum)) hata.kurum = 'Birini seçin.';
@@ -188,6 +193,11 @@ const hatalariBul = function basvuruHatalari_(b, secenekler, konular, bugun) {
   if (typeof b.not !== 'string' || b.not.length > 1000) hata.not = 'En çok 1000 karakter yazın.';
   if (b.onay !== true) hata.onay = 'Devam etmek için onayınız gerekiyor.';
   return hata;
+};
+const numaraDuzelt = function numaraDuzelt_(yazi) {
+  const n = yazi.replace(/[^\d+]/g, '').replace(/^00/, '+');
+  // "+49 (0)151 ..." gibi yazılan numarada ülke kodundan sonraki sıfır düşer
+  return /^(0|90)?5\d{9}$/.test(n) ? '+90' + n.slice(-10) : n.replace(/^(\+(90|49|43|41))0+/, '$1');
 };
 
 const bul = id => document.getElementById(id);
@@ -224,7 +234,7 @@ for (const [saat, aralik] of Object.entries(saatler)) {
 }
 alan('canli').querySelector('.tek').append(secenek('checkbox', 'canli', SECENEKLER.kayit, SECENEKLER.kayit + ', kaydını izlerim'));
 
-bul('onay-metni').textContent = "Çalışmalarımın ve ses kayıtlarımın saklanmasını, bu formdaki bilgilerimin programımı hazırlamak ve takip etmek için işlenmesini ve bana e-posta gönderilmesini kabul ediyorum.";
+bul('onay-metni').textContent = "Çalışmalarımın ve ses kayıtlarımın saklanmasını, bu formdaki bilgilerimin programımı hazırlamak ve takip etmek için işlenmesini ve bana e-posta ya da WhatsApp mesajı gönderilmesini kabul ediyorum.";
 
 // Her soruya hata satırı
 document.querySelectorAll('[data-alan]').forEach(kutu => {
@@ -241,7 +251,7 @@ const kurumVar = () => secilen('kurum').length > 0 && secilen('kurum')[0] !== 'S
 
 function oku() {
   return {
-    no, web: bul('web').value, ad: bul('ad').value, hitap: secilen('hitap')[0] || '', eposta: bul('eposta').value,
+    no, web: bul('web').value, ad: bul('ad').value, hitap: secilen('hitap')[0] || '', eposta: bul('eposta').value, whatsapp: numaraDuzelt(bul('whatsapp').value),
     kur: secilen('kur')[0] || '', modul: sayi('modul'), kurum: secilen('kurum')[0] || '', tarih: kurumVar() ? bul('tarih').value : '',
     hedef: secilen('hedef')[0] || '', dakika: sayi('dakika'), gun: sayi('gun'), canli: secilen('canli'), zor: secilen('zor'),
     not: bul('not').value, onay: bul('onay').checked,
