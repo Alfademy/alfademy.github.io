@@ -445,7 +445,7 @@ function ciz() {
     !p && !d && o('p', { className: 'kutu' }, durum.cikarildi ? 'Programınız durduruldu. Devam etmek isterseniz bana yazın.' : 'Programınız hazırlanıyor. Hazır olunca burada görünür.'),
     d && bolum('Önce Deneme 1', o('p', {}, 'Programınızı bu denemenin sonucuna göre hazırlayacağım. Süre tutarak çözün, sonra puanınızı yazın.'), kitapcik(d.kitapcik, 'Denemeyi aç'), puanBolumu(d.test, 0, 0)),
     p && o('div', { className: 'haftalar', role: 'group', 'aria-label': 'Haftalar' }, p.haftalar.map((x, i) => o('button', {
-      type: 'button', disabled: !x.acik, className: x.tamam ? 'tamam' : '', 'aria-current': String(i === secili),
+      type: 'button', disabled: !x.acik, className: x.tamam ? 'tamam' : '', 'aria-current': String(x.acik && i === secili),
       'aria-label': x.sira + '. hafta' + (x.acik ? x.tamam ? ', tamam' : '' : ', kapalı'), onclick: () => { if (!kaydedici) { secili = i; ciz(); } else bildir('Önce kaydı bitirin.', true); },
     }, String(x.sira)))),
     p && p.haftalar.some(x => !x.acik) && o('p', { className: 'soluk kucuk' }, p.haftalik ? 'Bir haftanın bütün günleri tamamlanınca sıradaki hafta hazırlanır. Kalan haftaların sayısı ilerleyişinize göre değişebilir.' : p.yakin ? 'Haftalar planlanan tarihte açılır.' : 'Altı günü de tamamlayınca sıradaki hafta açılır.'),
