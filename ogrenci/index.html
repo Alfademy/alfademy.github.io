@@ -120,6 +120,7 @@
     <span class="hata" id="giris-hata" role="alert"></span>
     <button type="button" class="baglanti" id="unuttum">PIN'imi unuttum</button>
     <p id="pin-mesaj" role="status"></p>
+    <p class="soluk kucuk">E-postalarım metehan.alfademy@gmail.com adresinden gelir. Göremezseniz spam klasörüne bakın ve "Spam değil" seçeneğine dokunun.</p>
   </form>
   <div id="sayfa" hidden></div>
 </main>
@@ -437,6 +438,7 @@ function ciz() {
     o('h1', { tabIndex: -1 }, 'Merhaba ' + durum.hitap),
     p && o('p', {}, p.ad + (p.sinav ? ', sınavınız ' + tarih(p.sinav, true) : '')),
     whatsapp('WhatsApp\'tan bana yazın'),
+    o('p', { className: 'soluk kucuk' }, "E-postalarım metehan.alfademy@gmail.com adresinden gelir. Göremezseniz spam klasörüne bakın ve \"Spam değil\" seçeneğine dokunun."),
     p && p.mola && o('p', { className: 'kutu' }, 'Programınız molada. ' + tarih(p.mola.son) + ' tarihinden sonra kaldığınız yerden devam edin.'),
     p && p.haftalik && kurallar(p),
     p && !p.haftalar.some(x => x.acik) && o('p', { className: 'kutu' }, (p.baslangic > new Date().toISOString().slice(0, 10) ? 'Programınız ' + tarih(p.baslangic) + ' tarihinde başlıyor. ' : '') + 'İlk kitapçığınızı hazırlıyorum. Hazır olunca burada açılır.'),
