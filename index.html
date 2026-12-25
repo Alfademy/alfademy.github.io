@@ -7,109 +7,179 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Lora:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Lora:wght@400;600&display=swap">
 <style>
-  /* Renkler ve yazı tipleri kitapçıkla aynıdır (Kitapcik/Uretim/sablon/temel.typ). */
+  /* Renkler kitapçıkla aynıdır (Kitapcik/Uretim/sablon/temel.typ). Gövde yazısı Lato değil Carlito: Google'ın verdiği Lato, kalın yazıda "ş" ve "ğ" harflerini başka çiziyor. */
   :root {
-    --ana: #173242; --vurgu: #1f7a6d; --ince: #e8eef0; --cizgi: #b9c6cb;
-    --uyari: #a1461f; --yumusak: #f5f8f9; --soluk: #546a76;
+    --ana: #173242; --vurgu: #1f7a6d; --koyu: #17604f; --acik: #dcefe9; --ince: #e4ebed; --cizgi: #b9c6cb;
+    --uyari: #a1461f; --zemin: #f3f6f6; --soluk: #546a76; --golge: 0 1px 2px #17324212, 0 6px 20px #1732420d;
     color-scheme: light;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #fff; color: var(--ana); font: 17px/1.55 Lato, "Segoe UI", sans-serif; }
-  main { max-width: 640px; margin: 0 auto; padding: 28px 20px 64px; }
-  h1, h2 { font-family: Lora, Georgia, serif; line-height: 1.25; margin: 0; }
-  h1 { font-size: 30px; font-weight: 400; }
-  h2 { font-size: 21px; padding-bottom: 6px; border-bottom: 2px solid var(--vurgu); }
-  p { margin: 10px 0; }
+  body { margin: 0; background: var(--zemin); color: var(--ana); font: 18px/1.45 Carlito, "Segoe UI", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 72px; }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2 { font-family: Lora, Georgia, serif; font-weight: 600; line-height: 1.25; text-wrap: balance; }
+  h1 { font-size: 28px; }
+  h2 { font-size: 24px; }
+  h3 { font-size: 19px; }
+  p + p, h1 + p, h2 + p { margin-top: 8px; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: progress; }
+  [hidden] { display: none !important; }
   .soluk { color: var(--soluk); }
-  .kucuk { font-size: 15px; }
-  section { margin-top: 40px; }
+  .kucuk { font-size: 16px; }
+  .gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .simge { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-  fieldset, .soru { border: 0; margin: 24px 0 0; padding: 0; min-width: 0; }
-  legend, .soru > label { display: block; padding: 0; font-weight: 700; }
-  .ipucu { display: block; color: var(--soluk); font-size: 15px; font-weight: 400; }
-  input[type=text], input[type=email], input[type=date], textarea {
-    display: block; width: 100%; margin-top: 8px; padding: 11px 12px; border: 1px solid var(--cizgi); border-radius: 6px;
-    background: #fff; color: inherit; font: inherit; min-height: 48px;
+  .kart { margin-top: 16px; padding: 20px; border-radius: 16px; background: #fff; box-shadow: var(--golge); }
+  .dugme {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 10px 18px; border: 0; border-radius: 12px;
+    background: var(--vurgu); color: #fff; font-weight: 700; text-align: center; text-decoration: none; transition: background .15s, transform .1s;
   }
+  .dugme:hover { background: var(--koyu); }
+  .dugme:disabled { background: var(--soluk); }
+  .yan {
+    display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 16px; border: 1px solid var(--cizgi); border-radius: 12px;
+    background: #fff; color: inherit; text-align: center; text-decoration: none; transition: border-color .15s, transform .1s;
+  }
+  .yan:hover { border-color: var(--vurgu); }
+  .yan[aria-pressed=true] { border-color: var(--vurgu); background: var(--vurgu); color: #fff; font-weight: 700; }
+  :is(.dugme, .yan):active { transform: scale(.98); }
+  .duz { min-height: 44px; padding: 8px 4px; border: 0; background: none; color: var(--vurgu); font-weight: 700; text-decoration: underline; }
+
+  fieldset, .soru { display: block; border: 0; margin: 24px 0 0; padding: 0; min-width: 0; }
+  legend, .soru > label { display: block; padding: 0; font-weight: 700; }
+  .ipucu { display: block; color: var(--soluk); font-size: 16px; font-weight: 400; }
+  input:is([type=text], [type=email], [type=date]), textarea {
+    display: block; width: 100%; min-height: 50px; margin-top: 8px; padding: 11px 14px; border: 1px solid var(--cizgi); border-radius: 12px; background: #fff;
+  }
+  input[type=date] { -webkit-appearance: none; appearance: none; }
   textarea { min-height: 104px; resize: vertical; }
 
-  .secenekler { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .secenek { position: relative; }
-  .secenek input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .secenek span {
-    display: flex; align-items: center; justify-content: center; min-width: 48px; min-height: 46px; padding: 8px 16px;
-    border: 1px solid var(--cizgi); border-radius: 6px; background: #fff;
-  }
-  .secenek input:hover + span { border-color: var(--vurgu); }
-  .secenek input:checked + span { border-color: var(--vurgu); background: var(--vurgu); color: #fff; font-weight: 700; }
-  .secenek input:disabled + span { color: var(--soluk); background: var(--ince); }
-  .secenek input:disabled { cursor: default; }
-
-  :is(input, textarea, button, summary, h1):focus-visible, .secenek input:focus-visible + span { outline: 3px solid var(--vurgu); outline-offset: 2px; }
-  h1:focus { outline: none; }
-
-  .hata { display: block; margin-top: 6px; color: var(--uyari); font-size: 15px; font-weight: 700; }
+  .hata { display: block; margin-top: 8px; color: var(--uyari); font-size: 16px; font-weight: 700; }
   .hata:empty { display: none; }
-  .hatali input[type=text], .hatali input[type=email], .hatali input[type=date], .hatali textarea { border-color: var(--uyari); }
+  .hatali :is(input:is([type=text], [type=email], [type=date]), textarea) { border-color: var(--uyari); }
 
-  .dugme {
-    width: 100%; min-height: 52px; margin-top: 24px; padding: 12px 20px; border: 0; border-radius: 6px;
-    background: var(--vurgu); color: #fff; font: inherit; font-weight: 700; cursor: pointer;
-  }
-  .dugme:hover { background: #17604f; }
-  .dugme:disabled { background: var(--soluk); cursor: progress; }
-  [hidden] { display: none !important; }
+  /* Açılıp kapanan satır */
+  summary { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: 0 4px 0 auto; border: solid var(--soluk); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+  details[open] > summary::after { transform: rotate(225deg); }
+
+  .tamamlandi { text-align: center; }
+  .tik { display: block; width: 76px; height: 76px; margin: 0 auto 10px; fill: none; stroke: var(--vurgu); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+  .tik circle { stroke-dasharray: 151; animation: halka-ciz .45s ease-out both; }
+  .tik path { stroke-dasharray: 36; animation: tik-ciz .3s .35s ease-out both; }
+  @keyframes halka-ciz { from { stroke-dashoffset: 151; } to { stroke-dashoffset: 0; } }
+  @keyframes tik-ciz { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
+  .gir { animation: gir .25s ease-out both; }
+  @keyframes gir { from { opacity: 0; transform: translateY(8px); } }
+
+  :is(button, a, input, textarea, summary):focus-visible, .secenek input:focus-visible + span { outline: 3px solid var(--vurgu); outline-offset: 2px; }
+  [tabindex="-1"]:focus { outline: none; }
+
   .whatsapp { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #17703c; font-weight: 700; }
   .whatsapp::before { content: ""; width: 22px; height: 22px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2317703c'%3E%3Cpath d='M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z'/%3E%3C/svg%3E") center/contain no-repeat; }
+
+  @media (min-width: 900px) {
+    body { font-size: 20px; }
+    main { padding: 40px 32px 88px; }
+    h1 { font-size: 36px; }
+    h2 { font-size: 32px; }
+    h3 { font-size: 22px; }
+    .kucuk, .ipucu, .hata { font-size: 18px; }
+    .kart { margin-top: 24px; padding: 30px; border-radius: 20px; }
+    .dugme, .yan, input:is([type=text], [type=email], [type=date]) { min-height: 58px; }
+    summary { min-height: 68px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 
 <style>
-  .onay { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 6px; background: var(--yumusak); }
-  .onay input { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: var(--vurgu); }
-  .zamanlar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .zamanlar > b { font-weight: 400; color: var(--soluk); font-size: 15px; }
-  .zamanlar .secenek span { height: 100%; flex-direction: column; text-align: center; line-height: 1.3; padding: 8px 2px; }
-  .zamanlar small { font-size: 14px; font-weight: 400; }
+  #ilerleme { margin-bottom: 22px; }
+  #ilerleme div { height: 8px; margin-top: 8px; border-radius: 4px; background: #dbe5e6; overflow: hidden; }
+  #ilerleme i { display: block; width: 0; height: 100%; border-radius: 4px; background: var(--vurgu); transition: width .35s ease-out; }
+  .tanitim { display: grid; gap: 12px; margin: 20px 0; }
+  .tanitim .kart { display: flex; gap: 16px; margin: 0; padding: 18px; }
+  .tanitim .simge { width: 30px; height: 30px; margin-top: 2px; color: var(--vurgu); }
+  .tanitim p { margin-top: 2px; }
+
+  .secenekler { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .secenek { position: relative; display: block; }
+  .secenek input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .secenek span { display: flex; align-items: center; justify-content: center; min-width: 52px; min-height: 48px; padding: 8px 16px; border: 1px solid var(--cizgi); border-radius: 12px; background: #fff; text-align: center; transition: background .15s, border-color .15s, color .15s; }
+  .secenek input:hover + span { border-color: var(--vurgu); }
+  .secenek input:checked + span { border-color: var(--vurgu); background: var(--vurgu); color: #fff; font-weight: 700; }
+  .hatali .secenek span { border-color: var(--uyari); }
+  [data-alan=modul] .secenekler { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .aciklamali .secenek { flex: 1 1 240px; }
+  .aciklamali .secenek span { height: 100%; flex-direction: column; justify-content: flex-start; padding: 14px; line-height: 1.35; }
+  .secenek small { font-size: 15px; font-weight: 400; }
+  .zamanlar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .zamanlar > b { color: var(--soluk); font-weight: 400; }
+  .zamanlar .secenek span { height: 100%; flex-direction: column; padding: 8px 2px; line-height: 1.3; }
   .tek { margin-top: 8px; }
-  details { margin-top: 12px; }
-  summary { padding: 8px 0; cursor: pointer; color: var(--vurgu); font-weight: 700; }
-  .isleyis { padding-left: 22px; }
-  .isleyis li { margin: 10px 0; }
-  .aciklamali .secenek { flex: 1 1 220px; }
-  .aciklamali .secenek span { height: 100%; flex-direction: column; justify-content: flex-start; text-align: center; line-height: 1.35; padding: 12px; }
-  .aciklamali small { font-size: 14px; font-weight: 400; }
-  #sure { margin-top: 20px; padding: 14px 16px; border-radius: 6px; border-left: 4px solid var(--vurgu); background: var(--yumusak); }
-  #sure.uyari { border-color: var(--uyari); background: #fdf3ee; }
-  #sure p { margin: 6px 0; }
-  #sure button { display: block; width: 100%; min-height: 46px; margin-top: 8px; padding: 8px 12px; border: 1px solid var(--vurgu); border-radius: 6px; background: #fff; color: var(--vurgu); font: inherit; font-weight: 700; cursor: pointer; }
-  #sure button:hover { background: var(--yumusak); }
+  fieldset > p, .soru > p { margin-top: 10px; }
+  #zor-ipucu + .secenekler:empty { display: none; }
+
+  .sonuc { display: flex; gap: 16px; align-items: center; margin-top: 28px; padding: 18px; border-radius: 16px; background: var(--acik); }
+  .sonuc > b { flex: none; min-width: 52px; color: var(--koyu); font: 600 40px/1 Lora, Georgia, serif; text-align: center; }
+  .sonuc > b.degis { animation: ziplat .3s ease-out; }
+  @keyframes ziplat { 40% { transform: scale(1.18); } }
+  .sonuc > div { flex: 1; min-width: 0; }
+  .sonuc.uyari { background: #f9e7de; }
+  .sonuc .yan { width: 100%; margin-top: 8px; font-weight: 700; }
+  .sonuc .yan + p { margin-top: 12px; }
+
+  .kural { margin: 10px 0 0; padding-left: 20px; }
+  .kural li { margin: 8px 0; }
+  .kart details { margin-top: 12px; border-top: 1px solid var(--ince); }
+  .kart details[open] { margin-bottom: -8px; }
+  .onay { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border: 1px solid var(--cizgi); border-radius: 12px; background: #fff; }
+  .hatali .onay { border-color: var(--uyari); }
+  .onay input { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: var(--vurgu); }
+  .onay label { flex: 1; }
+  .soru:has(> .onay) { margin-top: 16px; }
   .web { position: absolute; left: -9999px; }
+  .gezin { display: flex; gap: 10px; margin-top: 32px; }
+  .gezin .yan { flex: none; }
+  #iletisim { margin-top: 24px; }
+  #genel-hata { margin-top: 24px; }
+  #genel-hata:not(:empty) + .gezin { margin-top: 14px; }
+
+  .adimlar { list-style: none; display: grid; gap: 16px; margin: 20px 0 0; padding: 0; text-align: left; }
+  .adimlar li { display: flex; gap: 14px; }
+  .adimlar li > b { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--acik); color: var(--koyu); }
+  .adimlar span { min-width: 0; overflow-wrap: anywhere; }
+
+  @media (min-width: 900px) {
+    .tanitim { gap: 16px; }
+    .tanitim .kart { padding: 26px; }
+    .secenekler { gap: 12px; }
+    .secenek span { min-height: 58px; padding: 10px 24px; }
+    .secenek small { font-size: 17px; }
+  }
 </style>
 </head>
 <body>
 <main>
   <form id="form" novalidate>
-    <h1>Çalışma programı başvurusu</h1>
-    <p>Programınızı size göre hazırlamam için birkaç soru. Yaklaşık 3 dakika sürer. Form A1 ve A2 kurları içindir.</p>
-    <p class="soluk kucuk">Daha önce doldurduysanız aynı e-posta adresiyle yeniden doldurun, bilgileriniz yenilenir.</p>
+    <div id="ilerleme" hidden><span class="soluk"></span><div><i></i></div></div>
 
-    <section>
-      <h2>Program nasıl işliyor?</h2>
-      <ul class="isleyis">
-        <li><b>Plan size göre hazırlanır.</b> Bulunduğunuz modülü, sınav tarihinizi ve ayırabildiğiniz zamanı esas alırım. Modüller sırayla ilerler, sınav çalışması ilk haftadan başlar.</li>
-        <li><b>Her hafta yeni bir kitapçık alırsınız.</b> İçinde hangi gün ne yapacağınız yazar. Haftanın bütün günleri bitince sonrakini, işaretlerinize ve test puanlarınıza göre hazırlarım. Haftanız sekiz dokuz gün sürerse sorun olmaz.</li>
-        <li><b>Programınız zamanla değişebilir.</b> Baştan her şeyi kesin bilmeniz gerekmez. Ayırabildiğiniz süre artarsa, azalırsa ya da sınav tarihiniz değişirse bana yazın, kalan haftaları yeniden hesaplarım. Değişiklik sıradaki kitapçıkla başlar, yaptığınız çalışmalar kaybolmaz.</li>
-        <li><b>Plana uymanız gerekir.</b> Her günü ve her test puanını size özel sayfaya işlersiniz. Plan ancak böyle doğru ilerler.</li>
-        <li><b>Bazı günler daha uzundur.</b> Deneme sınavları bölünmez. Günde 1 saat ayırsanız da bu günler 75 ile 115 dakika arasında sürer.</li>
-        <li><b>Çalışamayacağınız günleri önceden bildirin.</b> Programınıza mola eklerim. Haber vermeden bir hafta hiç çalışmayan öğrenci programdan çıkarılır.</li>
-      </ul>
-      <p id="iletisim"></p>
+    <section data-adim="0" class="gir">
+      <h1 tabindex="-1">Size özel çalışma programınız</h1>
+      <p>Birkaç soru soruyorum, yaklaşık 3 dakika sürer. Form A1 ve A2 kurları içindir.</p>
+      <div class="tanitim">
+        <div class="kart"><svg class="simge" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><div><h3>Size göre plan</h3><p class="soluk">Modülünüze, sınav tarihinize ve zamanınıza göre hazırlarım.</p></div></div>
+        <div class="kart"><svg class="simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/></svg><div><h3>Her hafta bir kitapçık</h3><p class="soluk">Hangi gün ne çalışacağınız içinde yazar.</p></div></div>
+        <div class="kart"><svg class="simge" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div><h3>Değişebilen program</h3><p class="soluk">Süreniz ya da sınav tarihiniz değişirse kalan haftaları yeniden hesaplarım.</p></div></div>
+      </div>
     </section>
 
-    <section>
-      <h2>Siz</h2>
+    <section data-adim="1" class="gir" hidden>
+      <h1 tabindex="-1">Siz</h1>
       <div class="soru" data-alan="ad">
         <label for="ad">Adınız ve soyadınız</label>
         <input type="text" id="ad" autocomplete="name" maxlength="80">
@@ -125,8 +195,8 @@
       </div>
     </section>
 
-    <section>
-      <h2>Kursunuz ve hedefiniz</h2>
+    <section data-adim="2" class="gir" hidden>
+      <h1 tabindex="-1">Kursunuz ve hedefiniz</h1>
       <fieldset data-alan="kur"><legend>Hangi kurdasınız?</legend><div class="secenekler"></div></fieldset>
       <fieldset data-alan="modul"><legend>Şu an hangi modüldesiniz? <span class="ipucu">Bir modülü yeni bitirdiyseniz sıradaki modülü seçin.</span></legend><div class="secenekler"></div></fieldset>
       <fieldset data-alan="kurum"><legend>Hangi sınava hazırlanıyorsunuz?</legend><div class="secenekler"></div></fieldset>
@@ -138,21 +208,20 @@
       <fieldset data-alan="hazirlik" hidden><legend>Nasıl bir hazırlık istiyorsunuz?</legend><div class="secenekler aciklamali"></div></fieldset>
     </section>
 
-    <section>
-      <h2>Zamanınız</h2>
-      <fieldset data-alan="dakika"><legend>Günde ne kadar çalışabilirsiniz? <span class="ipucu">Yoğun bir gününüzü düşünün. Programın hızını buna göre ayarlıyorum.</span></legend><div class="secenekler"></div>
-        <p class="soluk kucuk">Şu an kesin ayırabildiğiniz süreyi seçin. İleride değişirse programınızı yeni sürenize göre düzenlerim.</p>
-        <p class="soluk kucuk">Planınız günde en az 1 saatlik çalışmaya göre hazırlanır. Daha kısa süreyle bu program tamamlanamaz.</p></fieldset>
+    <section data-adim="3" class="gir" hidden>
+      <h1 tabindex="-1">Zamanınız</h1>
+      <fieldset data-alan="dakika"><legend>Günde ne kadar çalışabilirsiniz? <span class="ipucu">Yoğun bir gününüzü düşünün.</span></legend><div class="secenekler"></div>
+        <p class="soluk kucuk">Şu an kesin ayırabildiğiniz süreyi seçin, ileride değişirse programınızı yeni sürenize göre düzenlerim. Günde 1 saatten kısa süreyle bu program tamamlanamaz.</p></fieldset>
       <fieldset data-alan="gun"><legend>Haftada kaç gün çalışabilirsiniz?</legend><div class="secenekler"></div></fieldset>
-      <div id="sure" role="status" hidden></div>
+      <div id="sure" role="status" tabindex="-1" hidden></div>
       <fieldset data-alan="canli"><legend>Canlı derslere hangi zamanlarda katılabilirsiniz? <span class="ipucu">Uyan bütün zamanları seçin.</span></legend>
         <div class="zamanlar"><b>Hafta içi</b><b>Hafta sonu</b></div>
         <div class="tek"></div>
       </fieldset>
     </section>
 
-    <section>
-      <h2>Zorlandığınız konular</h2>
+    <section data-adim="4" class="gir" hidden>
+      <h1 tabindex="-1">Zorlandığınız konular</h1>
       <fieldset data-alan="zor">
         <legend>Gördüğünüz konulardan hangileri zor geldi? <span class="ipucu" id="zor-ipucu">Önce kurunuzu ve modülünüzü seçin.</span></legend>
         <div class="secenekler"></div>
@@ -164,8 +233,25 @@
       </div>
     </section>
 
-    <section>
-      <h2>Onayınız</h2>
+    <section data-adim="5" class="gir" hidden>
+      <h1 tabindex="-1">Onayınız</h1>
+      <div class="kart">
+        <h3>Programın kuralları</h3>
+        <ul class="kural">
+          <li>Her günü ve her test puanını size özel sayfaya işlersiniz. Plan ancak böyle doğru ilerler.</li>
+          <li>Deneme sınavları bölünmez. Günde 1 saat ayırsanız da bu günler 75 ile 115 dakika arasında sürer.</li>
+          <li>Çalışamayacağınız günleri önceden bildirirsiniz, programınıza mola eklerim.</li>
+          <li>Haber vermeden bir hafta hiç çalışmayan öğrenci programdan çıkarılır.</li>
+        </ul>
+        <details>
+          <summary><b>Program nasıl işliyor?</b></summary>
+          <ul class="kural">
+            <li><b>Plan size göre hazırlanır.</b> Bulunduğunuz modülü, sınav tarihinizi ve ayırabildiğiniz zamanı esas alırım. Modüller sırayla ilerler, sınav çalışması ilk haftadan başlar.</li>
+            <li><b>Her hafta yeni bir kitapçık alırsınız.</b> İçinde hangi gün ne yapacağınız yazar. Haftanın bütün günleri bitince sonrakini, işaretlerinize ve test puanlarınıza göre hazırlarım. Haftanız sekiz dokuz gün sürerse sorun olmaz.</li>
+            <li><b>Programınız zamanla değişebilir.</b> Baştan her şeyi kesin bilmeniz gerekmez. Ayırabildiğiniz süre artarsa, azalırsa ya da sınav tarihiniz değişirse bana yazın, kalan haftaları yeniden hesaplarım. Değişiklik sıradaki kitapçıkla başlar, yaptığınız çalışmalar kaybolmaz.</li>
+          </ul>
+        </details>
+      </div>
       <div class="soru" data-alan="kural">
         <div class="onay"><input type="checkbox" id="kural"><label for="kural" id="kural-metni"></label></div>
       </div>
@@ -174,18 +260,26 @@
         <p class="soluk kucuk">Bilgilerinizin silinmesini istediğinizde bana yazmanız yeterlidir.</p>
       </div>
       <div class="web" aria-hidden="true"><label>Bu kutuyu boş bırakın <input type="text" id="web" tabindex="-1" autocomplete="off"></label></div>
-      <button class="dugme" id="gonder">Gönder</button>
-      <span class="hata" id="genel-hata" role="alert"></span>
     </section>
+
+    <span class="hata" id="genel-hata" role="alert"></span>
+    <div class="gezin"><button type="button" class="yan" id="geri" hidden>Geri</button><button class="dugme" id="gonder">Başvuruya başla</button></div>
+    <div id="iletisim">
+      <p class="soluk kucuk" style="margin-top:20px">Daha önce doldurduysanız aynı e-posta adresiyle yeniden doldurun, bilgileriniz yenilenir.</p>
+    </div>
   </form>
 
-  <div id="bitti" hidden>
+  <section id="bitti" class="kart tamamlandi gir" hidden>
+    <svg class="tik" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 15-17"/></svg>
     <h1 tabindex="-1">Başvurunuz ulaştı</h1>
-    <p>Programınızı hazırlayıp bağlantınızı <b id="bitti-adres"></b> adresine göndereceğim.</p>
-    <p>Adres yanlışsa sayfayı yenileyip formu doğru adresle yeniden doldurun.</p>
-    <p>E-postalarım metehan.alfademy@gmail.com adresinden gelir. Göremezseniz spam klasörüne bakın ve "Spam değil" seçeneğine dokunun.</p>
-    <p class="soluk">Metehan Şahin · Alfademy</p>
-  </div>
+    <ol class="adimlar">
+      <li><b>1</b><span>Bilgilerinizi inceleyip programınızı hazırlıyorum.</span></li>
+      <li><b>2</b><span>Sayfanızın bağlantısını ve PIN'inizi <strong id="bitti-adres"></strong> adresine yolluyorum. Adres yanlışsa sayfayı yenileyip formu doğru adresle yeniden doldurun.</span></li>
+      <li><b>3</b><span>İlk kitapçığınızı açıp başlıyorsunuz.</span></li>
+    </ol>
+    <p class="soluk kucuk" style="margin-top:20px">E-postalarım metehan.alfademy@gmail.com adresinden gelir. Göremezseniz spam klasörüne bakın ve "Spam değil" seçeneğine dokunun.</p>
+    <p class="soluk kucuk">Metehan Şahin · Alfademy</p>
+  </section>
 </main>
 
 <script>
@@ -193,8 +287,9 @@
  * Google'daki işlevi çağırır (Sunucu/Kod.gs doPost), cevabı döner. Bağlantı yoksa ya da işlev hata verirse hata fırlatır.
  * credentials: 'omit' şart: hesap bilgisi giderse, birden çok Google hesabı açık telefonda Google isteği başka adrese çeviriyor ve istek kayboluyor.
  * Başlık eklenmez: eklenirse tarayıcı önce izin sorar, Google o soruya cevap vermez.
+ * keepalive: gün işareti arkada kaydedilir, öğrenci sayfayı hemen kapatsa da istek yola devam eder. Tarayıcı bunu yalnız küçük isteklerde kabul eder, bu yüzden dosya taşıyan işlevlerde yoktur.
  */
-const sunucu = async (islev, ...arg) => (await fetch("https://script.google.com/macros/s/AKfycbw9k_W6WPkQ1T0Ccw8Lqfjw-8sKCqQZUpEScgbSFC4UG0Qh7ZrScMBS15qsJRZ2Ncrm/exec", { method: 'POST', credentials: 'omit', body: JSON.stringify({ islev, arg }) })).json();
+const sunucu = async (islev, ...arg) => (await fetch("https://script.google.com/macros/s/AKfycbw9k_W6WPkQ1T0Ccw8Lqfjw-8sKCqQZUpEScgbSFC4UG0Qh7ZrScMBS15qsJRZ2Ncrm/exec", { method: 'POST', credentials: 'omit', keepalive: islev === 'gunKaydet', body: JSON.stringify({ islev, arg }) })).json();
 </script>
 
 <script>
@@ -265,7 +360,9 @@ const WHATSAPP = "https://wa.me/905411530777";
 const bul = id => document.getElementById(id);
 const alan = ad => document.querySelector('[data-alan="' + ad + '"]');
 const no = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
-let denendi = false;
+const uzunTarih = t => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const paragraf = (...ic) => { const p = document.createElement('p'); p.append(...ic); return p; };
+const kalin = yazi => { const b = document.createElement('b'); b.textContent = yazi; return b; };
 
 function secenek(tur, ad, deger, yazi) {
   const kutu = document.createElement('label');
@@ -281,7 +378,13 @@ function secenek(tur, ad, deger, yazi) {
 const saat = d => String(d / 60).replace('.', ',') + ' saat';
 const yazilar = { modul: d => 'Modül ' + d, dakika: d => saat(d) + (d === 240 ? ' ya da daha çok' : ''), gun: d => d + ' gün' };
 for (const ad of ['hitap', 'kur', 'modul', 'kurum', 'hedef', 'dakika', 'gun']) {
-  alan(ad).querySelector('.secenekler').append(...SECENEKLER[ad].map(d => secenek('radio', ad, d, (yazilar[ad] || String)(d))));
+  alan(ad).querySelector('.secenekler').append(...SECENEKLER[ad].map(d => {
+    const yazi = (yazilar[ad] || String)(d);
+    if (ad !== 'modul') return secenek('radio', ad, d, yazi);
+    const kutu = secenek('radio', ad, d, String(d));
+    kutu.firstChild.setAttribute('aria-label', yazi);
+    return kutu;
+  }));
 }
 
 const hazirliklar = { 'Sınav odaklı': 'Modüllerin yanında sınavın bütün bölümleri ve çok sayıda deneme', 'Genel': 'Ağırlık modüllerdeki Almancada, sınavı tanıyacak kadar çalışma ve 2 deneme' };
@@ -311,8 +414,8 @@ bul('onay-metni').textContent = "Çalışmalarımın ve ses kayıtlarımın sakl
 bul('kural-metni').textContent = "Programın nasıl işlediğini okudum. Haber vermeden bir hafta hiç çalışmazsam programdan çıkarılacağımı biliyorum.";
 
 const whatsapp = yazi => Object.assign(document.createElement('a'), { className: 'whatsapp', href: WHATSAPP, target: '_blank', rel: 'noopener', textContent: yazi });
-bul('iletisim').append(...WHATSAPP ? ['Sorunuzu formun sonundaki nota yazın ya da bana WhatsApp\'tan ulaşın.', document.createElement('br'), whatsapp('WhatsApp\'tan yazın')] : ['Sorunuz varsa formun sonundaki nota yazın.']);
-if (WHATSAPP) bul('bitti').append(whatsapp('Bana WhatsApp\'tan ulaşın'));
+bul('iletisim').prepend(...WHATSAPP ? [paragraf('Sorunuz varsa 4. adımdaki nota yazın ya da bana WhatsApp\'tan ulaşın.'), whatsapp('WhatsApp\'tan yazın')] : [paragraf('Sorunuz varsa 4. adımdaki nota yazın.')]);
+if (WHATSAPP) bul('bitti').lastElementChild.before(whatsapp('Bana WhatsApp\'tan ulaşın'));
 
 // Her soruya hata satırı
 document.querySelectorAll('[data-alan]').forEach(kutu => {
@@ -338,37 +441,30 @@ function oku() {
 
 const bugun = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
 
-function hatalariGoster(hatalar) {
-  document.querySelectorAll('[data-alan]').forEach(kutu => {
-    const metin = hatalar[kutu.dataset.alan] || '';
-    kutu.classList.toggle('hatali', !!metin);
-    kutu.querySelector('.hata').textContent = metin;
-  });
-}
-
-const uzunTarih = t => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const paragraf = (...ic) => { const p = document.createElement('p'); p.append(...ic); return p; };
-const kalin = yazi => { const b = document.createElement('b'); b.textContent = yazi; return b; };
-
 /** Seçtikleri birbirine uymuyorsa öğrenci bunu formu doldururken görür */
+let sureImzasi = '';
 function sureYaz() {
   const kutu = bul('sure'), b = oku(), s = kurumVar() && !b.hazirlik ? null : sureHesapla(b, SURELER, bugun());
   kutu.hidden = !s;
-  if (!s) return;
-  kutu.className = s.olur ? '' : 'uyari';
-  const tempo = 'haftada ' + b.gun + ' gün, günde ' + saat(b.dakika), ikiKur = b.kur === 'A1' && b.hedef !== 'A1' ? 'A1 ve A2 programı birlikte' : 'Programınız', ic = [];
+  // Yalnız sonuç değişince yeniden yazılır: her tuşta canlanmasın, ekran okuyucu baştan okumasın
+  const imza = JSON.stringify([s, b.dakika, b.gun, b.kur, b.hedef]);
+  if (imza === sureImzasi) return;
+  sureImzasi = imza;
+  if (!s) return kutu.replaceChildren();
+  const tempo = 'Haftada ' + b.gun + ' gün, günde ' + saat(b.dakika), ikiKur = b.kur === 'A1' && b.hedef !== 'A1' ? 'A1 ve A2 programı birlikte' : 'Programınız', ic = [];
   if (s.olur) {
     ic.push(kalin(s.kalan === null ? ikiKur + ' yaklaşık ' + s.hafta + ' hafta sürer.' : s.sikisik ? 'Sınavınıza yetişir, ama zaman dar.' : 'Sınavınıza rahat yetişir. ' + ikiKur + ' yaklaşık ' + s.hafta + ' hafta sürer.'));
     if (s.sikisik) ic.push('Sınavınıza ' + s.kalan + ' tam hafta var. Bütün denemeler ve tekrarlar için ' + s.hafta + ' hafta gerekir, bu yüzden bir bölümünü çıkarırım. Daha çok zaman ayırabilirseniz bunlar da programa girer.');
   } else {
     ic.push(kalin(s.kalan === null ? 'Bu süreyle program çok uzar.' : 'Bu süreyle sınavınıza yetişemezsiniz.'));
-    ic.push(s.kalan === null ? tempo[0].toUpperCase() + tempo.slice(1) + ' ile program ' + s.enAz + ' haftayı bulur. Üst sınır ' + SURELER.enCok + ' haftadır.'
-      : 'Sınavınıza ' + s.kalan + ' tam hafta var. ' + tempo[0].toUpperCase() + tempo.slice(1) + ' ile en az ' + s.enAz + ' hafta gerekir.');
+    ic.push(s.kalan === null ? tempo + ' ile program ' + s.enAz + ' haftayı bulur. Üst sınır ' + SURELER.enCok + ' haftadır.'
+      : 'Sınavınıza ' + s.kalan + ' tam hafta var. ' + tempo + ' ile en az ' + s.enAz + ' hafta gerekir.');
     if (s.gereken.length) ic.push((s.kalan === null ? 'Önerdiğim tempo:' : 'Bu tarihe yetişmek için en azından şu kadar zaman ayırmanız gerekir. Aksi takdirde sınavın sonucu şansa kalır:'), ...s.gereken.map(x => {
       const d = document.createElement('button');
-      Object.assign(d, { type: 'button', textContent: 'Haftada ' + x.gun + ' gün, günde ' + saat(x.dakika), onclick: () => {
+      Object.assign(d, { type: 'button', className: 'yan', textContent: 'Haftada ' + x.gun + ' gün, günde ' + saat(x.dakika), onclick: () => {
         for (const [ad, deger] of [['dakika', x.dakika], ['gun', x.gun]]) document.querySelector('input[name=' + ad + '][value="' + deger + '"]').checked = true;
-        sureYaz();
+        guncelle();
+        kutu.focus({ preventScroll: true });
       } });
       return d;
     }));
@@ -377,7 +473,15 @@ function sureYaz() {
   }
   if (b.dakika < s.deneme) ic.push('Deneme günleri yaklaşık ' + s.deneme + ' dakika sürer. O günlere daha çok zaman ayırın.');
   if (s.bilinmez) ic.push('Bu hesap ' + (b.kur === 'A1' ? 'A1 ve A2 kurlarını' : 'A2 kurunu') + ' kapsar. ' + b.hedef + ' sınavına hazırlık bundan sonra başlar, sınav tarihinizi birlikte konuşuruz.');
-  kutu.replaceChildren(...ic.filter(Boolean).map(x => typeof x === 'string' || x.tagName === 'B' ? paragraf(x) : x));
+  const eskiSayi = kutu.querySelector(':scope > b'), sonuc = document.createElement('div');
+  sonuc.append(...ic.filter(Boolean).map(x => typeof x === 'string' || x.tagName === 'B' ? paragraf(x) : x));
+  kutu.className = 'sonuc' + (s.olur ? '' : ' uyari');
+  kutu.replaceChildren(sonuc);
+  if (!s.olur || s.sikisik) return;
+  // Haftanın sayısı yazıda da geçer, büyük sayı süstür
+  const sayac = Object.assign(kalin(String(s.hafta)), { className: eskiSayi && eskiSayi.textContent !== String(s.hafta) ? 'degis' : '' });
+  sayac.setAttribute('aria-hidden', 'true');
+  kutu.prepend(sayac);
 }
 
 // Yalnız öğrencinin bulunduğu modüle kadarki konular. A2 öğrencisi A1 konularını da seçebilir.
@@ -398,39 +502,89 @@ function konulariYaz() {
   bul('zor-ipucu').textContent = hazir ? 'İsteğe bağlı. Seçtiğiniz konulara programda daha çok yer ayırıyorum.' : 'Önce kurunuzu ve modülünüzü seçin.';
 }
 
+// ---------------- Adımlar ----------------
+const SON_ADIM = 5;
+const adimlar = [...document.querySelectorAll('[data-adim]')];
+const denenen = new Set(); // geçilmesi istenen adımlar. Hatası yalnız bunların gösterilir, düzeltildikçe silinir.
+let adim = 0;
+
+function hatalariGoster(hatalar) {
+  document.querySelectorAll('[data-alan]').forEach(kutu => {
+    const metin = hatalar[kutu.dataset.alan] || '';
+    kutu.classList.toggle('hatali', !!metin);
+    kutu.querySelector('.hata').textContent = metin;
+  });
+}
+
+/** Denenen adımların hatalarını gösterir. Dönen: kaç hata var? */
+function denetle() {
+  const hatalar = Object.entries(hatalariBul(oku(), SECENEKLER, KONULAR, bugun())).filter(([ad]) => denenen.has(Number(alan(ad).closest('[data-adim]').dataset.adim)));
+  hatalariGoster(Object.fromEntries(hatalar));
+  return hatalar.length;
+}
+
+function adimGoster(n) {
+  adim = n;
+  adimlar.forEach((a, i) => { a.hidden = i !== n; });
+  bul('ilerleme').hidden = bul('geri').hidden = !n;
+  bul('iletisim').hidden = n > 0;
+  bul('ilerleme').querySelector('span').textContent = 'Adım ' + n + '/' + SON_ADIM;
+  bul('ilerleme').getBoundingClientRect(); // çubuk, gizliyken değil göründükten sonra ilerlesin
+  bul('ilerleme').querySelector('i').style.width = n / SON_ADIM * 100 + '%';
+  bul('gonder').textContent = !n ? 'Başvuruya başla' : n < SON_ADIM ? 'Devam' : 'Gönder';
+  bul('genel-hata').textContent = '';
+  scrollTo(0, 0);
+  adimlar[n].querySelector('h1').focus({ preventScroll: true });
+}
+
+/** Her adım tarayıcının geçmişine yazılır: telefonun geri tuşu formu kapatmaz, bir önceki adıma döner */
+function adimaGit(n) {
+  history.pushState({ adim: n }, '');
+  adimGoster(n);
+}
+addEventListener('popstate', olay => { if (!bul('form').hidden && !bul('gonder').disabled) adimGoster(olay.state && olay.state.adim || 0); });
+bul('geri').addEventListener('click', () => history.back());
+
+function ilkHatayaGit() {
+  const kutu = document.querySelector('.hatali');
+  if (!kutu) return;
+  const n = Number(kutu.closest('[data-adim]').dataset.adim);
+  if (n !== adim) adimaGit(n);
+  kutu.scrollIntoView({ block: 'center' });
+  kutu.querySelector('input, textarea').focus({ preventScroll: true });
+}
+
+function guncelle() {
+  alan('tarih').hidden = alan('hazirlik').hidden = !kurumVar();
+  sureYaz();
+  if (denenen.size) denetle();
+}
 document.addEventListener('change', olay => {
   const g = olay.target;
   if (g.name === 'kur' || g.name === 'modul') konulariYaz();
-  if (g.name === 'kurum') alan('tarih').hidden = alan('hazirlik').hidden = !kurumVar();
   if (g.name === 'canli' && g.checked) {
     // "Katılamam" ile zamanlar birlikte seçilemez, son dokunulan geçerlidir
     document.querySelectorAll('input[name=canli]').forEach(x => { if ((x.value === SECENEKLER.kayit) !== (g.value === SECENEKLER.kayit)) x.checked = false; });
   }
 });
-for (const tur of ['input', 'change']) document.addEventListener(tur, sureYaz);
-// İlk gönderme denemesinden sonra hatalar düzeltildikçe silinir
-for (const tur of ['input', 'change']) document.addEventListener(tur, () => { if (denendi) hatalariGoster(hatalariBul(oku(), SECENEKLER, KONULAR, bugun())); });
-
-function ilkHatayaGit() {
-  const kutu = document.querySelector('.hatali');
-  if (!kutu) return;
-  kutu.scrollIntoView({ block: 'center' });
-  kutu.querySelector('input, textarea').focus({ preventScroll: true });
-}
+for (const tur of ['input', 'change']) document.addEventListener(tur, guncelle);
+// Sayfa yenilenince ya da geri gelinince tarayıcı eski seçimleri kendisi doldurabilir
+addEventListener('pageshow', () => { konulariYaz(); guncelle(); });
+history.replaceState({ adim: 0 }, '');
 
 function bekle(evet) {
-  bul('gonder').disabled = evet;
+  bul('gonder').disabled = bul('geri').disabled = evet;
   bul('gonder').textContent = evet ? 'Gönderiliyor…' : 'Gönder';
 }
 
 bul('form').addEventListener('submit', async olay => {
   olay.preventDefault();
-  denendi = true;
+  if (bul('gonder').disabled) return;
   bul('genel-hata').textContent = '';
+  if (adim === SON_ADIM) adimlar.forEach((a, i) => denenen.add(i)); else denenen.add(adim);
+  if (denetle()) return ilkHatayaGit();
+  if (adim < SON_ADIM) return adimaGit(adim + 1);
   const b = oku();
-  const hatalar = hatalariBul(b, SECENEKLER, KONULAR, bugun());
-  hatalariGoster(hatalar);
-  if (Object.keys(hatalar).length) return ilkHatayaGit();
   bekle(true);
   let sonuc;
   try { sonuc = await sunucu('basvuruGonder', b); } catch {
@@ -442,8 +596,8 @@ bul('form').addEventListener('submit', async olay => {
   bul('bitti-adres').textContent = b.eposta.trim().toLowerCase();
   bul('form').hidden = true;
   bul('bitti').hidden = false;
-  window.scrollTo(0, 0);
-  bul('bitti').querySelector('h1').focus();
+  scrollTo(0, 0);
+  bul('bitti').querySelector('h1').focus({ preventScroll: true });
 });
 </script>
 </body>
