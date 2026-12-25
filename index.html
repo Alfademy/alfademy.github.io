@@ -70,7 +70,7 @@
   .onay input { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: var(--vurgu); }
   .zamanlar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
   .zamanlar > b { font-weight: 400; color: var(--soluk); font-size: 15px; }
-  .zamanlar .secenek span { height: 100%; flex-direction: column; text-align: center; line-height: 1.3; padding: 8px 6px; }
+  .zamanlar .secenek span { height: 100%; flex-direction: column; text-align: center; line-height: 1.3; padding: 8px 2px; }
   .zamanlar small { font-size: 14px; font-weight: 400; }
   .tek { margin-top: 8px; }
   details { margin-top: 12px; }
@@ -100,6 +100,7 @@
       <ul class="isleyis">
         <li><b>Plan size göre hazırlanır.</b> Bulunduğunuz modülü, sınav tarihinizi ve ayırabildiğiniz zamanı esas alırım. Modüller sırayla ilerler, sınav çalışması ilk haftadan başlar.</li>
         <li><b>Her hafta yeni bir kitapçık alırsınız.</b> İçinde hangi gün ne yapacağınız yazar. Haftanın bütün günleri bitince sonrakini, işaretlerinize ve test puanlarınıza göre hazırlarım. Haftanız sekiz dokuz gün sürerse sorun olmaz.</li>
+        <li><b>Programınız zamanla değişebilir.</b> Baştan her şeyi kesin bilmeniz gerekmez. Ayırabildiğiniz süre artarsa, azalırsa ya da sınav tarihiniz değişirse bana yazın, kalan haftaları yeniden hesaplarım. Değişiklik sıradaki kitapçıkla başlar, yaptığınız çalışmalar kaybolmaz.</li>
         <li><b>Plana uymanız gerekir.</b> Her günü ve her test puanını size özel sayfaya işlersiniz. Plan ancak böyle doğru ilerler.</li>
         <li><b>Bazı günler daha uzundur.</b> Deneme sınavları bölünmez. Günde 1 saat ayırsanız da bu günler 75 ile 115 dakika arasında sürer.</li>
         <li><b>Çalışamayacağınız günleri önceden bildirin.</b> Programınıza mola eklerim. Haber vermeden bir hafta hiç çalışmayan öğrenci programdan çıkarılır.</li>
@@ -140,6 +141,7 @@
     <section>
       <h2>Zamanınız</h2>
       <fieldset data-alan="dakika"><legend>Günde ne kadar çalışabilirsiniz? <span class="ipucu">Yoğun bir gününüzü düşünün. Programın hızını buna göre ayarlıyorum.</span></legend><div class="secenekler"></div>
+        <p class="soluk kucuk">Şu an kesin ayırabildiğiniz süreyi seçin. İleride değişirse programınızı yeni sürenize göre düzenlerim.</p>
         <p class="soluk kucuk">Planınız günde en az 1 saatlik çalışmaya göre hazırlanır. Daha kısa süreyle bu program tamamlanamaz.</p></fieldset>
       <fieldset data-alan="gun"><legend>Haftada kaç gün çalışabilirsiniz?</legend><div class="secenekler"></div></fieldset>
       <div id="sure" role="status" hidden></div>
@@ -289,14 +291,17 @@ alan('hazirlik').querySelector('.secenekler').append(...SECENEKLER.hazirlik.map(
   return secenek('radio', 'hazirlik', d, [d, kucuk]);
 }));
 
-// Canlı ders: sol sütun hafta içi, sağ sütun hafta sonu
-const saatler = { 'sabah': '12:00 öncesi', 'öğle': '12:00–15:00', 'öğleden sonra': '15:00–18:00', 'akşam': '18:00 sonrası' };
-for (const [saat, aralik] of Object.entries(saatler)) {
+// Canlı ders: sol sütun hafta içi, sağ sütun hafta sonu. Sınırlar Türkiye saatidir. Almanya kışın 2, yazın 1 saat geridedir, fark bugüne göre hesaplanır. \u2060: aralık dar ekranda ortasından bölünmez.
+const saatler = { 'sabah': [0, 12], 'öğle': [12, 15], 'öğleden sonra': [15, 18], 'akşam': [18, 0] };
+const simdi = dilim => Number(new Intl.DateTimeFormat('en-GB', { timeZone: dilim, hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+const geri = (simdi('Europe/Istanbul') - simdi('Europe/Berlin') + 24) % 24;
+const aralikYaz = ([bas, son], fark) => !bas ? son - fark + ':00 öncesi' : !son ? bas - fark + ':00 sonrası' : bas - fark + ':00–\u2060' + (son - fark) + ':00';
+for (const [saat, sinirlar] of Object.entries(saatler)) {
+  const araliklar = ['Türkiye ' + aralikYaz(sinirlar, 0), 'Almanya ' + aralikYaz(sinirlar, geri)];
   for (const gun of ['hafta içi', 'hafta sonu']) {
-    const kucuk = document.createElement('small');
-    kucuk.textContent = aralik;
-    const kutu = secenek('checkbox', 'canli', gun + ' ' + saat, [saat[0].toLocaleUpperCase('tr') + saat.slice(1), kucuk]);
-    kutu.firstChild.setAttribute('aria-label', gun + ' ' + saat + ', ' + aralik);
+    const kucukler = araliklar.map(x => Object.assign(document.createElement('small'), { textContent: x }));
+    const kutu = secenek('checkbox', 'canli', gun + ' ' + saat, [saat[0].toLocaleUpperCase('tr') + saat.slice(1), ...kucukler]);
+    kutu.firstChild.setAttribute('aria-label', gun + ' ' + saat + ', ' + araliklar.join(', '));
     alan('canli').querySelector('.zamanlar').append(kutu);
   }
 }
