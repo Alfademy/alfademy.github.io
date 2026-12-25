@@ -257,7 +257,7 @@ const sureHesapla = function programSuresi_(b, sureler, bugun) {
   const hafta = bu(b.dakika, b.gun)[0] + sonraki(b.dakika, b.gun)[0], enAz = bu(b.dakika, b.gun)[1] + sonraki(b.dakika, b.gun)[1];
   return { hafta: hafta, enAz: enAz, bitis: gunEkle(bugun, enAz * 7 - 1), kalan: kalan, bilinmez: bilinmez && !!b.tarih, deneme: sureler.deneme[kurum + '-' + b.kur.toLowerCase()], olur: olur, sikisik: olur && kalan !== null && hafta > kalan, gereken: gereken };
 };
-const WHATSAPP = "";
+const WHATSAPP = "https://wa.me/905411530777";
 
 const bul = id => document.getElementById(id);
 const alan = ad => document.querySelector('[data-alan="' + ad + '"]');
