@@ -62,6 +62,8 @@
   .dugme:hover { background: #17604f; }
   .dugme:disabled { background: var(--soluk); cursor: progress; }
   [hidden] { display: none !important; }
+  .whatsapp { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #17703c; font-weight: 700; }
+  .whatsapp::before { content: ""; width: 22px; height: 22px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2317703c'%3E%3Cpath d='M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z'/%3E%3C/svg%3E") center/contain no-repeat; }
 </style>
 
 <style>
@@ -70,14 +72,22 @@
   .baglanti { border: 0; background: none; padding: 10px 0; color: var(--vurgu); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
   .satir { display: flex; gap: 10px; align-items: center; margin-top: 16px; }
   .satir input { width: 22px; height: 22px; accent-color: var(--vurgu); }
-  .haftalar { display: flex; gap: 6px; margin-top: 20px; }
-  .haftalar button { flex: 1; min-width: 0; min-height: 46px; padding: 0; border: 1px solid var(--cizgi); border-radius: 6px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
+  .haftalar { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; margin-top: 20px; }
+  .haftalar button { min-height: 46px; padding: 0; border: 1px solid var(--cizgi); border-radius: 6px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
   .haftalar button.tamam { background: var(--ince); }
   .haftalar button[aria-current=true] { background: var(--vurgu); border-color: var(--vurgu); color: #fff; font-weight: 700; }
   .haftalar button:disabled { border-style: dashed; color: var(--soluk); cursor: default; }
   a.dugme { display: flex; align-items: center; justify-content: center; text-decoration: none; }
   .gun { padding: 16px 0; border-bottom: 1px solid var(--ince); }
   .gun > p { margin: 2px 0 0; }
+  .isler { margin: 6px 0 0; padding-left: 20px; }
+  .isler li { margin: 2px 0; }
+  .test { margin-top: 16px; }
+  .test h4 { font-size: 16px; margin: 0; }
+  details { margin-top: 20px; padding: 12px 14px; border-radius: 6px; background: var(--yumusak); }
+  summary { cursor: pointer; font-weight: 700; }
+  details ul { margin: 10px 0 0; padding-left: 20px; }
+  details li { margin: 6px 0; }
   .ikili { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .sec { min-height: 46px; padding: 8px 16px; border: 1px solid var(--cizgi); border-radius: 6px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
   .sec:hover { border-color: var(--vurgu); }
@@ -127,6 +137,7 @@ const sunucu = async (islev, ...arg) => (await fetch("https://script.google.com/
 <script>
 const KOD = new URLSearchParams(location.search).get('o') || '';
 const METIN_SINIRI = 3000, FOTOGRAF_SINIRI = 3, DOSYA_SINIRI = 10485760;
+const WHATSAPP = "";
 const KAYIT_SINIRI = 5 * 60; // saniye
 
 const bul = id => document.getElementById(id);
@@ -180,8 +191,10 @@ async function kaydet(islev, veri, sonuc, dugme) {
     if (!y.durum) { bildir(y.mesaj, true); return false; }
     const once = acikSayisi();
     durum = y.durum;
-    const yeni = acikSayisi() > once && once > 0;
-    bildir(yeni ? 'Hafta tamam. Sıradaki haftanız açıldı.' : sonuc);
+    const yeni = acikSayisi() > once && once > 0, p = durum.program;
+    const hafta = islev === 'gunKaydet' && veri.durum === 'tamamladım' && !veri.zorluk && p && p.haftalik && p.haftalar.find(h => h.no === veri.hafta);
+    const sonraki = hafta && hafta.tamam && p.haftalar[hafta.sira];
+    bildir(yeni ? 'Hafta tamam. Sıradaki haftanız açıldı.' : sonraki ? sonraki.acik ? 'Hafta tamam. Sıradaki haftanız açık.' : 'Hafta tamam. Sıradaki kitapçığınızı hazırlayacağım.' : sonuc);
     return true;
   } catch {
     bildir(BAGLANTI_HATASI, true);
@@ -214,7 +227,9 @@ async function ac(girilen, sakla) {
     pin = girilen;
     if (sakla) hafiza.yaz(pin);
     durum = y.durum;
-    secili = Math.max(0, acikSayisi() - 1);
+    // Yeni haftanın kitapçığı önceki haftanın son günü bitmeden gelebilir, sayfa kalan günün haftasıyla açılır
+    const kalan = durum.program && durum.program.haftalik ? durum.program.haftalar.findIndex(h => h.acik && h.gunler.some(g => !g.durum && !g.aktarildi)) : -1;
+    secili = kalan !== -1 ? kalan : Math.max(0, acikSayisi() - 1);
     bul('giris').hidden = true;
     bul('sayfa').hidden = false;
     ciz();
@@ -248,7 +263,7 @@ function puanBolumu(test, hafta, gun) {
   const sonuc = test.sonuc && o('div', { className: 'kutu' },
     o('p', {}, o('b', {}, test.sonuc.satirlar.every(s => s.yeterli) ? 'Bütün sınırların üstündesiniz.' : 'Sınırın altında kalan bölüm var.')),
     test.sonuc.satirlar.map(s => o('p', {}, s.ad + ': ' + sayi(s.puan) + '/' + s.enCok + (s.sinir === null ? '' : s.yeterli ? ', yeterli (sınır ' + s.sinir + ')' : ', sınırın altında (sınır ' + s.sinir + ')'))));
-  const girisler = {}, anahtar = 'puan-' + hafta + '-' + gun, yazilan = taslak[anahtar] = taslak[anahtar] || {};
+  const girisler = {}, anahtar = 'puan-' + hafta + '-' + gun + '-' + test.ad, yazilan = taslak[anahtar] = taslak[anahtar] || {};
   const form = o('form', { noValidate: true, onsubmit: async olay => {
     olay.preventDefault();
     const puanlar = {}, bozuk = [];
@@ -258,7 +273,7 @@ function puanBolumu(test, hafta, gun) {
       if (!(puanlar[a.ad] >= 0 && puanlar[a.ad] <= a.enCok)) bozuk.push(a.ad + ' (0 ile ' + a.enCok + ' arası)');
     }
     hata.textContent = bozuk.length ? 'Puanı kontrol edin: ' + bozuk.join(', ') : '';
-    if (!bozuk.length && await kaydet('puanKaydet', { hafta, gun, puanlar }, 'Puanınız kaydedildi.', dugme)) { delete taslak[anahtar]; ciz(); }
+    if (!bozuk.length && await kaydet('puanKaydet', { hafta, gun, test: test.ad, puanlar }, 'Puanınız kaydedildi.', dugme)) { delete taslak[anahtar]; ciz(); }
   } });
   const hata = o('span', { className: 'hata', role: 'alert' }), dugme = o('button', { className: 'dugme ikincil' }, test.sonuc ? 'Puanı düzelt' : 'Puanı kaydet');
   form.append(o('div', { className: 'puanlar' }, test.alanlar.map(a => {
@@ -281,14 +296,16 @@ function gunBolumu(h, g, i) {
   });
   const dugme = (yazi, basili, is) => o('button', { type: 'button', id: 'gun-' + gun + '-' + yazi[0].toLowerCase() + yazi.slice(1), className: 'sec', 'aria-pressed': String(basili), onclick: is }, yazi);
   return o('div', { className: 'gun' },
-    o('h3', {}, 'Gün ' + gun), o('p', {}, g.ad),
+    o('h3', {}, 'Gün ' + gun), g.dk > 0 && o('p', { className: 'soluk kucuk' }, 'yaklaşık ' + g.dk + ' dakika'),
+    g.isler.length > 1 ? o('ul', { className: 'isler' }, g.isler.map(x => o('li', {}, x))) : o('p', {}, g.isler[0]),
     o('div', { className: 'ikili', role: 'group', 'aria-label': 'Gün ' + gun },
       dugme('Tamamladım', g.durum === 'tamamladım', e => kaydetGun(e, 'tamamladım', g.zorluk)),
       dugme('Tamamlayamadım', g.durum === 'tamamlayamadım', e => kaydetGun(e, 'tamamlayamadım', ''))),
     g.durum === 'tamamladım' && o('div', { className: 'ikili', role: 'group', 'aria-label': 'Gün ' + gun + ' nasıldı?' },
       ['kolaydı', 'uygundu', 'zordu'].map(z => dugme(z[0].toUpperCase() + z.slice(1), g.zorluk === z, e => kaydetGun(e, 'tamamladım', z)))),
-    g.durum === 'tamamlayamadım' && o('p', { className: 'soluk kucuk' }, 'Sorun değil. Bitirince "Tamamladım"a dokunun.'),
-    g.test && puanBolumu(g.test, h.no, gun));
+    g.aktarildi ? o('p', { className: 'soluk kucuk' }, 'Bu günün işleri ' + g.aktarildi + '. haftanın kitapçığına geçti.')
+      : g.durum === 'tamamlayamadım' && o('p', { className: 'soluk kucuk' }, 'Sorun değil. Bitirince "Tamamladım"a dokunun.'),
+    g.testler.map(t => o('div', { className: 'test' }, g.isler.length > 1 && o('h4', {}, t.ad + ' puanı'), puanBolumu(t, h.no, gun))));
 }
 
 // ---------------- Yazı, kayıt, soru ----------------
@@ -391,15 +408,25 @@ const bolum = (baslik, ...ic) => o('section', {}, o('h2', {}, baslik), ...ic);
 function haftaBolumleri(p, h) {
   const biten = h.gunler.filter(g => g.durum === 'tamamladım').length;
   return [
-    bolum(h.sira + '. hafta', o('p', { className: 'soluk' }, 'Planlanan: ' + tarih(h.ilk) + ' ile ' + tarih(h.son) + ' arası. ' + biten + '/6 gün tamam.'),
+    bolum(h.sira + '. hafta', o('p', { className: 'soluk' }, 'Planlanan: ' + tarih(h.ilk) + ' ile ' + tarih(h.son) + ' arası. ' + biten + '/' + h.gunler.length + ' gün tamam.'),
       h.sira !== h.no && o('p', { className: 'kucuk' }, 'Kitapçığınızda bu hafta "Hafta ' + h.no + '" adıyla geçer.'),
       kitapcik(h.kitapcik, 'Kitapçığı aç'), h.gunler.map((g, i) => gunBolumu(h, g, i)),
+      h.tamam && p.haftalik && h.sira < p.haftalar.length && !p.haftalar[h.sira].acik && o('p', { className: 'kutu' }, 'Haftayı tamamladınız. Sıradaki kitapçığınızı işaretlerinize ve puanlarınıza göre hazırlıyorum. Hazır olunca burada açılır.'),
       h.tamam && !p.haftalar.some(x => !x.acik) && h.sira === p.haftalar.length && o('p', { className: 'kutu' }, 'Programınızı tamamladınız. Tebrikler!')),
-    bolum('Haftanın yazısı', o('p', {}, 'Kitapçıktaki yeri: ' + h.yazi + '.'), gonderilenler(h.teslimler, 'yazı'),
+    h.yazi && bolum('Haftanın yazısı', o('p', {}, 'Kitapçıktaki yeri: ' + h.yazi + '.'), gonderilenler(h.teslimler, 'yazı'),
       metinFormu({ anahtar: 'yazi-' + h.no, tur: 'yazı', hafta: h.no, etiket: h.teslimler.some(t => t.tur === 'yazı') ? 'Yeniden gönderin' : 'Yazınız', satir: 7, sinir: METIN_SINIRI, fotograf: true, dugmeYazisi: 'Yazıyı gönder', sonuc: 'Yazınız gönderildi.' })),
-    bolum('Haftanın kaydı', o('p', {}, 'Kitapçıktaki yeri: ' + h.konusma + '. En çok 5 dakika konuşun.'), gonderilenler(h.teslimler, 'konuşma'), kayitFormu(h)),
+    h.konusma && bolum('Haftanın kaydı', o('p', {}, 'Kitapçıktaki yeri: ' + h.konusma + '. En çok 5 dakika konuşun.'), gonderilenler(h.teslimler, 'konuşma'), kayitFormu(h)),
   ];
 }
+
+const whatsapp = yazi => WHATSAPP && o('p', {}, o('a', { className: 'whatsapp', href: WHATSAPP, target: '_blank', rel: 'noopener' }, yazi));
+
+const kurallar = p => o('details', {}, o('summary', {}, 'Programınız nasıl işliyor?'), o('ul', {},
+  ['Haftada ' + p.gun + ' gün çalışırsınız. Günleri sırayla yapın. Bir gün yetişmezse ertesi gün devam edin.',
+    'Haftanın bütün günlerini tamamlayınca sıradaki kitapçığınızı işaretlerinize ve puanlarınıza göre hazırlarım. Bu yüzden her günü ve her test puanını buraya yazın.',
+    'Deneme günleri yarıda bölünmez ve günlük sürenizden uzun olabilir. O güne en az iki saat ayırın.',
+    'Çalışamayacağınız günleri bana önceden yazın, programınıza mola ekleyeyim.',
+    'Haber vermeden bir hafta hiç çalışmayan öğrenci programdan çıkarılır.'].map(x => o('li', {}, x))));
 
 function ciz() {
   // Kayıt sürerken sayfa yeniden çizilmez, kayıt düğmesi ekrandan kaybolurdu
@@ -409,19 +436,25 @@ function ciz() {
   bul('sayfa').replaceChildren(...[
     o('h1', { tabIndex: -1 }, 'Merhaba ' + durum.hitap),
     p && o('p', {}, p.ad + (p.sinav ? ', sınavınız ' + tarih(p.sinav, true) : '')),
-    !p && !d && o('p', { className: 'kutu' }, 'Programınız hazırlanıyor. Hazır olunca burada görünür.'),
-    d && bolum('Önce Deneme 1', o('p', {}, 'Sınavınız yakın. Hangi haftaları çalışacağınızı bu denemenin sonucuna göre seçeceğim. Süre tutarak çözün, sonra puanınızı yazın.'), kitapcik(d.kitapcik, 'Denemeyi aç'), puanBolumu(d.test, 0, 0)),
+    whatsapp('WhatsApp\'tan bana yazın'),
+    p && p.mola && o('p', { className: 'kutu' }, 'Programınız molada. ' + tarih(p.mola.son) + ' tarihinden sonra kaldığınız yerden devam edin.'),
+    p && p.haftalik && kurallar(p),
+    p && !p.haftalar.some(x => x.acik) && o('p', { className: 'kutu' }, 'Programınız ' + tarih(p.baslangic) + ' tarihinde başlıyor. İlk kitapçığınız hazır olunca burada açılır.'),
+    !p && !d && o('p', { className: 'kutu' }, durum.cikarildi ? 'Programınız durduruldu. Devam etmek isterseniz bana yazın.' : 'Programınız hazırlanıyor. Hazır olunca burada görünür.'),
+    d && bolum('Önce Deneme 1', o('p', {}, 'Programınızı bu denemenin sonucuna göre hazırlayacağım. Süre tutarak çözün, sonra puanınızı yazın.'), kitapcik(d.kitapcik, 'Denemeyi aç'), puanBolumu(d.test, 0, 0)),
     p && o('div', { className: 'haftalar', role: 'group', 'aria-label': 'Haftalar' }, p.haftalar.map((x, i) => o('button', {
       type: 'button', disabled: !x.acik, className: x.tamam ? 'tamam' : '', 'aria-current': String(i === secili),
       'aria-label': x.sira + '. hafta' + (x.acik ? x.tamam ? ', tamam' : '' : ', kapalı'), onclick: () => { if (!kaydedici) { secili = i; ciz(); } else bildir('Önce kaydı bitirin.', true); },
     }, String(x.sira)))),
-    p && p.haftalar.some(x => !x.acik) && o('p', { className: 'soluk kucuk' }, p.yakin ? 'Haftalar planlanan tarihte açılır.' : 'Altı günü de tamamlayınca sıradaki hafta açılır.'),
-    h && haftaBolumleri(p, h),
+    p && p.haftalar.some(x => !x.acik) && o('p', { className: 'soluk kucuk' }, p.haftalik ? 'Bir haftanın bütün günleri tamamlanınca sıradaki hafta hazırlanır. Kalan haftaların sayısı ilerleyişinize göre değişebilir.' : p.yakin ? 'Haftalar planlanan tarihte açılır.' : 'Altı günü de tamamlayınca sıradaki hafta açılır.'),
+    h && h.acik && haftaBolumleri(p, h),
     bolum('Soru sorun', metinFormu({ anahtar: 'soru', tur: 'soru', etiket: 'Sorunuz', ipucu: 'Kitapçıktan soruyorsanız haftayı, günü ve soru numarasını da yazın.', satir: 4, sinir: 1000, dugmeYazisi: 'Soruyu gönder', sonuc: 'Sorunuz gönderildi. Cevabı bu sayfada görürsünüz.' }), gonderilenler(durum.sorular, 'soru')),
   ].flat(3).filter(Boolean));
 }
 
-if (hafiza.al()) { bul('hatirla').checked = true; ac(hafiza.al(), false); }
+// Kodsuz ya da yarım kopyalanmış adreste PIN sorulmaz, doğru PIN de açmaz
+if (!/^[0-9a-f]{32}$/.test(KOD)) bul('giris').replaceChildren(o('h1', {}, 'Bu adres eksik'), o('p', {}, 'Size gönderilen mesajdaki ya da e-postadaki bağlantının tamamını açın. Bağlantı size özeldir ve sonunda bir kod vardır.'));
+else if (hafiza.al()) { bul('hatirla').checked = true; ac(hafiza.al(), false); }
 </script>
 </body>
 </html>
