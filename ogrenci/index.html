@@ -439,7 +439,7 @@ function ciz() {
     whatsapp('WhatsApp\'tan bana yazın'),
     p && p.mola && o('p', { className: 'kutu' }, 'Programınız molada. ' + tarih(p.mola.son) + ' tarihinden sonra kaldığınız yerden devam edin.'),
     p && p.haftalik && kurallar(p),
-    p && !p.haftalar.some(x => x.acik) && o('p', { className: 'kutu' }, 'Programınız ' + tarih(p.baslangic) + ' tarihinde başlıyor. İlk kitapçığınız hazır olunca burada açılır.'),
+    p && !p.haftalar.some(x => x.acik) && o('p', { className: 'kutu' }, (p.baslangic > new Date().toISOString().slice(0, 10) ? 'Programınız ' + tarih(p.baslangic) + ' tarihinde başlıyor. ' : '') + 'İlk kitapçığınızı hazırlıyorum. Hazır olunca burada açılır.'),
     !p && !d && o('p', { className: 'kutu' }, durum.cikarildi ? 'Programınız durduruldu. Devam etmek isterseniz bana yazın.' : 'Programınız hazırlanıyor. Hazır olunca burada görünür.'),
     d && bolum('Önce Deneme 1', o('p', {}, 'Programınızı bu denemenin sonucuna göre hazırlayacağım. Süre tutarak çözün, sonra puanınızı yazın.'), kitapcik(d.kitapcik, 'Denemeyi aç'), puanBolumu(d.test, 0, 0)),
     p && o('div', { className: 'haftalar', role: 'group', 'aria-label': 'Haftalar' }, p.haftalar.map((x, i) => o('button', {

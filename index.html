@@ -244,10 +244,9 @@ const sureHesapla = function programSuresi_(b, sureler, bugun) {
   // A1'den A2 sınavına hazırlanan öğrenci iki kuru arka arkaya çalışır
   const sonraki = (dakika, gun) => b.kur === 'A1' && ustKur ? oku('a2', 1, b.hedef === 'A2' ? sinavYolu : 'kisa', dakika, gun) : [0, 0];
   const gunEkle = (t, n) => new Date(Date.parse(t) + n * 864e5).toISOString().slice(0, 10);
-  const baslangic = gunEkle(bugun, (8 - new Date(bugun).getUTCDay()) % 7 || 7);
   const tarih = b.kurum !== 'Sınav planım yok' && /^\d{4}-\d{2}-\d{2}$/.test(b.tarih) && !isNaN(Date.parse(b.tarih)) && b.tarih > bugun ? b.tarih : '';
   const bilinmez = b.hedef !== 'A1' && b.hedef !== 'A2';
-  const kalan = tarih && !bilinmez ? Math.max(0, Math.floor((Date.parse(tarih) - Date.parse(baslangic)) / 6048e5)) : null;
+  const kalan = tarih && !bilinmez ? Math.max(0, Math.floor((Date.parse(tarih) - Date.parse(bugun)) / 6048e5)) : null;
   const sigar = (dakika, gun) => bu(dakika, gun)[1] <= sureler.enCok && (kalan === null || bu(dakika, gun)[1] + sonraki(dakika, gun)[1] <= kalan);
   const olur = sigar(b.dakika, b.gun), gereken = [];
   // Her gün sayısı için yeten en kısa süre. Daha az günle aynı süre yetiyorsa çok günlüsü yazılmaz.
@@ -256,7 +255,7 @@ const sureHesapla = function programSuresi_(b, sureler, bugun) {
     if (dakika && gereken.every(x => x.dakika > dakika)) gereken.push({ dakika: dakika, gun: g });
   });
   const hafta = bu(b.dakika, b.gun)[0] + sonraki(b.dakika, b.gun)[0], enAz = bu(b.dakika, b.gun)[1] + sonraki(b.dakika, b.gun)[1];
-  return { hafta: hafta, enAz: enAz, bitis: gunEkle(baslangic, enAz * 7 - 1), kalan: kalan, bilinmez: bilinmez && !!b.tarih, deneme: sureler.deneme[kurum + '-' + b.kur.toLowerCase()], olur: olur, sikisik: olur && kalan !== null && hafta > kalan, gereken: gereken };
+  return { hafta: hafta, enAz: enAz, bitis: gunEkle(bugun, enAz * 7 - 1), kalan: kalan, bilinmez: bilinmez && !!b.tarih, deneme: sureler.deneme[kurum + '-' + b.kur.toLowerCase()], olur: olur, sikisik: olur && kalan !== null && hafta > kalan, gereken: gereken };
 };
 const WHATSAPP = "";
 
