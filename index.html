@@ -429,6 +429,15 @@ const sureHesapla = function programSuresi_(b, sureler, bugun) {
 const WHATSAPP = "https://wa.me/905411530777";
 
 const bul = id => document.getElementById(id);
+const adDuzenle = function adDuzenle_(ad) {
+  if (!/^[\p{L}\p{M}\s.'’‐‑-]+$/u.test(ad)) return ad;
+  return ad.normalize('NFC').trim().replace(/\s+/g, ' ').replace(/[\p{L}\p{M}]+/gu, parca => {
+    const ilk = Array.from(parca)[0];
+    const kalan = parca.slice(ilk.length);
+    return ilk.toLocaleUpperCase('tr-TR') + (parca === parca.toLocaleUpperCase('tr-TR') ? kalan.toLocaleLowerCase('tr-TR') : kalan);
+  });
+};
+bul('ad').addEventListener('blur', () => { bul('ad').value = adDuzenle(bul('ad').value); });
 const alan = ad => document.querySelector('[data-alan="' + ad + '"]');
 /** Adresin sonu bilinen bir sağlayıcının yanlış yazılmışına benziyorsa düzeltilmiş adresi, benzemiyorsa '' döner. Yalnız öneridir, formu reddetmez. */
 function epostaOnerisi(yazilan) {
@@ -564,7 +573,7 @@ const gunuDegisir = () => secilen('gunler').includes(DEGISIR);
 function oku() {
   const gunler = gunuDegisir() ? [] : secilen('gunler');
   return {
-    no, surum: "2026-12-26-3", web: bul('web').value, ad: bul('ad').value, hitap: secilen('hitap')[0] || '', eposta: bul('eposta').value, whatsapp: numaraDuzelt(bul('whatsapp').value),
+    no, surum: "2026-12-26-3", web: bul('web').value, ad: adDuzenle(bul('ad').value), hitap: secilen('hitap')[0] || '', eposta: bul('eposta').value, whatsapp: numaraDuzelt(bul('whatsapp').value),
     kur: secilen('kur')[0] || '', modul: sayi('modul'), kurum: sinavli() ? secilen('kurum')[0] || '' : '', tarih: sinavli() ? bul('tarih').value : '',
     hedef: secilen('hedef')[0] || '', hazirlik: secilen('hazirlik')[0] || '', dakika: sayi('dakika'), gunler, gun: gunuDegisir() ? sayi('gun') : gunler.length || null, canli: saltSinav() ? [] : secilen('canli'), zor: secilen('zor'),
     not: bul('not').value, kural: bul('kural').checked, onay: bul('onay').checked,
