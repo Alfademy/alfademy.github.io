@@ -606,7 +606,7 @@ function tekrarSorulari(p, acik, tarih) {
   if (!p || p.mola || (p.calismaGunleri?.length && !calismaGunu_(p, tarih))) return [];
   const sorular = [];
   for (const h of acik) h.gunler.forEach((g, i) => {
-    const a = g.ayrinti, konu = a?.konu || (i === 0 && h.tekrarKonusu);
+    const a = g.ayrinti, konu = a?.konu || g.tekrarKonusu || (i === 0 && h.tekrarKonusu);
     if (!a?.tamamlandi || !Array.isArray(ALISTIRMA[konu]) || g.durum !== 'tamamladım') return;
     const yas = (Date.parse(tarih) - Date.parse(a.tekrarBas || a.tamamlandi)) / 86400000;
     const tur = [1, 3, 7, 14].filter(n => n <= yas).length;
@@ -1042,8 +1042,9 @@ function puanCubuklari(test) {
 
 /** bitince: puan kaydedildikten sonra çalışır, boş kalabilir */
 function puanFormu(test, hafta, gun, bitince) {
+  const program = hafta === 0 ? durum.deneme?.no : durum.program?.no;
   if (test.onayli) return o('p', { className: 'not' }, 'Öğretmeniniz bu puanı onayladı.');
-  const girisler = {}, anahtar = 'puan-' + hafta + '-' + gun + '-' + test.ad, yazilan = taslak[anahtar] = taslak[anahtar] || {};
+  const girisler = {}, anahtar = 'puan-' + program + '-' + hafta + '-' + gun + '-' + test.ad, yazilan = taslak[anahtar] = taslak[anahtar] || {};
   const hata = o('span', { className: 'hata', role: 'alert' }), dugme = o('button', { className: test.sonuc ? 'yan' : 'dugme' }, test.sonuc ? 'Puanı düzelt' : 'Puanı kaydet');
   return o('form', { noValidate: true, onsubmit: async olay => {
     olay.preventDefault();
@@ -1054,7 +1055,7 @@ function puanFormu(test, hafta, gun, bitince) {
       if (!(puanlar[a.ad] >= 0 && puanlar[a.ad] <= a.enCok)) bozuk.push(a.ad + ' (0 ile ' + a.enCok + ' arası)');
     }
     hata.textContent = bozuk.length ? 'Puanı kontrol edin: ' + bozuk.join(', ') : '';
-    if (!bozuk.length && await kaydet('puanKaydet', { hafta, gun, test: test.ad, puanlar }, 'Puanınız kaydedildi.', dugme)) { delete taslak[anahtar]; ciz(); if (bitince) bitince(); }
+    if (!bozuk.length && await kaydet('puanKaydet', { program, hafta, gun, test: test.ad, puanlar }, 'Puanınız kaydedildi.', dugme)) { delete taslak[anahtar]; ciz(); if (bitince) bitince(); }
   } },
   test.alanlar.some(a => /^(Schreiben|Sprechen)/.test(a.ad)) && o('p', { className: 'ipucu' }, 'Yazma ve konuşma puanlarınız kendi tahmininizdir. Öğretmeniniz değerlendirdiğinde onaylı puanınızı görürsünüz.'),
   o('div', { className: 'puanlar' }, test.alanlar.map(a => {
@@ -1209,7 +1210,7 @@ function metinFormu({ anahtar, tur, hafta, gorev = '', etiket, ipucu, satir, sin
     if (secilen.length > FOTOGRAF_SINIRI) { hata.textContent = 'En çok ' + FOTOGRAF_SINIRI + ' fotoğraf seçin.'; return; }
     const dosyalar = [];
     try { for (const f of secilen) dosyalar.push({ tur: 'image/jpeg', veri: await oku64(await fotografKucult(f)) }); } catch { hata.textContent = 'Fotoğraf açılamadı. Başka bir fotoğraf seçin.'; return; }
-    if (await kaydet('teslimEt', { no, tur, hafta, gorev, metin, dosyalar }, sonuc, dugme)) {
+    if (await kaydet('teslimEt', { program, no, tur, hafta, gorev, metin, dosyalar }, sonuc, dugme)) {
       if (kayit.temizle(no)) { delete taslak[ek]; kutu.value = ''; if (dosya) dosya.value = ''; goster(); }
       ciz();
     }
@@ -1223,11 +1224,12 @@ function metinFormu({ anahtar, tur, hafta, gorev = '', etiket, ipucu, satir, sin
 const kayitlar = {};
 let kaydedici = null;
 function kayitFormu(h) {
+  const program = durum.program.no, anahtar = program + '-' + h.no;
   const hata = o('span', { className: 'hata', role: 'alert' }), yer = o('div');
   const sec = blob => {
     hata.textContent = '';
     if (blob.size > DOSYA_SINIRI) { hata.textContent = 'Dosya çok büyük. En çok 10 MB olabilir.'; return; }
-    kayitlar[h.no] = { no: kimlik(), blob };
+    kayitlar[anahtar] = { no: kimlik(), blob };
     goster();
   };
   const dosya = o('input', { type: 'file', accept: 'audio/*,video/mp4,video/quicktime', onchange: () => { if (dosya.files[0]) sec(dosya.files[0]); } });
@@ -1252,18 +1254,18 @@ function kayitFormu(h) {
   } }, resim(simge('mikrofon')), kayitYazisi);
   const gonder = o('button', { className: 'dugme' }, 'Kaydı gönder');
   const goster = () => {
-    const k = kayitlar[h.no];
+    const k = kayitlar[anahtar];
     yer.replaceChildren(...(k ? [o('audio', { controls: true, src: URL.createObjectURL(k.blob) })] : []));
     gonder.hidden = !k;
   };
   goster();
   return o('form', { noValidate: true, onsubmit: async olay => {
     olay.preventDefault();
-    const k = kayitlar[h.no];
+    const k = kayitlar[anahtar];
     if (!k) return;
     let veri;
     try { veri = await oku64(k.blob); } catch { hata.textContent = 'Dosya okunamadı. Yeniden seçin.'; return; }
-    if (await kaydet('teslimEt', { no: k.no, tur: 'konuşma', hafta: h.no, metin: '', dosyalar: [{ tur: k.blob.type, veri }] }, 'Kaydınız gönderildi. Düzeltmesini bu sayfada görürsünüz.', gonder)) { delete kayitlar[h.no]; ciz(); }
+    if (await kaydet('teslimEt', { program, no: k.no, tur: 'konuşma', hafta: h.no, metin: '', dosyalar: [{ tur: k.blob.type, veri }] }, 'Kaydınız gönderildi. Düzeltmesini bu sayfada görürsünüz.', gonder)) { delete kayitlar[anahtar]; ciz(); }
   } },
   navigator.mediaDevices && window.MediaRecorder && kaydet_,
   o('label', { className: 'soru' }, o('span', { className: 'ipucu' }, 'Ya da telefonunuzdaki kaydı seçin:'), dosya),
@@ -1372,7 +1374,7 @@ function ciz() {
   ozetYaz(p, simdi);
   rehberYaz(p, acik);
 
-  bolum('siradaki', [d, durum.cikarildi, biten, simdi && [simdi.no, simdi.kitapcik, biten ? bitenGun : yer && [yer.i, simdi.gunler[yer.i]]], p && [p.haftalar.length, acik.length, p.baslangic]], () => [
+  bolum('siradaki', [d, durum.cikarildi, biten, simdi && [simdi.no, simdi.kitapcik, biten ? bitenGun : yer && [yer.i, simdi.gunler[yer.i]]], p && [p.no, p.haftalar.length, acik.length, p.baslangic]], () => [
     d && mesajKarti(o('h2', {}, 'Önce Deneme 1'), o('p', {}, 'Programınızı bu denemenin sonucuna göre hazırlayacağım. Süre tutarak çözün, sonra puanınızı yazın.'),
       o('div', { style: 'margin-top:16px' }, kitapcik(d.kitapcik, 'Denemeyi aç')), d.test.sonuc && puanCubuklari(d.test), puanFormu(d.test, 0, 0)),
     // Başvuru formu sitenin kökündedir
@@ -1383,7 +1385,7 @@ function ciz() {
     biten ? bitenKarti(simdi, biten.gun) : yer ? gunKarti(yer.h, yer.i) : simdi && haftaBittiKarti(p, simdi)]);
 
   if (p) yolBolumu(p, simdi, h, yer); else bolum('yol', null, () => null);
-  bolum('gunler', h && [h, h === simdi && !!(yer && !biten)], () => h && [
+  bolum('gunler', h && [p.no, h, h === simdi && !!(yer && !biten)], () => h && [
     o('h3', {}, h.sira + '. haftanın günleri'), o('p', { className: 'soluk' }, 'Planlanan: ' + tarih(h.ilk) + ' ile ' + tarih(h.son) + ' arası'),
     h.yuk && o('p', { className: 'not' }, h.yuk),
     // Kaldığı haftanın kitapçığı üstteki karttadır
