@@ -189,6 +189,38 @@
   .toplam .cubuk i { border-radius: 7px; }
   .sinir em { position: absolute; top: 22px; left: 0; transform: translateX(-50%); font-size: 15px; font-style: normal; white-space: nowrap; }
 
+  .gelisim, .egriler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 24px 48px; margin: 12px 0; }
+  .egriler { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 26px 36px; }
+  .gelisim ul { margin: 8px 0; padding-left: 20px; }
+  .devam { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.hazirlik { display: flex; gap: 10px; }
+  .hazirlik .simge { color: var(--vurgu); }
+  .hazirlik.eksik .simge { color: var(--uyari); }
+  .rapor { margin-top: 14px; }
+  .egri { min-width: 0; margin: 0; }
+  .egri figcaption, .egri-uc { display: flex; justify-content: space-between; gap: 12px; }
+  .egri figcaption > span { white-space: nowrap; }
+  .egri-alan { --sol: 46px; position: relative; height: 100px; margin: 18px 8px 12px var(--sol); touch-action: pan-y; }
+  .egri-alan.sinirli { --sol: 86px; }
+  .egri-alan:focus { outline: none; }
+  .egri-alan:focus-visible { border-radius: 4px; outline: 3px solid var(--vurgu); outline-offset: 10px; }
+  .egri-alan > * { position: absolute; }
+  .egri-alan svg { inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .egri-alan polyline { fill: none; stroke: var(--vurgu); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .egri-cizgi { left: -8px; right: -8px; height: 1px; background: var(--ince); }
+  .egri-sinir { height: 1.5px; background: repeating-linear-gradient(90deg, var(--soluk) 0 6px, transparent 6px 10px); }
+  .egri-cizgi em { position: absolute; right: calc(100% + 6px); transform: translateY(-50%); color: var(--soluk); font-size: 15px; font-style: normal; white-space: nowrap; }
+  .egri-nokta { width: 9px; height: 9px; margin: 0 0 -4.5px -4.5px; border-radius: 50%; background: var(--vurgu); box-shadow: 0 0 0 2px #fff; }
+  .egri-nokta.secilen { width: 13px; height: 13px; margin: 0 0 -6.5px -6.5px; }
+  .egri-imlec { top: -8px; bottom: 0; width: 1px; background: var(--cizgi); }
+  .egri-balon { bottom: calc(100% + 10px); z-index: 2; padding: 6px 12px; border-radius: 10px; background: var(--ana); color: #fff; font-size: 16px; line-height: 1.3; white-space: nowrap; pointer-events: none; }
+  .egri-alan:not(.acik) > :is(.secilen, .egri-imlec, .egri-balon) { display: none; }
+  .egri-uc { margin-left: 38px; font-size: 15px; }
+  .egri-tablo { overflow-x: auto; }
+  .egri-tablo table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .egri-tablo :is(th, td) { padding: 8px 18px 8px 0; border-bottom: 1px solid var(--ince); text-align: left; white-space: nowrap; }
+  .egri-tablo small { display: block; color: var(--soluk); font-size: 15px; font-weight: 400; }
+
   .kutu { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--zemin); }
   .kutu p { white-space: pre-wrap; overflow-wrap: anywhere; }
   .cevap { border-left: 4px solid var(--vurgu); }
@@ -254,11 +286,14 @@
       <p class="sinav"></p>
     </div>
     <div id="siradaki"></div>
+    <section class="kart" id="rehber" hidden></section>
+    <section id="devam" class="kart" hidden></section>
     <section id="yol" class="kart"></section>
     <div class="cift">
       <section id="gunler" class="kart gunler"></section>
       <section id="gonder" class="kart"></section>
     </div>
+    <section id="gelisim" class="kart" hidden></section>
     <div class="cift">
       <section id="sonuc" class="kart"></section>
       <section id="bilgi" class="kart"></section>
@@ -275,7 +310,15 @@
  * Başlık eklenmez: eklenirse tarayıcı önce izin sorar, Google o soruya cevap vermez.
  * keepalive: gün işareti arkada kaydedilir, öğrenci sayfayı hemen kapatsa da istek yola devam eder. Tarayıcı bunu yalnız küçük isteklerde kabul eder, bu yüzden dosya taşıyan işlevlerde yoktur.
  */
-const sunucu = async (islev, ...arg) => (await fetch("https://script.google.com/macros/s/AKfycbw9k_W6WPkQ1T0Ccw8Lqfjw-8sKCqQZUpEScgbSFC4UG0Qh7ZrScMBS15qsJRZ2Ncrm/exec", { method: 'POST', credentials: 'omit', keepalive: islev === 'gunKaydet', body: JSON.stringify({ islev, arg }) })).json();
+const sunucu = async (islev, ...arg) => {
+  const kontrol = new AbortController();
+  const saat = setTimeout(() => kontrol.abort(), islev === 'teslimEt' ? 180000 : 45000);
+  try {
+    const cevap = await fetch("https://script.google.com/macros/s/AKfycbw9k_W6WPkQ1T0Ccw8Lqfjw-8sKCqQZUpEScgbSFC4UG0Qh7ZrScMBS15qsJRZ2Ncrm/exec", { method: 'POST', credentials: 'omit', signal: kontrol.signal, keepalive: islev === 'gunKaydet', body: JSON.stringify({ islev, arg }) });
+    if (!cevap.ok) throw new Error('HTTP ' + cevap.status);
+    return await cevap.json();
+  } finally { clearTimeout(saat); }
+};
 </script>
 
 <script>
@@ -388,19 +431,236 @@ function metinTaslaklari(depo, kimlik) {
   };
 }
 
-// Yalnız aynı programın tam denemeleri. Toplam satırları beceri gibi karşılaştırılmaz.
-function denemeGelisimi(denemeler) {
-  const son = denemeler.slice(-3);
-  if (son.length < 2) return [];
-  return son.at(-1).alanlar.flatMap(alan => {
-    const satirlar = son.map(t => t.sonuc.satirlar.find(s => s.ad === alan.ad));
-    if (satirlar.some(s => !s || !Number.isFinite(s.puan) || !(s.enCok > 0))) return [];
-    return [{
-      ad: alan.ad,
-      sonuclar: satirlar.map((s, i) => ({ ad: son[i].ad, oran: Math.round(100 * s.puan / s.enCok) })),
-      tekrar: satirlar.slice(-2).every(s => s.sinir != null && !s.yeterli)
-    }];
+// "Gelişiminiz" bölümü: sınava hazırlık, grafikler ve dört haftalık rapor. Hesaplar Sunucu/Takip.gs içindeki "Gelişim" bölümündedir, burada yalnız çizilir.
+const HAZIRLIK = { 'geçici': ['hedef', 'Öğretmen onayı bekleniyor'], 'altında': ['hedef', 'Sınırın altında'], 'sınırda': ['hedef', 'Sınırda'], 'yolunda': ['tik', 'Yolunda'], 'hazır': ['tik', 'Hazır görünüyor'] };
+const oranliYazi = n => n.yazi[0] === '%' ? n.yazi : n.yazi + ' (%' + n.oran + ')';
+
+/** Bir serinin çizgi grafiği: { ad, sinir, noktalar: [{ ad, tarih, oran, yazi }] }. Fare, parmak ya da ok tuşları en yakın noktanın değerini gösterir. */
+function egri(seri) {
+  const l = seri.noktalar, son = l.length - 1, x = i => i / son * 100, yer = i => 'left:' + x(i) + '%;bottom:' + l[i].oran + '%';
+  const cizgi = (oran, yazi, sinif) => o('i', { className: 'egri-cizgi' + (sinif || ''), style: 'bottom:' + oran + '%' }, yazi && o('em', {}, yazi));
+  const imlec = o('i', { className: 'egri-imlec' }), secilen = o('i', { className: 'egri-nokta secilen' }), balon = o('span', { className: 'egri-balon' });
+  let no = son;
+  const goster = i => {
+    no = Math.max(0, Math.min(son, i));
+    imlec.style = 'left:' + x(no) + '%';
+    secilen.style = yer(no);
+    // Baştaki noktada sağa, sondakinde sola doğru açılır, kartın dışına taşmaz
+    balon.style = 'left:' + x(no) + '%;transform:translateX(-' + x(no) + '%)';
+    balon.replaceChildren(o('b', {}, oranliYazi(l[no])), o('br'), l[no].ad + ', ' + tarih(l[no].tarih));
+    alan.classList.add('acik');
+  };
+  const kapat = () => alan.classList.remove('acik');
+  const yakin = e => { const k = alan.getBoundingClientRect(); goster(Math.round((e.clientX - k.left) / k.width * son)); };
+  const alan = o('div', { className: 'egri-alan' + (seri.sinir === null ? '' : ' sinirli'), tabIndex: 0, role: 'img', 'aria-label': seri.ad + ': ' + l.map(n => n.ad + ' ' + oranliYazi(n)).join(', ') + (seri.sinir === null ? '' : '. Geçme sınırı %' + seri.sinir),
+    onpointermove: yakin, onpointerdown: e => { alan.focus({ preventScroll: true }); yakin(e); }, onpointerleave: e => { if (e.pointerType === 'mouse') kapat(); },
+    onfocus: () => goster(no), onblur: kapat,
+    onkeydown: e => {
+      const adim = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (adim) { e.preventDefault(); goster(no + adim); } else if (e.key === 'Escape') kapat();
+    } },
+  cizgi(100, '%100'), cizgi(50), cizgi(0, '%0'), seri.sinir !== null && cizgi(seri.sinir, 'Sınır %' + seri.sinir, ' egri-sinir'), imlec,
+  resim('<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="' + l.map((n, i) => x(i) + ',' + (100 - n.oran)).join(' ') + '"/></svg>'),
+  // Uzun programda noktalar birbirine değer, yalnız sonuncusu çizilir
+  l.map((n, i) => (son < 12 || i === son) && o('i', { className: 'egri-nokta', style: yer(i) })), secilen, balon);
+  return o('figure', { className: 'egri' },
+    o('figcaption', {}, o('b', {}, seri.ad), o('span', {}, l[son].yazi[0] !== '%' && o('span', { className: 'soluk' }, l[son].yazi + ' '), o('b', {}, '%' + l[son].oran))),
+    alan, o('div', { className: 'egri-uc soluk', 'aria-hidden': 'true' }, o('span', {}, l[0].ad), o('span', {}, l[son].ad)));
+}
+
+/** Grafiklerdeki bütün değerler, tablo olarak. İlk serinin noktaları ötekileri kapsar. */
+const egriTablosu = (anahtar, seriler) => acilir('tablo-' + anahtar, 'Tablo olarak göster', o('div', { className: 'egri-tablo', tabIndex: 0, role: 'region', 'aria-label': 'Puan tablosu' }, o('table', {},
+  o('thead', {}, o('tr', {}, o('td'), seriler.map(s => o('th', { scope: 'col' }, s.ad)))),
+  o('tbody', {}, seriler[0].noktalar.map(n => o('tr', {}, o('th', { scope: 'row' }, n.ad, o('small', {}, tarih(n.tarih))),
+    seriler.map(s => { const x = s.noktalar.find(y => y.ad === n.ad); return o('td', {}, x ? x.yazi : '-'); }))))))); // öğrencinin soru sayısı yazmadığı hafta
+
+const egriler = l => o('div', { className: 'egriler' }, l.map(egri));
+
+function gelisimBolumu(p) {
+  const genel = !p || p.yol === 'genel', haftalik = p ? haftaSerileri_(p) : [], rapor = p && gelisimRaporu_(p);
+  const olculen = genel ? null : hazirlik_(p, bugun()), hazirlik = olculen && olculen.durum !== 'ölçülmedi' && olculen;
+  const denemeler = genel ? [] : denemeSerileri_(p).filter(s => s.noktalar.length > 1);
+  bolum('gelisim', [hazirlik, denemeler, haftalik, rapor], () => (hazirlik || denemeler.length || haftalik.length || rapor) && [
+    o('h3', {}, 'Gelişiminiz'),
+    (hazirlik || denemeler.length > 0) && o('div', { className: 'gelisim' },
+      hazirlik && o('div', {}, o('p', { className: 'hazirlik ' + (hazirlik.durum === 'altında' ? 'eksik' : '') }, resim(simge(HAZIRLIK[hazirlik.durum][0])), o('span', {}, 'Sınava hazırlığınız: ', o('b', {}, HAZIRLIK[hazirlik.durum][1]))),
+        o('ul', {}, hazirlik.cumleler.map(c => o('li', {}, c)), hazirlik.tekrar.length > 0 && o('li', {}, 'Önce şu bölümde yanlış yaptığınız soruları tekrar inceleyin: ' + hazirlik.tekrar.join(', ') + '.')),
+        o('p', { className: 'ipucu' }, 'Bu gösterge yalnız deneme puanlarınıza bakar, sınav sonucunu garanti etmez.')),
+      denemeler.length > 0 && egri(denemeler[0])),
+    denemeler.length > 1 && acilir('gelisim-bolumler', o('b', {}, 'Denemeleriniz bölüm bölüm'), egriler(denemeler.slice(1)), egriTablosu('deneme', denemeler)),
+    haftalik.length > 0 && (denemeler.length ? acilir('gelisim-haftalar', o('b', {}, 'Haftalık çalışmanız'), egriler(haftalik), egriTablosu('hafta', haftalik)) : [egriler(haftalik), egriTablosu('hafta', haftalik)]),
+    rapor && acilir('rapor-' + rapor.son, o('b', {}, 'Gelişim raporunuz: ' + rapor.ad),
+      o('p', {}, rapor.sayilar.map(s => s.ad + ': ' + s.sayi).join(', ')),
+      [['Güçlü yönleriniz', rapor.guclu], ['Eksikleriniz', rapor.eksik], ['Sonraki hedefleriniz', rapor.hedef]].flatMap(([baslik, l]) => [o('p', { className: 'rapor' }, o('b', {}, baslik)), o('ul', {}, l.map(x => o('li', {}, x)))]))]);
+}
+
+/** Yalnız sınava hazırlanan öğrenci, sınavından sonra modüllerle devam isteğini ve kaldığı modülü buradan bildirir. Programı Metehan başlatır. */
+function devamBolumu(p) {
+  const gecti = p && p.yol === 'sinav' && p.sinav && p.sinav < bugun();
+  bolum('devam', [gecti, p && p.devamModulu, p && p.modul], () => {
+    if (!gecti) return;
+    const istiyor = p.devamModulu > 0;
+    const sec = o('select', { required: true }, MODULLER.map(m => o('option', { value: m, selected: m === (p.devamModulu || p.modul) }, 'Modül ' + m)));
+    const gonder = (modul, dugme) => kaydet('sinavSonucuKaydet', { no: p.no, devam: modul }, modul ? 'İsteğiniz kaydedildi.' : 'Seçiminiz kaydedildi.', dugme).then(oldu => { if (oldu) ciz(); });
+    const evet = o('button', {}, istiyor ? 'Modülü değiştir' : 'Modüllerle devam etmek istiyorum');
+    const hayir = p.devamModulu !== 0 && o('button', { type: 'button', className: 'yan', onclick: () => gonder(0, hayir) }, istiyor ? 'Vazgeçtim' : 'Şimdilik istemiyorum');
+    return [
+      o('h3', {}, 'Modüllerle devam'),
+      o('p', {}, istiyor ? 'Modül ' + p.devamModulu + ' ile devam etmek istediğinizi bildirdiniz. Yeni haftanızı hazırlayınca bu sayfada açılır.'
+        : p.devamModulu === 0 ? 'Şimdilik devam etmek istemediğinizi bildirdiniz. Fikriniz değişirse aşağıdan yazabilirsiniz.'
+          : 'Sınav çalışmanız bitti. İsterseniz kaldığınız modülden devam edebilirsiniz. Yaptıklarınız ve puanlarınız sayfanızda kalır.'),
+      o('form', { onsubmit: e => { e.preventDefault(); gonder(Number(sec.value), evet); } }, o('label', {}, 'Hangi modülden devam edeceksiniz?', sec), o('div', { className: 'devam' }, evet, hayir))
+    ];
   });
+}
+
+function dinlet(metin) {
+  return o('button', { type: 'button', className: 'yan', onclick: () => {
+    const ses = window.speechSynthesis;
+    const almanca = ses?.getVoices().find(v => v.localService && /^de[-_]/i.test(v.lang));
+    if (!almanca) return bildir('Bu cihazda Almanca ses bulunamadı. Metni sesli okuyarak çalışabilirsiniz.', true);
+    ses.cancel();
+    const oku = new SpeechSynthesisUtterance(metin.replace(/(^| – )[AB]: /g, '$1'));
+    oku.voice = almanca;
+    oku.lang = almanca.lang;
+    oku.rate = 0.9;
+    oku.onerror = e => { if (!['interrupted', 'canceled'].includes(e.error)) bildir('Ses açılamadı.', true); };
+    ses.speak(oku);
+  } }, 'Dinle');
+}
+
+// Dört turda aynı kuralı farklı örneklerle yokla. Son öğe beklenen cevaptır.
+const ALISTIRMA = {
+  Artikel: ['___ Tisch ist neu.|Der', '___ Tasche ist rot.|Die', '___ Fenster ist offen.|Das', '___ Stuhl ist alt.|Der'],
+  Kasus: ['Ich sehe ___ Mann. (der)|den', 'Ich helfe ___ Frau. (die)|der', 'Ich danke ___ Kind. (das)|dem', 'Wir kaufen ___ Tisch. (ein)|einen'],
+  Satzstellung: ['Heute ___ ich Kaffee. (trinke / ich trinke)|trinke', 'Morgen ___ wir Zeit. (haben / wir haben)|haben', 'Um acht ___ er auf. (steht / er steht)|steht', 'Am Montag ___ sie nach Bonn. (fährt / sie fährt)|fährt'],
+  Verbkonjugation: ['Er ___ in Berlin. (wohnen)|wohnt', 'Du ___ gut. (lesen)|liest', 'Wir ___ müde. (sein)|sind', 'Ihr ___ Zeit. (haben)|habt'],
+  Präpositionen: ['___ Montag (am / um)|am', '___ acht Uhr (im / um)|um', '___ Juli (im / am)|im', '___ dem Bus (mit / um)|mit'],
+  Wortschatz: ['das Brot · Türkçesi|ekmek', 'das Wasser · Türkçesi|su', 'die Milch · Türkçesi|süt', 'der Apfel · Türkçesi|elma'],
+  Rechtschreibung: ['der ___ (banhof / Bahnhof)|Bahnhof', 'die ___ (Schule / Schuhle)|Schule', 'das ___ (Fahrrad / Farad)|Fahrrad', 'der ___ (Freunt / Freund)|Freund'],
+  Aufgabenverständnis: ['Wann? (Berlin / Montag)|Montag', 'Wo? (hier / heute)|hier', 'Wer? (Anna / morgen)|Anna', 'Wie viel? (zehn Euro / Dienstag)|zehn Euro'],
+  Textaufbau: ['___ Anna, (Liebe / Grüße)|Liebe', 'Viele ___ (Grüße / Hallo)|Grüße', 'Sehr ___ Damen und Herren,|geehrte', 'Mit freundlichen ___|Grüßen']
+};
+
+function ayrintiFormu(h, g, gun) {
+  const a = g.ayrinti || {}, program = durum.program.no;
+  const sec = g.isler.map((_, i) => o('input', { type: 'checkbox', checked: g.durum === 'tamamladım' || !!a.biten?.[i] }));
+  const sayilar = [['dakika', 'Çalıştığınız dakika'], ['dogru', 'Doğru sayısı'], ['toplam', 'Soru sayısı'], ['modul', 'Modül testi (%)']];
+  const kutular = sayilar.map(([k]) => o('input', { type: 'number', min: k === 'toplam' ? 1 : 0, max: k === 'modul' ? 100 : 1440, value: a[k] ?? '' }));
+  const konu = o('select', {}, o('option', { value: '' }, 'Konu seçin'),
+    Object.keys(ALISTIRMA).map(k => o('option', { value: k, selected: k === a.konu }, k)));
+  const not = o('textarea', { rows: 2, maxLength: 500, value: a.not || '' });
+  const kayit = o('button', { className: 'yan' }, 'Çalışmayı kaydet');
+  const form = o('form', { onsubmit: async e => {
+    e.preventDefault();
+    const biten = sec.map(x => x.checked), tamam = biten.every(Boolean);
+    const ayrinti = { biten, not: not.value.trim(), konu: konu.value };
+    sayilar.forEach(([k], i) => { ayrinti[k] = kutular[i].value === '' ? null : kutular[i].valueAsNumber; });
+    if ((ayrinti.dogru === null) !== (ayrinti.toplam === null) || ayrinti.dogru > ayrinti.toplam)
+      return bildir('Doğru ve soru sayılarını birlikte kontrol edin.', true);
+    const veri = { hafta: h.no, gun, program, durum: tamam ? 'tamamladım' : 'tamamlayamadım', zorluk: g.zorluk, ayrinti };
+    if (await kaydet('gunKaydet', veri, 'Çalışmanız kaydedildi.', kayit)) ciz();
+  } },
+  o('p', { className: 'ipucu' }, 'Bitirdiğiniz işleri seçin. Tümünü seçerseniz gün tamamlanır. Diğer alanlar isteğe bağlıdır.'),
+  sec.map((x, i) => o('label', { style: 'display:flex;gap:10px;padding:8px 0' }, x, g.isler[i])),
+  o('div', { className: 'puanlar' }, sayilar.map(([, ad], i) => o('label', {}, ad, kutular[i]))),
+  o('label', { className: 'soru' }, 'Hangi konuda yanlış yaptınız? Size benzer sorular gösterebilirim.', konu),
+  o('label', { className: 'soru' }, 'Tekrar etmek istediğiniz kelimeler ve hatalarınız', not),
+  o('p', { className: 'ipucu' }, 'Notlarınızı öğretmeniniz de görebilir.'), kayit);
+  return acilir('ayrinti-' + h.no + '-' + gun, o('b', {}, 'İşleri ayrı işaretleyin ve not alın'), form);
+}
+
+function sonucFormu(p) {
+  const sec = o('select', { required: true }, o('option', { value: '' }, 'Sonuç seçin'),
+    ['Geçtim', 'Geçemedim', 'Katılmadım', 'Paylaşmak istemiyorum'].map(x => o('option', { value: x, selected: p.sinavSonucu === x }, x)));
+  const dugme = o('button', { className: 'yan' }, 'Sonucu kaydet');
+  return o('form', { onsubmit: async e => {
+    e.preventDefault();
+    if (await kaydet('sinavSonucuKaydet', { no: p.no, sonuc: sec.value }, 'Seçiminiz kaydedildi.', dugme)) ciz();
+  } }, o('h3', {}, 'Sınavınız nasıl geçti?'), o('label', {}, 'Sonucunuzu paylaşmak isteğe bağlıdır. ', sec), dugme);
+}
+
+// Bir günün kelimelerini üç gruba ayır. Her grubu dört farklı aralıkta göster.
+function tekrarKelimeleri(acik, bugun, p) {
+  const kartlar = new Map();
+  if (p?.mola || (p?.calismaGunleri.length && !calismaGunu_(p, bugun))) return [];
+  let aralik = 1;
+  if (p?.calismaGunleri.length) {
+    while (aralik < 366) {
+      const gun = gunEkle_(bugun, -aralik);
+      if (calismaGunu_(p, gun) && !p.molalar.some(m => m.ilk <= gun && gun <= m.son)) break;
+      aralik++;
+    }
+  }
+  for (const h of acik) for (const g of h.gunler) {
+    if (!g.ayrinti?.tamamlandi || g.durum !== 'tamamladım') continue;
+    const yas = Math.round((Date.parse(bugun) - Date.parse(g.ayrinti.tamamlandi)) / 86400000);
+    (g.kelimeler || []).forEach(([de, tr], i) => {
+      if ([3, 7, 14, 28].some(n => yas >= n + i % 3 && yas - n - i % 3 < aralik)) kartlar.set(de, tr);
+    });
+  }
+  return [...kartlar];
+}
+
+function tekrarSorulari(p, acik, tarih) {
+  if (!p || p.mola || (p.calismaGunleri?.length && !calismaGunu_(p, tarih))) return [];
+  const sorular = [];
+  for (const h of acik) h.gunler.forEach((g, i) => {
+    const a = g.ayrinti, konu = a?.konu || (i === 0 && h.tekrarKonusu);
+    if (!a?.tamamlandi || !Array.isArray(ALISTIRMA[konu]) || g.durum !== 'tamamladım') return;
+    const yas = (Date.parse(tarih) - Date.parse(a.tekrarBas || a.tamamlandi)) / 86400000;
+    const tur = [1, 3, 7, 14].filter(n => n <= yas).length;
+    if (!tur || yas > 28 || a.turlar?.[tur] || Object.values(a.turlar || {}).some(x => x.tarih === tarih)) return;
+    const [soru, cevap] = ALISTIRMA[konu][(tur + h.no + i - 2) % 4].split('|');
+    sorular.push({ hafta: h.no, gun: i + 1, konu, tur, soru, cevap, not: a.not });
+  });
+  return sorular.slice(0, 5);
+}
+
+function tekrarSorusu(p, x) {
+  const alan = o('input', { required: true, autocomplete: 'off', maxLength: 80, lang: 'de', 'aria-label': 'Cevabınız' });
+  const kontrol = o('button', { className: 'yan' }, 'Kontrol et'), sonuc = o('p', { role: 'status' });
+  const kayit = o('button', { className: 'yan', type: 'button', hidden: true }, 'Sonucu kaydet');
+  return o('form', { onsubmit: e => {
+    e.preventDefault();
+    if (!alan.value.trim() || alan.disabled) return;
+    const dogru = alan.value.trim().normalize('NFC') === x.cevap;
+    sonuc.textContent = dogru ? 'Doğru.' : 'Beklenen cevap ' + x.cevap + '. Cümleyi yeniden okuyun.';
+    alan.disabled = true; kontrol.hidden = true; kayit.hidden = false;
+    kayit.onclick = async () => {
+      const veri = { program: p.no, hafta: x.hafta, gun: x.gun, durum: 'tamamladım', tekrar: { konu: x.konu, tur: x.tur, dogru } };
+      if (await kaydet('gunKaydet', veri, 'Tekrar sonucunuz kaydedildi.', kayit)) ciz();
+    };
+  } }, o('h3', {}, x.konu + ' · ' + x.tur + '. tekrar'), x.not && o('p', {}, x.not),
+  o('label', {}, x.soru, alan), kontrol, sonuc, kayit);
+}
+
+function rehberYaz(p, acik) {
+  const kalan = p?.sinav && p.yol !== 'genel' ? Math.round((Date.parse(p.sinav) - Date.parse(bugun())) / 86400000) : null;
+  const notlar = acik.flatMap(h => h.gunler.flatMap((g, i) => {
+    const a = g.ayrinti;
+    if (!a?.not || !a.tarih) return [];
+    const gun = Math.round((Date.parse(bugun()) - Date.parse(a.tarih)) / 86400000);
+    const sira = [3, 7, 14, 28].filter(x => x <= gun).length;
+    return sira && gun < 35 ? [{ yer: h.sira + '. hafta, Gün ' + (i + 1), not: a.not, sira }] : [];
+  }));
+  const kartlar = tekrarKelimeleri(acik, bugun(), p), sorular = tekrarSorulari(p, acik, bugun());
+  bolum('rehber', [p?.no, p?.sinavSonucu, kalan, notlar, kartlar, sorular], () => [
+    sorular.length > 0 && acilir('tekrar-sorulari', o('b', {}, 'Size özel tekrar (' + sorular.length + ')'),
+      o('p', {}, 'Boşluğu tamamlayın. Büyük ve küçük harflere dikkat edin.'), sorular.map(x => tekrarSorusu(p, x))),
+    kalan !== null && kalan >= 0 && kalan <= 7 && [
+      o('h3', {}, 'Sınav haftanız'),
+      o('ul', {}, ['Kayıt onayından adresi, saati ve yanınızda bulunması gereken belgeleri kontrol edin.',
+        'Kimliğinizi hazırlayın ve ulaşım sürenizi hesaplayın.',
+        'Son gün kısa bir tekrar yapın ve dinlenmeye zaman ayırın.'].map(x => o('li', {}, x)))],
+    kalan !== null && kalan < 0 && sonucFormu(p),
+    kartlar.length > 0 && acilir('tekrar-kelimeleri', o('b', {}, 'Bugünün kelime tekrarı (' + kartlar.length + ')'),
+      o('p', {}, 'Önce Almancasını söyleyin, sonra cevabı açın. Hatırlayamadığınız kelimeyi bir cümlede kullanın.'),
+      kartlar.map(([de, tr]) => o('details', {}, o('summary', {}, tr), o('p', {}, o('b', { lang: 'de' }, de), ' ', dinlet(de))))),
+    notlar.length > 0 && acilir('tekrar-notlari', o('b', {}, 'Tekrar defteriniz (' + notlar.length + ')'),
+      o('p', {}, 'Notu açmadan önce hatırlamaya çalışın. Ardından kendi cümlenizi kurun.'),
+      notlar.map(x => o('details', {}, o('summary', {}, x.yer + ' · ' + x.sira + '. tekrar'), o('p', {}, x.not))))
+  ]);
 }
 
 // Öğrencinin kaldığı yer, günlük e-postayla aynı kuralla bulunur: Sunucu/Takip.gs içindeki işlevler
@@ -453,10 +713,113 @@ function isAdlari_(g) {
   });
   return out;
 }
+function puanMetni_(s) { return String(Math.round(s.puan * 100) / 100).replace('.', ',') + ' / ' + s.enCok; }
+function sinirMetni_(s) { return s.ad + ' ' + puanMetni_(s) + (s.sinir === null ? '' : ' (en az ' + s.sinir + ')'); }
+function yuzde_(s) { return Math.round(s.puan / s.enCok * 100); }
+function testBecerileri_(t) { return t.sonuc.satirlar.filter(s => t.alanlar.some(a => a.ad === s.ad)); }
+function testToplami_(t) {
+  const topla = ad => testBecerileri_(t).reduce((n, s) => n + s[ad], 0);
+  return t.sonuc.satirlar.filter(s => s.ad === 'Toplam' || s.ad === 'Sonuç')[0] || { ad: 'Toplam', puan: topla('puan'), enCok: topla('enCok'), sinir: null, yeterli: true };
+}
+function zayifMi_(s) { return s.sinir === null ? s.puan < 0.6 * s.enCok : !s.yeterli; }
+function denemeSonuclari_(p) {
+  const l = p.ilkDeneme ? [Object.assign({}, p.ilkDeneme, { ad: 'Başlangıç denemesi', hafta: 0 })] : [];
+  p.haftalar.filter(h => h.acik).forEach(h => h.gunler.forEach(g => g.testler.forEach(t => { if (t.tam) l.push(Object.assign({}, t, { hafta: h.sira })); })));
+  // Tabloda bir bölümünün puanı eksik kalmış deneme sayılmaz, 0 puan gibi görünürdü
+  return l.filter(t => t.sonuc && t.sonuc.satirlar.every(s => Number.isFinite(s.puan))).sort((a, b) => a.tarih < b.tarih ? -1 : a.tarih > b.tarih ? 1 : 0);
+}
+function denemeSerileri_(p) {
+  const l = denemeSonuclari_(p);
+  if (!l.length) return [];
+  const seriler = l[0].sonuc.satirlar.map((s, i) => ({
+    ad: s.ad, sinir: s.sinir === null ? null : Math.round(s.sinir / s.enCok * 100),
+    noktalar: l.map(t => ({ ad: t.ad, tarih: t.tarih, oran: yuzde_(t.sonuc.satirlar[i]), yazi: puanMetni_(t.sonuc.satirlar[i]) }))
+  })).filter(x => x.ad !== 'Ham toplam');
+  const beceri = x => l[0].alanlar.some(a => a.ad === x.ad);
+  return seriler.filter(x => !beceri(x)).reverse().concat(seriler.filter(beceri));
+}
+function haftaSerileri_(p) {
+  const acik = p.haftalar.filter(h => h.acik), haftalar = acik.filter((h, i) => h.tamam || i < acik.length - 1), ayrinti = g => g.ayrinti || {};
+  const seri = (ad, nokta) => ({ ad: ad, sinir: null, noktalar: haftalar.map(h => { const x = nokta(h.gunler); return x && { ad: h.sira + '. hafta', tarih: h.ilk, oran: yuzde_(x), yazi: x.yazi || puanMetni_(x) }; }).filter(Boolean) });
+  return [
+    seri('Tamamlanan gün', l => ({ puan: l.filter(g => g.durum === 'tamamladım').length, enCok: l.length })),
+    seri('Doğru cevap', l => { const x = l.map(ayrinti).filter(a => a.toplam); return x.length ? { puan: x.reduce((n, a) => n + a.dogru, 0), enCok: x.reduce((n, a) => n + a.toplam, 0) } : null; }),
+    // Haftada birden çok modül testi varsa sonuncusu
+    seri('Modül testi', l => { const x = l.map(ayrinti).filter(a => typeof a.modul === 'number').pop(); return x ? { puan: x.modul, enCok: 100, yazi: '%' + x.modul } : null; })
+  ].filter(s => s.noktalar.length > 1);
+}
+function hazirlik_(p, bugun) {
+  if (p.yol === 'genel' || p.sinav && bugun >= p.sinav) return null;
+  const l = denemeSonuclari_(p), t = l[l.length - 1];
+  if (!t) return { durum: 'ölçülmedi', tekrar: [], cumleler: ['İlk denemenin puanı girilince burada görünür.'] };
+  // Programın içindeki Deneme 1, başlangıç denemesiyle aynı testtir: ikisi iki ayrı deneme sayılmaz
+  const ayri = l.filter(x => x.hafta || !l.some(y => y.hafta && y.ad === 'Deneme 1')), onceki = ayri[ayri.length - 2];
+  const sinirli = t.sonuc.satirlar.filter(s => s.sinir !== null && s.ad !== 'Ham toplam'), pay = s => Math.round((s.puan - s.sinir) / s.enCok * 1000) / 10;
+  const enYakin = sinirli.slice().sort((a, b) => pay(a) - pay(b))[0], altta = sinirli.filter(s => !s.yeterli);
+  const bekliyor = x => x && !x.onayli && x.alanlar.some(a => /^(Schr|Spre|Münd)/i.test(a.ad));
+  const durum = bekliyor(t) || (bekliyor(onceki) && !altta.length && pay(enYakin) >= 10 && onceki.sonuc.gecti) ? 'geçici' : altta.length ? 'altında' : pay(enYakin) < 10 ? 'sınırda' : onceki && onceki.sonuc.gecti ? 'hazır' : 'yolunda';
+  const gidis = l.slice(-3).map(x => yuzde_(testToplami_(x))), fark = gidis[gidis.length - 1] - gidis[0];
+  const tekrar = !onceki ? [] : testBecerileri_(t).filter(s => zayifMi_(s) && testBecerileri_(onceki).some(x => x.ad === s.ad && zayifMi_(x))).map(s => s.ad);
+  const enEksik = testBecerileri_(t).sort((a, b) => b.enCok - b.puan - a.enCok + a.puan)[0], gecen = Math.round((Date.parse(bugun) - Date.parse(t.tarih)) / 864e5);
+  return {
+    durum: durum, tekrar: tekrar, cumleler: [
+      durum === 'geçici' ? 'Öğretmen değerlendirmesi tamamlanınca hazırlık durumu güncellenecek.'
+        : durum === 'altında' ? 'Son denemede sınırın altında kalan: ' + altta.map(sinirMetni_).join(', ') + '.'
+        : durum === 'sınırda' ? 'Son denemede bütün sınırlar geçildi ama pay az: ' + sinirMetni_(enYakin) + '.'
+          : durum === 'yolunda' ? 'Son denemede bütün sınırlar rahat geçildi. Bir yeterli deneme daha gerekir.' : 'Son iki denemede de bütün sınırlar geçildi, sonuncusunda rahat.',
+      gidis.length > 1 && 'Toplam puan ' + (fark >= 5 ? 'yükseliyor' : fark <= -5 ? 'düşüyor' : 'aynı düzeyde') + ': ' + gidis.map(x => '%' + x).join(', ') + '.',
+      tekrar.length ? 'Son iki denemede de zayıf kalan: ' + tekrar.join(', ') + '.' : enEksik.puan < 0.8 * enEksik.enCok && altta.indexOf(enEksik) === -1 && 'En çok puan kaybedilen bölüm: ' + sinirMetni_(enEksik) + '.',
+      gecen > 28 && 'Son deneme ' + gecen + ' gün önce çözüldü, yeni bir deneme daha doğru gösterir.',
+      bekliyor(t) && 'Schreiben ve Sprechen puanları henüz öğretmen onaylı değil.'
+    ].filter(Boolean)
+  };
+}
+function haftaHatalari_(h) { return Array.from(new Set(h.teslimler.reduce((l, t) => l.concat(t.hatalar || []), []))); }
+function gelisimRaporu_(p) {
+  const biten = p.haftalar.filter(h => h.acik && h.tamam), haftalar = biten.slice(0, Math.floor(biten.length / 4) * 4).slice(-4);
+  if (!haftalar.length) return null;
+  const ilk = haftalar[0].sira, son = haftalar[3].sira, gunler = haftalar.reduce((l, h) => l.concat(h.gunler), []), yapilan = gunler.filter(g => g.durum === 'tamamladım').length;
+  const ayrinti = gunler.map(g => g.ayrinti || {}), topla = ad => ayrinti.reduce((n, a) => n + (a[ad] || 0), 0), dogru = topla('toplam') ? { puan: topla('dogru'), enCok: topla('toplam') } : null;
+  const modul = ayrinti.map(a => a.modul).filter(x => typeof x === 'number').pop();
+  const denemeler = p.yol === 'genel' ? [] : denemeSonuclari_(p).filter(t => t.hafta <= son), t = denemeler.filter(x => x.hafta >= ilk).pop();
+  const beceriler = t ? testBecerileri_(t).sort((a, b) => yuzde_(a) - yuzde_(b)) : [], zayif = beceriler.filter(zayifMi_), iyi = beceriler.filter(s => !zayifMi_(s) && yuzde_(s) >= 75).reverse();
+  const artan = t && denemeler[0] !== t ? testBecerileri_(denemeler[0]).map(s => ({ ad: s.ad, once: yuzde_(s), simdi: yuzde_(beceriler.filter(x => x.ad === s.ad)[0]) })).sort((a, b) => b.simdi - b.once - a.simdi + a.once)[0] : null;
+  const zor = Array.from(new Set(gunler.filter(g => g.zorluk === 'zordu').map(g => g.ad.replace(/ ve \d+ iş daha$/, '').replace(/ \(\d\/\d\)$/, '')))).slice(0, 3);
+  const sayac = {};
+  haftalar.forEach(h => haftaHatalari_(h).forEach(x => { sayac[x] = (sayac[x] || 0) + 1; }));
+  const hatalar = Object.keys(sayac).filter(x => sayac[x] > 1).sort((a, b) => sayac[b] - sayac[a]).slice(0, 2), adlar = l => l.map(s => s.ad + ' ' + puanMetni_(s)).join(', ');
+  const enAz = s => Math.ceil(Math.max(s.sinir || 0, Math.min(0.75 * s.enCok, s.puan + 0.15 * s.enCok)));
+  const dolu = (l, yoksa) => l.filter(Boolean).length ? l.filter(Boolean) : [yoksa];
+  return {
+    ad: ilk + '. ile ' + son + '. hafta arası', son: son,
+    sayilar: [{ ad: 'Tamamlanan gün', sayi: yapilan + ' / ' + gunler.length }].concat(t ? { ad: t.ad + ' puanınız', sayi: puanMetni_(testToplami_(t)) } : dogru ? { ad: 'Doğru cevap', sayi: '%' + yuzde_(dogru) } : []),
+    guclu: dolu([
+      yapilan >= 0.9 * gunler.length && 'Planladığınız günleri düzenli tamamladınız.',
+      iyi.length && 'Son denemede iyi olduğunuz bölümler: ' + adlar(iyi) + '.',
+      artan && artan.simdi - artan.once >= 10 && 'İlk denemenizden beri en çok yükselen bölüm: ' + artan.ad + ' (%' + artan.once + ' iken %' + artan.simdi + ').',
+      dogru && yuzde_(dogru) >= 80 && 'Çözdüğünüz soruların yüzde ' + yuzde_(dogru) + ' kadarı doğru.',
+      modul >= 80 && 'Son modül testiniz: %' + modul + '.'
+    ], 'Dört haftalık çalışmayı bitirdiniz.'),
+    eksik: dolu([
+      zayif.length && 'Son denemede zayıf kalan bölümler: ' + adlar(zayif) + '.',
+      hatalar.length && 'Yazı ve kayıtlarınızda tekrar eden hatalar: ' + hatalar.join(', ') + '.',
+      zor.length && 'Zor bulduğunuz çalışmalar: ' + zor.join(', ') + '.',
+      dogru && yuzde_(dogru) < 70 && 'Çözdüğünüz soruların yüzde ' + yuzde_(dogru) + ' kadarı doğru.',
+      modul < 70 && 'Son modül testiniz: %' + modul + '.'
+    ], 'Belirgin bir eksik görünmüyor.'),
+    hedef: dolu([
+      beceriler.length && yuzde_((zayif[0] || beceriler[0])) < 75 && 'Sonraki denemede ' + (zayif[0] || beceriler[0]).ad + ' bölümünden en az ' + enAz(zayif[0] || beceriler[0]) + ' / ' + (zayif[0] || beceriler[0]).enCok + ' puan alın.',
+      hatalar.length && 'Yazınızı göndermeden önce şunları ayrıca kontrol edin: ' + hatalar.join(', ') + '.',
+      zor.length && 'Zor bulduğunuz çalışmaların tekrarlarını atlamayın.',
+      yapilan < 0.8 * gunler.length && 'Planlanan günlerin hepsini tamamlamaya çalışın. Süreniz yetmiyorsa bana yazın, programınızı ayarlayayım.',
+      (dogru && yuzde_(dogru) < 70 || modul < 70) && 'Yanlış yaptığınız soruları çözümüne bakıp yeniden yapın.'
+    ], 'Aynı düzende devam edin.').slice(0, 3)
+  };
+}
 
 const KOD = new URLSearchParams(location.search).get('o') || '';
 const METIN_SINIRI = 3000, FOTOGRAF_SINIRI = 3, DOSYA_SINIRI = 10485760;
-const WHATSAPP = "https://wa.me/905411530777";
+const WHATSAPP = "https://wa.me/905411530777", MODULLER = [1,2,3,4,5,6,7,8];
 const KAYIT_SINIRI = 5 * 60; // saniye
 
 const bul = id => document.getElementById(id);
@@ -543,7 +906,7 @@ const acikSayisi = () => durum.program ? durum.program.haftalar.filter(h => h.ac
 async function isaretle(h, gun, yeniDurum, zorluk) {
   const g = h.gunler[gun - 1];
   if (g.durum === yeniDurum && g.zorluk === zorluk) return;
-  const kayit = sira.isaretle({ hafta: h.no, gun, durum: yeniDurum, zorluk }, x => cagir('gunKaydet', pin, x));
+  const kayit = sira.isaretle({ program: durum.program.no, hafta: h.no, gun, durum: yeniDurum, zorluk }, x => cagir('gunKaydet', pin, x));
   const hafta = () => sira.uygula(durum.program).haftalar.find(x => x.no === h.no), bitti = !h.tamam && hafta().tamam;
   ciz();
   if (bitti) kutla();
@@ -674,11 +1037,12 @@ function puanCubuklari(test) {
     o('div', { className: 'puan' }, satirlar.filter(s => s !== toplam).flatMap(s => [
       o('span', {}, s.ad, s.sinir !== null && o('small', {}, (s.yeterli ? 'yeterli' : 'sınırın altında') + ' (sınır ' + s.sinir + ')')), cubuk(s), o('b', {}, sayi(s.puan) + '/' + s.enCok)])),
     toplam && o('div', { className: 'toplam' }, o('b', {}, toplam.ad + ' ' + sayi(toplam.puan) + '/' + toplam.enCok + (toplam.sinir === null ? '' : toplam.yeterli ? ', yeterli' : ', sınırın altında')), cubuk(toplam, 'Geçme sınırı ' + toplam.sinir)),
-    o('p', {}, satirlar.every(s => s.yeterli) ? 'Bütün sınırların üstündesiniz.' : 'Sınırın altında kalan bölüm var.'));
+    o('p', {}, test.onayli ? 'Öğretmen onaylı sonuç.' : 'Kendi değerlendirmeniz.'), o('p', {}, satirlar.every(s => s.yeterli) ? 'Puanlarınız geçme sınırlarını karşılıyor.' : 'Sınırın altında kalan bölüm var.'));
 }
 
 /** bitince: puan kaydedildikten sonra çalışır, boş kalabilir */
 function puanFormu(test, hafta, gun, bitince) {
+  if (test.onayli) return o('p', { className: 'not' }, 'Öğretmeniniz bu puanı onayladı.');
   const girisler = {}, anahtar = 'puan-' + hafta + '-' + gun + '-' + test.ad, yazilan = taslak[anahtar] = taslak[anahtar] || {};
   const hata = o('span', { className: 'hata', role: 'alert' }), dugme = o('button', { className: test.sonuc ? 'yan' : 'dugme' }, test.sonuc ? 'Puanı düzelt' : 'Puanı kaydet');
   return o('form', { noValidate: true, onsubmit: async olay => {
@@ -692,6 +1056,7 @@ function puanFormu(test, hafta, gun, bitince) {
     hata.textContent = bozuk.length ? 'Puanı kontrol edin: ' + bozuk.join(', ') : '';
     if (!bozuk.length && await kaydet('puanKaydet', { hafta, gun, test: test.ad, puanlar }, 'Puanınız kaydedildi.', dugme)) { delete taslak[anahtar]; ciz(); if (bitince) bitince(); }
   } },
+  test.alanlar.some(a => /^(Schreiben|Sprechen)/.test(a.ad)) && o('p', { className: 'ipucu' }, 'Yazma ve konuşma puanlarınız kendi tahmininizdir. Öğretmeniniz değerlendirdiğinde onaylı puanınızı görürsünüz.'),
   o('div', { className: 'puanlar' }, test.alanlar.map(a => {
     const eski = test.sonuc && test.sonuc.satirlar.find(s => s.ad === a.ad);
     girisler[a.ad] = o('input', { type: 'text', inputMode: 'decimal', maxLength: 5, autocomplete: 'off', value: yazilan[a.ad] !== undefined ? yazilan[a.ad] : eski ? String(eski.puan).replace('.', ',') : '',
@@ -716,6 +1081,7 @@ function ustKartaGit() {
 }
 
 function gunKarti(h, i) {
+  const butce = h.butce || durum.program.dakika;
   const g = h.gunler[i], gun = i + 1, yarim = g.durum === 'tamamlayamadım', baslik = g.ad.replace(/ ve \d+ iş daha$/, ''), isler = isAdlari_(g);
   const isle = async yeniDurum => {
     if (yeniDurum === 'tamamladım') biten = { hafta: h.no, gun };
@@ -728,6 +1094,8 @@ function gunKarti(h, i) {
   return o('section', { className: 'kart bugun gun gir', id: 'bugun', tabIndex: -1 },
     o('div', { className: 'ust' }, o('span', {}, (yarim ? 'Yarım kalan çalışmanız: ' : 'Sıradaki çalışmanız: ') + 'Gün ' + gun), g.dk > 0 && o('span', {}, 'yaklaşık ' + g.dk + ' dk')),
     o('h2', {}, baslik),
+    h.odak?.length ? o('p', { className: 'not' }, h.odak[i % h.odak.length]) : null,
+    butce && g.dk > butce ? o('p', { className: 'not' }, 'Bugünkü çalışma bu haftanın günlük planını ' + (g.dk - butce) + ' dakika aşıyor. ' + (g.testler.length ? 'Testi tek oturumda çözebilmek için bu süreyi önceden ayırın.' : 'Gün listesinden bitirdiğiniz işleri ayrı ayrı kaydedebilirsiniz.')) : null,
     // Tek işin adı başlıkla aynıysa bir daha yazılmaz
     (isler.length > 1 || isYazisi(isler[0]) !== baslik) && o('ul', { className: 'isler' }, isler.map(x => o('li', {}, resim(simge(isSimgesi(x))), o('span', {}, isYazisi(x))))),
     o('div', { className: 'dugmeler' }, kitapcik(h.kitapcik, 'Kitapçığı aç'),
@@ -756,7 +1124,7 @@ function haftaBittiKarti(p, h) {
   const sonraki = p.haftalar[h.sira];
   return o('section', { className: 'kart bugun tamamlandi gir', id: 'bugun', tabIndex: -1 }, resim(BUYUK_TIK), ...sonraki
     ? [o('h2', {}, h.sira + '. haftayı tamamladınız'), o('p', {}, p.haftalik ? 'Sıradaki kitapçığınızı işaretlerinize ve puanlarınıza göre hazırlıyorum. Hazır olunca burada açılır.' : p.yakin ? 'Sıradaki haftanız ' + tarih(sonraki.ilk) + ' tarihinde açılır.' : 'Sıradaki haftanız açılıyor.')]
-    : [o('h2', {}, 'Programınızı tamamladınız'), o('p', {}, 'Tebrikler!')]);
+    : [o('h2', {}, 'Programınızı tamamladınız'), o('p', {}, 'Tebrikler! Sonuçlarınızı ve zorlandığınız konuları gözden geçirin. Sonraki hedefinizi birlikte belirlemek için soru bölümünden bana yazabilirsiniz.')]);
 }
 
 function gunSatiri(h, g, i) {
@@ -780,6 +1148,9 @@ function gunSatiri(h, g, i) {
   g.isler.length > 1 ? o('ul', {}, isAdlari_(g).map(x => o('li', {}, isYazisi(x)))) : o('p', {}, g.isler[0]),
   g.dk > 0 && o('p', { className: 'soluk kucuk' }, 'yaklaşık ' + g.dk + ' dakika'),
   o('div', { className: 'ikili', role: 'group', 'aria-label': 'Gün ' + gun }, dugme('Tamamladım', tamam, 'tamamladım', g.zorluk), dugme('Tamamlayamadım', g.durum === 'tamamlayamadım', 'tamamlayamadım', '')),
+  tamam && g.ornekler?.length > 0 && acilir('ornek-' + h.no + '-' + gun, o('b', {}, 'Örnek konuşmaları dinleyin'),
+    g.ornekler.map(metin => o('div', {}, o('p', { lang: 'de' }, metin), dinlet(metin)))),
+  durum.program.haftalik && !g.aktarildi && ayrintiFormu(h, g, gun),
   tamam && zorlukDugmeleri(g, gun, (z, yazi, basili) => dugme(yazi, basili, 'tamamladım', z)),
   g.aktarildi ? o('p', { className: 'soluk kucuk' }, 'Bu günün işleri ' + g.aktarildi + '. haftanın kitapçığına geçti.')
     : yarim && o('p', { className: 'soluk kucuk' }, 'Sorun değil. Bitirince "Tamamladım"a dokunun.'),
@@ -810,7 +1181,7 @@ async function fotografKucult(dosya) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-function metinFormu({ anahtar, tur, hafta, etiket, ipucu, satir, sinir, fotograf, dugmeYazisi, sonuc }) {
+function metinFormu({ anahtar, tur, hafta, gorev = '', etiket, ipucu, satir, sinir, fotograf, dugmeYazisi, sonuc }) {
   const program = durum.program?.no || durum.deneme?.no || '';
   const kayit = metinAc(KOD, program, anahtar), ek = JSON.stringify([program, anahtar]);
   yazilanlar.add(kayit);
@@ -834,11 +1205,11 @@ function metinFormu({ anahtar, tur, hafta, etiket, ipucu, satir, sinir, fotograf
     const metin = kutu.value.trim(), secilen = dosya ? [...dosya.files] : [];
     const no = kayit.veri.no;
     if (kayit.veri.foto && !secilen.length && !confirm('Fotoğraflar geri yüklenemedi. Yazınızı fotoğrafsız göndermek istiyor musunuz?')) return;
-    if (!metin) { hata.textContent = tur === 'soru' ? 'Sorunuzu yazın.' : 'Yazınızı kutuya yazın.'; return kutu.focus(); }
+    if (!metin && !secilen.length) { hata.textContent = tur === 'soru' ? 'Sorunuzu yazın.' : 'Yazınızı kutuya yazın.'; return kutu.focus(); }
     if (secilen.length > FOTOGRAF_SINIRI) { hata.textContent = 'En çok ' + FOTOGRAF_SINIRI + ' fotoğraf seçin.'; return; }
     const dosyalar = [];
     try { for (const f of secilen) dosyalar.push({ tur: 'image/jpeg', veri: await oku64(await fotografKucult(f)) }); } catch { hata.textContent = 'Fotoğraf açılamadı. Başka bir fotoğraf seçin.'; return; }
-    if (await kaydet('teslimEt', { no, tur, hafta, metin, dosyalar }, sonuc, dugme)) {
+    if (await kaydet('teslimEt', { no, tur, hafta, gorev, metin, dosyalar }, sonuc, dugme)) {
       if (kayit.temizle(no)) { delete taslak[ek]; kutu.value = ''; if (dosya) dosya.value = ''; goster(); }
       ciz();
     }
@@ -906,13 +1277,13 @@ const mesajKarti = (...ic) => o('section', { className: 'kart bugun', id: 'bugun
 const kullanim = genel => o('ul', {},
   ['Yazdırabiliyorsanız yazdırın ve cevapları kitapçığın üstüne yazın.',
     'Yazdıramıyorsanız kitapçığı telefonda ya da bilgisayarda açın, cevapları bir deftere yazın. Başına haftayı, günü ve soru numarasını koyun.',
-    'Yazı ödevini önce elle yazın' + (genel ? '. ' : ', çünkü sınavda da çoğunlukla elle yazılır. ') + 'Sonra metni bu sayfaya yazıp gönderin.'].map(x => o('li', {}, x)));
+    'Yazı ödevini önce elle yazın' + (genel ? '. ' : ', çünkü sınavda da çoğunlukla elle yazılır. ') + 'Sonra fotoğrafını ekleyin veya metni bu sayfaya yazıp gönderin.'].map(x => o('li', {}, x)));
 
 const kurallar = p => o('ul', {},
   ['Haftada ' + p.gun + ' gün çalışırsınız' + (p.calismaGunleri.length ? ': ' + p.calismaGunleri.join(', ') + '. Günleri sırayla yapın. Bir gün yetişmezse sonraki çalışma gününüzde devam edin.' : '. Günleri sırayla yapın. Bir gün yetişmezse ertesi gün devam edin.'),
     p.yol === 'genel' ? 'Haftanın bütün günlerini tamamlayınca sıradaki kitapçığınızı işaretlerinize göre hazırlarım. Bu yüzden her günü buraya işaretleyin.'
       : 'Haftanın bütün günlerini tamamlayınca sıradaki kitapçığınızı işaretlerinize ve puanlarınıza göre hazırlarım. Bu yüzden her günü ve her test puanını buraya yazın.',
-    p.yol !== 'genel' && 'Deneme günleri yarıda bölünmez ve günlük sürenizden uzun olabilir. O güne en az iki saat ayırın.',
+    p.yol !== 'genel' && 'Mini testleri ve denemeleri tek oturumda çözün. Günlük sürenizi aşan testler için kitapçıktaki süreyi önceden ayırın.',
     'Çalışamayacağınız günleri bana önceden yazın, programınıza mola ekleyeyim. Haftalık günleriniz ya da programınızın ağırlığı değişsin isterseniz onu da yazın.',
     'Haber vermeden bir hafta hiç çalışmayan öğrenci programdan çıkarılır. Geri dönmek isterse bana haber verip yeniden başvurması gerekir.'].filter(Boolean).map(x => o('li', {}, x)));
 
@@ -969,12 +1340,17 @@ function gonderSatiri(anahtar, simgeAdi, baslik, yer, liste, tur, ...ic) {
 function gonderBolumu(h) {
   // Ses kaydı sürerken yeniden kurulmaz, kayıt düğmesi ekrandan kaybolurdu
   if (kaydedici) return;
-  bolum('gonder', [durum.program?.no, durum.deneme?.no, h && [h.no, h.sira, h.yazi, h.konusma, h.teslimler], durum.sorular], () => [
+  bolum('gonder', [durum.program?.no, durum.deneme?.no, h && [h.no, h.sira, h.yazi, h.yazilar, h.konusma, h.teslimler], durum.sorular], () => [
     o('h3', {}, 'Bana gönderecekleriniz'), o('p', { className: 'soluk' }, 'Yazılarınıza, kayıtlarınıza ve sorularınıza bu sayfada cevap veririm.'),
     h && (h.yazi || h.konusma) && o('p', { className: 'soluk' }, h.sira + '. hafta'),
-    h && h.yazi && gonderSatiri('yazi-' + h.no, 'kalem', 'Haftanın yazısı', h.yazi, h.teslimler, 'yazı',
-      gonderilenler(h.teslimler, 'yazı'),
-      metinFormu({ anahtar: 'yazi-' + h.no, tur: 'yazı', hafta: h.no, etiket: h.teslimler.some(t => t.tur === 'yazı') ? 'Yeniden gönderin' : 'Yazınız', satir: 7, sinir: METIN_SINIRI, fotograf: true, dugmeYazisi: 'Yazıyı gönder', sonuc: 'Yazınız gönderildi. Düzeltmesini bu sayfada görürsünüz.' })),
+    h && h.yazi && o('p', { className: 'ipucu' }, 'Haftada bir yazınızı süre tutarak elinizle yazın. Fotoğrafını ekleyebilir veya metni kutuya yazabilirsiniz.'),
+    h && h.yazi && [h.yazi, ...(h.yazilar || [])].map((yer, i) => {
+      const gorev = i ? yer : '', anahtar = 'yazi-' + h.no + (i ? '-' + yer : '');
+      const liste = h.teslimler.filter(t => !i ? !t.gorev : t.gorev === yer);
+      return gonderSatiri(anahtar, 'kalem', i ? yer : 'Haftanın yazısı', i ? '' : yer, liste, 'yazı',
+        gonderilenler(liste, 'yazı'),
+        metinFormu({ anahtar, gorev, tur: 'yazı', hafta: h.no, etiket: liste.some(t => t.tur === 'yazı') ? 'Yeniden gönderin' : 'Yazınız', satir: 7, sinir: METIN_SINIRI, fotograf: true, dugmeYazisi: 'Yazıyı gönder', sonuc: 'Yazınız gönderildi. Düzeltmesini bu sayfada görürsünüz.' }));
+    }),
     h && h.konusma && gonderSatiri('konusma-' + h.no, 'mikrofon', 'Haftanın ses kaydı', h.konusma, h.teslimler, 'konuşma',
       o('p', {}, 'En çok 5 dakika konuşun.'), gonderilenler(h.teslimler, 'konuşma'), kayitFormu(h)),
     gonderSatiri('soru', 'soru', 'Soru sorun', '', durum.sorular, 'soru',
@@ -994,6 +1370,7 @@ function ciz() {
     p && o('p', { className: 'soluk' }, p.ad + (p.sinav ? ', sınavınız ' + tarih(p.sinav, true) : '')),
     p && p.mola && o('p', { className: 'not' }, 'Programınız molada. ' + tarih(p.mola.son) + ' tarihinden sonra kaldığınız yerden devam edin.')]);
   ozetYaz(p, simdi);
+  rehberYaz(p, acik);
 
   bolum('siradaki', [d, durum.cikarildi, biten, simdi && [simdi.no, simdi.kitapcik, biten ? bitenGun : yer && [yer.i, simdi.gunler[yer.i]]], p && [p.haftalar.length, acik.length, p.baslangic]], () => [
     d && mesajKarti(o('h2', {}, 'Önce Deneme 1'), o('p', {}, 'Programınızı bu denemenin sonucuna göre hazırlayacağım. Süre tutarak çözün, sonra puanınızı yazın.'),
@@ -1008,19 +1385,16 @@ function ciz() {
   if (p) yolBolumu(p, simdi, h, yer); else bolum('yol', null, () => null);
   bolum('gunler', h && [h, h === simdi && !!(yer && !biten)], () => h && [
     o('h3', {}, h.sira + '. haftanın günleri'), o('p', { className: 'soluk' }, 'Planlanan: ' + tarih(h.ilk) + ' ile ' + tarih(h.son) + ' arası'),
+    h.yuk && o('p', { className: 'not' }, h.yuk),
     // Kaldığı haftanın kitapçığı üstteki karttadır
     !(h === simdi && yer && !biten) && [kitapcik(h.kitapcik, h.sira + '. haftanın kitapçığını aç', 'yan'), numaraNotu(h)],
     h.gunler.map((g, i) => gunSatiri(h, g, i))]);
   gonderBolumu(h);
 
-  const denemeler = acik.flatMap(x => x.gunler.flatMap(g => g.testler.filter(t => t.tam && t.sonuc))).slice(-3);
-  const deneme = denemeler.at(-1), gelisim = denemeGelisimi(denemeler);
-  bolum('sonuc', denemeler, () => deneme && [o('h3', {}, deneme.ad + ' sonucunuz'), puanCubuklari(deneme),
-    gelisim.length > 0 && o('details', {}, o('summary', {}, 'Son ' + denemeler.length + ' denemenizi karşılaştırın'),
-      gelisim.map(b => o('div', { className: 'test' }, o('b', {}, b.ad),
-        o('div', { className: 'puan' }, b.sonuclar.flatMap(s => [o('span', {}, s.ad),
-          o('span', { className: 'cubuk', 'aria-hidden': 'true' }, o('i', { style: 'width:' + s.oran + '%' })), o('b', {}, '%' + s.oran)])),
-        b.tekrar && o('p', { className: 'ipucu' }, 'Son iki denemede bu bölümün sınırının altında kaldınız. Yanlış yaptığınız soruları tekrar inceleyin.'))))]);
+  devamBolumu(p);
+  gelisimBolumu(p);
+  const deneme = p && denemeSonuclari_(p).at(-1);
+  bolum('sonuc', deneme, () => deneme && [o('h3', {}, deneme.hafta ? deneme.ad + ' sonucunuz' : 'Başlangıç denemenizin sonucu'), puanCubuklari(deneme)]);
   bolum('bilgi', [p && p.haftalik && [p.gun, p.calismaGunleri, p.yol]], () => [
     acilir('kullanim', [resim(simge('kitap')), o('span', { className: 'yazi' }, o('b', {}, 'Kitapçığı nasıl kullanacaksınız?'))], kullanim(p && p.yol === 'genel')),
     p && p.haftalik && acilir('kurallar', [resim(simge('bilgi')), o('span', { className: 'yazi' }, o('b', {}, 'Programınız nasıl işliyor?'))], kurallar(p)),
