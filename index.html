@@ -95,6 +95,13 @@
     summary { min-height: 68px; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  .kart { border: 1px solid var(--ince); box-shadow: 0 2px 6px #17324208; }
+  :focus-visible { outline: 3px solid var(--koyu); outline-offset: 3px; }
+  .bilgisatiri { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid var(--ince); overflow-wrap:anywhere }
+  .satir:last-child { border:0 }
+  .bilgisatiri > :first-child { min-width:0 }
+  .bilgisatiri .duz { margin:0; width:auto; flex:none }
+  .ustetiket { color:var(--koyu); font-weight:700; font-size:16px; margin:24px 0 8px }
 </style>
 
 <style>
@@ -125,7 +132,7 @@
   .gunler .secenek span { min-width: 0; padding: 8px 0; }
   #gun-sayisi { margin-top: 16px; }
   fieldset > p, .soru > p { margin-top: 10px; }
-  #zor-ipucu + .secenekler:empty { display: none; }
+  #konular .secenek { max-width:100%; overflow-wrap:anywhere }
 
   .sonuc { display: flex; gap: 16px; align-items: center; margin-top: 28px; padding: 18px; border-radius: 16px; background: var(--acik); }
   .sonuc > b { flex: none; min-width: 52px; color: var(--koyu); font: 600 40px/1 Lora, Georgia, serif; text-align: center; }
@@ -164,12 +171,27 @@
     .secenek span { min-height: 58px; padding: 10px 24px; }
     .secenek small { font-size: 17px; }
   }
+#asamalar {display:flex;gap:4px;margin-bottom:12px}
+#asamalar button {flex:1;border:0;background:none;padding:12px 0;font-weight:bold;color:var(--koyu)}
+#asamalar button:disabled {color:var(--soluk);cursor:default}
+#asamalar button[aria-current] {background:var(--acik);border-radius:10px;color:var(--koyu)}
+.pay {height:7px;width:100%;border-radius:6px;margin:10px 0;background:linear-gradient(to right,var(--ana) var(--oran),#72cdb6 var(--oran))}
+.aciklamali input:checked + span {background:var(--acik);color:var(--ana);box-shadow:inset 0 0 0 1px var(--vurgu)}
+#kontrol dl {margin:0;display:grid;grid-template-columns:35% 1fr;gap:8px 16px;font-size:17px;overflow-wrap:anywhere}
+#kontrol dt {color:var(--soluk)}
+#kontrol dd {margin:0;min-width:0}
+#kontrol .bilgisatiri {margin-bottom:12px}
+#konular details {border-bottom:1px solid var(--ince);padding:4px 0 12px}
+#konular summary {font-weight:bold}
+#arama {width:100%;padding:12px;border:1px solid var(--cizgi);border-radius:12px;margin-top:12px}
+@media(max-width:650px){ #asamalar {display:none} }
+@media(min-width:651px){ #ilerleme > span {display:none} }
 </style>
 </head>
 <body>
 <main>
   <form id="form" novalidate>
-    <div id="ilerleme" hidden><span class="soluk"></span><div><i></i></div></div>
+    <div id="ilerleme" hidden><nav id="asamalar" aria-label="Başvuru adımları"></nav><span class="soluk"></span><div><i></i></div></div>
 
     <section data-adim="0" class="gir">
       <h1 tabindex="-1">Size özel çalışma programınız</h1>
@@ -182,7 +204,7 @@
     </section>
 
     <section data-adim="1" class="gir" hidden>
-      <h1 tabindex="-1">Siz</h1>
+      <h1 tabindex="-1">Kişisel bilgileriniz</h1>
       <div class="soru" data-alan="ad">
         <label for="ad">Adınız ve soyadınız</label>
         <input type="text" id="ad" autocomplete="name" maxlength="80">
@@ -200,9 +222,9 @@
 
     <section data-adim="2" class="gir" hidden>
       <h1 tabindex="-1">Kursunuz ve hedefiniz</h1>
-      <fieldset data-alan="kur"><legend>Hangi kurdasınız?</legend><div class="secenekler"></div></fieldset>
+      <p class="ustetiket">Mevcut seviyeniz</p><fieldset data-alan="kur"><legend>Hangi kurdasınız?</legend><div class="secenekler"></div></fieldset>
       <fieldset data-alan="modul"><legend>Şu an hangi modüldesiniz? <span class="ipucu">Bir modülü yeni bitirdiyseniz sıradaki modülü seçin.</span></legend><div class="secenekler"></div></fieldset>
-      <fieldset data-alan="hazirlik"><legend>Programınız neye ağırlık versin? <span class="ipucu">Pay her hafta yaklaşık olarak korunur. Sonradan değiştirmek isterseniz bana yazın.</span></legend><div class="secenekler aciklamali"></div></fieldset>
+      <p class="ustetiket">Çalışma hedefiniz</p><fieldset data-alan="hazirlik"><legend>Programınız neye ağırlık versin? <span class="ipucu">Koyu renk sınav, açık renk genel Almanca payını gösterir. Oranlar yaklaşıktır. Sonradan değiştirmek isterseniz bana yazın.</span></legend><div class="secenekler aciklamali"></div></fieldset>
       <fieldset data-alan="kurum"><legend>Hangi sınava hazırlanıyorsunuz?</legend><div class="secenekler"></div></fieldset>
       <div class="soru" data-alan="tarih" hidden>
         <label for="tarih">Sınav tarihiniz <span class="ipucu">Belli değilse boş bırakın.</span></label>
@@ -231,8 +253,9 @@
       <h1 tabindex="-1">Zorlandığınız konular</h1>
       <fieldset data-alan="zor">
         <legend>Gördüğünüz konulardan hangileri zor geldi? <span class="ipucu" id="zor-ipucu">Önce kurunuzu ve modülünüzü seçin.</span></legend>
-        <div class="secenekler"></div>
-        <details hidden><summary>A1 konularını göster</summary><div class="secenekler"></div></details>
+        <input type="search" id="arama" placeholder="Konu ara" aria-label="Konu ara">
+        <div class="bilgisatiri"><b id="adet" aria-live="polite"></b><label><input type="checkbox" id="yalniz"> Yalnız seçilenler</label></div>
+        <div id="konular"></div><p id="bos" hidden>Gösterilecek konu yok.</p>
       </fieldset>
       <div class="soru" data-alan="not">
         <label for="not">Eklemek istedikleriniz <span class="ipucu">İsteğe bağlı. Sağlık, aile ya da benzeri kişisel bilgileri yazmanıza gerek yok.</span></label>
@@ -241,7 +264,7 @@
     </section>
 
     <section data-adim="5" class="gir" hidden>
-      <h1 tabindex="-1">Onayınız</h1>
+      <h1 tabindex="-1">Başvurunuzu kontrol edin</h1><div id="kontrol"></div>
       <div class="kart">
         <h3>Programın kuralları</h3>
         <ul class="kural">
@@ -428,7 +451,10 @@ const hazirliklar = {
 alan('hazirlik').querySelector('.secenekler').append(...SECENEKLER.hazirlik.map(d => {
   const kucuk = document.createElement('small');
   kucuk.textContent = hazirliklar[d];
-  return secenek('radio', 'hazirlik', d, [d, kucuk]);
+  const pay = document.createElement('i');
+  pay.className = 'pay';
+  pay.style.setProperty('--oran', ({ 'Yalnız sınav':100, 'Sınav ağırlıklı':70, 'Genel ağırlıklı':25, 'Yalnız genel':0 })[d] + '%');
+  return secenek('radio', 'hazirlik', d, [d, pay, kucuk]);
 }));
 
 // Çalışma günleri. Günleri haftadan haftaya değişen öğrenci yalnız gün sayısını seçer.
@@ -544,18 +570,27 @@ function sureYaz() {
 // Yalnız öğrencinin bulunduğu modüle kadarki konular. A2 öğrencisi A1 konularını da seçebilir.
 function konulariYaz() {
   const kur = secilen('kur')[0], modul = sayi('modul'), isaretli = secilen('zor');
-  const [asil, a1] = alan('zor').querySelectorAll('.secenekler');
-  const yaz = (yer, liste) => yer.replaceChildren(...liste.map(k => {
+  const hazir = kur && modul;
+  const kendi = hazir ? KONULAR.filter(k => k.kur === kur && k.modul <= modul) : [];
+  const onceki = hazir && kur === 'A2' ? KONULAR.filter(k => k.kur === 'A1' && !kendi.some(x => x.ad === k.ad)) : [];
+  const gruplar = new Map();
+  for (const k of [...kendi, ...onceki]) {
+    const ad = k.kur + ' · Modül ' + k.modul;
+    if (!gruplar.has(ad)) {
+      const grup = document.createElement('details'), liste = document.createElement('div');
+      grup.dataset.ad = ad;
+      grup.open = k.kur === kur && k.modul === modul;
+      liste.className = 'secenekler';
+      grup.append(document.createElement('summary'), liste);
+      gruplar.set(ad, grup);
+    }
     const kutu = secenek('checkbox', 'zor', k.ad, k.ad);
     kutu.firstChild.checked = isaretli.includes(k.ad);
     kutu.firstChild.setAttribute('aria-describedby', 'hata-zor');
-    return kutu;
-  }));
-  const hazir = kur && modul;
-  const kendi = hazir ? KONULAR.filter(k => k.kur === kur && k.modul <= modul) : [];
-  yaz(asil, kendi);
-  yaz(a1, hazir && kur === 'A2' ? KONULAR.filter(k => k.kur === 'A1' && !kendi.some(x => x.ad === k.ad)) : []);
-  alan('zor').querySelector('details').hidden = !(hazir && kur === 'A2');
+    gruplar.get(ad).lastChild.append(kutu);
+  }
+  bul('konular').replaceChildren(...gruplar.values());
+  konuSuz();
   bul('zor-ipucu').textContent = saltSinav() ? 'İsteğe bağlı. Seçtiğiniz konuları sınavdan sonraki modül çalışmaları için not alıyorum.' : hazir ? 'İsteğe bağlı. Seçtiğiniz konulara programda daha çok yer ayırıyorum.' : 'Önce kurunuzu ve modülünüzü seçin.';
 }
 
@@ -564,6 +599,59 @@ const SON_ADIM = 5;
 const adimlar = [...document.querySelectorAll('[data-adim]')];
 const denenen = new Set(); // geçilmesi istenen adımlar. Hatası yalnız bunların gösterilir, düzeltildikçe silinir.
 let adim = 0;
+const adlar = ['', 'Bilgileriniz', 'Hedefiniz', 'Zamanınız', 'Konular', 'Onay'];
+function konuSuz() {
+  const ara = bul('arama').value.trim().toLowerCase(), secili = bul('yalniz').checked;
+  bul('adet').textContent = secilen('zor').length + ' konu seçildi';
+  for (const grup of bul('konular').children) {
+    for (const g of grup.querySelectorAll('input')) g.parentNode.hidden = (secili && !g.checked) || !g.value.toLowerCase().includes(ara);
+    grup.hidden = !grup.querySelector('label:not([hidden])');
+    if (ara || secili) grup.open = true;
+    grup.firstChild.textContent = grup.dataset.ad + ' · ' + grup.querySelectorAll(':checked').length + ' seçildi';
+  }
+  bul('bos').hidden = !!bul('konular').querySelector('details:not([hidden])');
+}
+bul('arama').onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
+alan('zor').addEventListener('input', konuSuz);
+function kontrolYaz() {
+  const b = oku(), dk = b.dakika * b.gun;
+  const bol = (n, baslik, alanlar) => {
+    const kart = document.createElement('section'), ust = document.createElement('div'), liste = document.createElement('dl');
+    kart.className = 'kart'; ust.className = 'bilgisatiri';
+    const h = document.createElement('h3'); h.textContent = baslik;
+    ust.append(h, gitDugmesi(n, 'Düzenle', true));
+    for (const [ad, deger] of Object.entries(alanlar)) {
+      if (!deger) continue;
+      const etiket = document.createElement('dt'), metin = document.createElement('dd');
+      etiket.textContent = ad; metin.textContent = deger; liste.append(etiket, metin);
+    }
+    kart.append(ust, liste);
+    return kart;
+  };
+  bul('kontrol').replaceChildren(
+    bol(1, 'Kişisel bilgiler', {'Ad soyad':b.ad, Hitap:b.hitap, 'E-posta':b.eposta, WhatsApp:b.whatsapp}),
+    bol(2, 'Kurs ve hedef', {Kur:b.kur+' · Modül '+b.modul, Hedef:b.hedef, Program:b.hazirlik, Sınav:b.kurum, Tarih:b.tarih && uzunTarih(b.tarih)}),
+    bol(3, 'Çalışma düzeni', {Günlük:saat(b.dakika)+(b.dakika===240?' veya daha fazla':''), Günler:b.gunler.join(', ') || 'Değişiyor', Haftalık:b.gun+' gün · '+Math.floor(dk/60)+' saat'+(dk%60?' '+dk%60+' dakika':''), 'Canlı ders':b.canli.join(', ')}),
+    bol(4, 'Zorlandığınız konular', {Konular:b.zor.join(', ') || 'Seçilmedi', Not:b.not}));
+}
+function gitDugmesi(n, yazi, duzenle) {
+  const d = document.createElement('button');
+  d.type = 'button'; d.textContent = yazi;
+  if (duzenle) { d.className = 'duz'; d.setAttribute('aria-label', adlar[n] + ' bölümünü düzenle'); }
+  d.onclick = () => { if (!bul('gonder').disabled) adimaGit(n, duzenle); };
+  return d;
+}
+function asamaYaz(n) {
+  if (n < SON_ADIM) denenen.delete(SON_ADIM);
+  if (n === SON_ADIM) kontrolYaz();
+  bul('asamalar').replaceChildren(...adlar.slice(1).map((ad,i) => {
+    const d = gitDugmesi(i+1, (i+1 < n ? '✓ ' : (i+1)+'. ') + ad, false);
+    d.disabled = i+1 >= n;
+    if (i+1 === n) d.setAttribute('aria-current','step');
+    return d;
+  }));
+}
+
 
 function hatalariGoster(hatalar) {
   document.querySelectorAll('[data-alan]').forEach(kutu => {
@@ -581,22 +669,23 @@ function denetle() {
 }
 
 function adimGoster(n) {
+  asamaYaz(n);
   adim = n;
   adimlar.forEach((a, i) => { a.hidden = i !== n; });
   bul('ilerleme').hidden = bul('geri').hidden = !n;
   bul('iletisim').hidden = n > 0;
-  bul('ilerleme').querySelector('span').textContent = 'Adım ' + n + '/' + SON_ADIM;
+  bul('ilerleme').querySelector('span').textContent = 'Adım ' + n + '/' + SON_ADIM + ' · ' + adlar[n];
   bul('ilerleme').getBoundingClientRect(); // çubuk, gizliyken değil göründükten sonra ilerlesin
   bul('ilerleme').querySelector('i').style.width = n / SON_ADIM * 100 + '%';
-  bul('gonder').textContent = !n ? 'Başvuruya başla' : n < SON_ADIM ? 'Devam' : 'Gönder';
+  bul('gonder').textContent = !n ? 'Başvuruya başla' : history.state?.duzenleme ? 'Özete dön' : n < SON_ADIM ? 'Devam' : 'Başvuruyu gönder';
   bul('genel-hata').textContent = '';
   scrollTo(0, 0);
   adimlar[n].querySelector('h1').focus({ preventScroll: true });
 }
 
 /** Her adım tarayıcının geçmişine yazılır: telefonun geri tuşu formu kapatmaz, bir önceki adıma döner */
-function adimaGit(n) {
-  history.pushState({ adim: n }, '');
+function adimaGit(n, duzenleme = false) {
+  history.pushState({ adim: n, duzenleme }, '');
   adimGoster(n);
 }
 addEventListener('popstate', olay => { if (!bul('form').hidden && !bul('gonder').disabled) adimGoster(olay.state && olay.state.adim || 0); });
@@ -636,7 +725,7 @@ history.replaceState({ adim: 0 }, '');
 
 function bekle(evet) {
   bul('gonder').disabled = bul('geri').disabled = evet;
-  bul('gonder').textContent = evet ? 'Gönderiliyor…' : 'Gönder';
+  bul('gonder').textContent = evet ? 'Gönderiliyor…' : 'Başvuruyu gönder';
 }
 
 bul('form').addEventListener('submit', async olay => {
@@ -645,12 +734,12 @@ bul('form').addEventListener('submit', async olay => {
   bul('genel-hata').textContent = '';
   if (adim === SON_ADIM) adimlar.forEach((a, i) => denenen.add(i)); else denenen.add(adim);
   if (denetle()) return ilkHatayaGit();
-  if (adim < SON_ADIM) return adimaGit(adim + 1);
+  if (adim < SON_ADIM) return adimaGit(history.state?.duzenleme ? SON_ADIM : adim + 1);
   const b = oku();
   bekle(true);
   let sonuc;
   try { sonuc = await sunucu('basvuruGonder', b); } catch {
-    bul('genel-hata').textContent = 'Form gönderilemedi. İnternet bağlantınızı kontrol edip yeniden "Gönder"e basın. Yazdıklarınız duruyor.';
+    bul('genel-hata').textContent = 'Form gönderilemedi. İnternet bağlantınızı kontrol edip yeniden "Başvuruyu gönder" düğmesine basın. Yazdıklarınız duruyor.';
     return;
   } finally { bekle(false); }
   if (sonuc.hatalar) { hatalariGoster(sonuc.hatalar); return ilkHatayaGit(); }
