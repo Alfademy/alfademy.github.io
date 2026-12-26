@@ -25,7 +25,7 @@
   h2 { font-size: 24px; }
   h3 { font-size: 19px; }
   p + p, h1 + p, h2 + p { margin-top: 8px; }
-  button, input, textarea { font: inherit; color: inherit; }
+  button, input, textarea, select { font: inherit; color: inherit; }
   button { cursor: pointer; }
   button:disabled { cursor: progress; }
   [hidden] { display: none !important; }
@@ -78,7 +78,7 @@
   .gir { animation: gir .25s ease-out both; }
   @keyframes gir { from { opacity: 0; transform: translateY(8px); } }
 
-  :is(button, a, input, textarea, summary):focus-visible, .secenek input:focus-visible + span { outline: 3px solid var(--vurgu); outline-offset: 2px; }
+  :is(button, a, input, textarea, select, summary):focus-visible, .secenek input:focus-visible + span { outline: 3px solid var(--vurgu); outline-offset: 2px; }
   [tabindex="-1"]:focus { outline: none; }
 
   .whatsapp { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #17703c; font-weight: 700; }
@@ -251,6 +251,8 @@
   .haftasec[aria-expanded=true] {background:var(--acik); color:var(--koyu); border-radius:12px}
   .haftasec:not(:disabled) > span::after {content:" ＋"}
   .haftasec[aria-expanded=true] > span::after {content:" −"}
+  #haftalar label {display:block; font-weight:700}
+  #haftalar select {display:block; width:100%; min-height:52px; margin-top:8px; padding:10px 14px; border:1px solid var(--cizgi); border-radius:12px; background:#fff; color:var(--ana); font-weight:400; cursor:pointer}
   #gunler {padding:16px 4px 24px}
   #gunler .yan {margin-top:12px}
   #gecmis, #profil, #kisa {overflow-wrap:anywhere}
@@ -1127,7 +1129,8 @@ function gunKarti(h, i) {
     o('div', { className: 'ust' }, o('span', {}, (yarim ? 'Yarım kalan çalışmanız: ' : 'Sıradaki çalışmanız: ') + 'Gün ' + gun), g.dk > 0 && o('span', {}, 'yaklaşık ' + g.dk + ' dk')),
     o('h2', {}, baslik),
     h.odak?.length ? o('p', { className: 'not' }, h.odak[i % h.odak.length]) : null,
-    butce && g.dk > butce ? o('p', { className: 'not' }, 'Bugünkü çalışma bu haftanın günlük planını ' + (g.dk - butce) + ' dakika aşıyor. ' + (g.testler.length ? 'Testi tek oturumda çözebilmek için bu süreyi önceden ayırın.' : 'Programım bölümünden bitirdiğiniz işleri ayrı ayrı kaydedebilirsiniz.')) : null,
+    // Süreler yaklaşıktır, birkaç dakikalık fark öğrenciye söylenmez
+    butce && g.dk - butce >= 10 ? o('p', { className: 'not' }, 'Bugünkü çalışma bu haftanın günlük planını ' + (g.dk - butce) + ' dakika aşıyor. ' + (g.testler.length ? 'Testi tek oturumda çözebilmek için bu süreyi önceden ayırın.' : 'Programım bölümünden bitirdiğiniz işleri ayrı ayrı kaydedebilirsiniz.')) : null,
     // Tek işin adı başlıkla aynıysa bir daha yazılmaz
     (isler.length > 1 || isYazisi(isler[0]) !== baslik) && o('ul', { className: 'isler' }, isler.map(x => o('li', {}, resim(simge(isSimgesi(x))), o('span', {}, isYazisi(x))))),
     o('div', { className: 'dugmeler' }, kitapcik(h.kitapcik, 'Kitapçığı aç'),

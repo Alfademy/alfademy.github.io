@@ -3,6 +3,18 @@
 <head>
 <meta charset="utf-8">
 <title>Çalışma programı başvurusu</title>
+<meta name="description" content="A1 ve A2 için. Birkaç soruyu yanıtlayın, programınızı modülünüze, hedefinize ve zamanınıza göre hazırlayayım. Yaklaşık 3 dakika sürer.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:site_name" content="Alfademy">
+<meta property="og:url" content="https://alfademy.github.io/">
+<meta property="og:title" content="Size özel Almanca çalışma programı">
+<meta property="og:description" content="A1 ve A2 için. Birkaç soruyu yanıtlayın, programınızı modülünüze, hedefinize ve zamanınıza göre hazırlayayım. Yaklaşık 3 dakika sürer.">
+<meta property="og:image" content="https://alfademy.github.io/onizleme.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +36,7 @@
   h2 { font-size: 24px; }
   h3 { font-size: 19px; }
   p + p, h1 + p, h2 + p { margin-top: 8px; }
-  button, input, textarea { font: inherit; color: inherit; }
+  button, input, textarea, select { font: inherit; color: inherit; }
   button { cursor: pointer; }
   button:disabled { cursor: progress; }
   [hidden] { display: none !important; }
@@ -77,7 +89,7 @@
   .gir { animation: gir .25s ease-out both; }
   @keyframes gir { from { opacity: 0; transform: translateY(8px); } }
 
-  :is(button, a, input, textarea, summary):focus-visible, .secenek input:focus-visible + span { outline: 3px solid var(--vurgu); outline-offset: 2px; }
+  :is(button, a, input, textarea, select, summary):focus-visible, .secenek input:focus-visible + span { outline: 3px solid var(--vurgu); outline-offset: 2px; }
   [tabindex="-1"]:focus { outline: none; }
 
   .whatsapp { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #17703c; font-weight: 700; }
@@ -152,6 +164,9 @@
   .onay input { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: var(--vurgu); }
   .onay label { flex: 1; }
   .soru:has(> .onay) { margin-top: 16px; }
+  #eposta-oneri { margin-top: 10px; padding: 14px; border: 1px solid var(--uyari); border-radius: 12px; background: #fff; overflow-wrap: anywhere; }
+  #eposta-oneri button { width: 100%; margin-top: 10px; overflow-wrap: anywhere; }
+  .adres .buyuk { font-size: 24px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
   .web { position: absolute; left: -9999px; }
   .gezin { display: flex; gap: 10px; margin-top: 32px; }
   .gezin .yan { flex: none; }
@@ -213,6 +228,7 @@
       <div class="soru" data-alan="eposta">
         <label for="eposta">E-posta adresiniz <span class="ipucu">Programınızın bağlantısı bu adrese gelir.</span></label>
         <input type="email" id="eposta" autocomplete="email" maxlength="120" inputmode="email" autocapitalize="off" spellcheck="false">
+        <div id="eposta-oneri" role="alert" hidden></div>
       </div>
       <div class="soru" data-alan="whatsapp">
         <label for="whatsapp">WhatsApp numaranız <span class="ipucu">Gerektiğinde size buradan yazarım. Türkiye dışındaki numaranın başına ülke kodunu yazın, +49 gibi.</span></label>
@@ -414,7 +430,48 @@ const WHATSAPP = "https://wa.me/905411530777";
 
 const bul = id => document.getElementById(id);
 const alan = ad => document.querySelector('[data-alan="' + ad + '"]');
-const no = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+/** Adresin sonu bilinen bir sağlayıcının yanlış yazılmışına benziyorsa düzeltilmiş adresi, benzemiyorsa '' döner. Yalnız öneridir, formu reddetmez. */
+function epostaOnerisi(yazilan) {
+  const bilinen = ['gmail.com', 'googlemail.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'yahoo.com', 'gmx.de', 'gmx.net', 'web.de', 't-online.de', 'hotmail.de', 'outlook.de', 'yahoo.de', 'live.com', 'live.de', 'yandex.com'];
+  // Yukarıdakilere benzeyen ama gerçek olan adresler
+  const gercek = ['mail.com', 'ymail.com', 'email.com', 'email.de', 'mail.de', 'gmx.com', 'gmx.at', 'gmx.ch', 'me.com', 'mac.com', 'yandex.com.tr', 'yandex.ru', 'proton.me'];
+  const [, ad, alan] = /^([^\s@]+)@([^\s@]+)$/.exec(yazilan.trim().toLowerCase()) || [];
+  if (!alan || bilinen.includes(alan) || gercek.includes(alan)) return '';
+  if (/^gmail(\.|$)/.test(alan)) return ad + '@gmail.com';
+  // hotmail.fr, yahoo.co.uk gibi ülke adresleri doğrudur. ".co" ve ".cm" ise ".com" yazım hatasıdır.
+  if (/^(hotmail|outlook|yahoo|live|yandex)\.((?!co$|cm$)[a-z]{2}|(co|com)\.[a-z]{2})$/.test(alan)) return '';
+  // Harf ekleme, silme, değiştirme ve yan yana iki harfin yer değiştirmesi birer hata sayılır
+  const uzaklik = (a, b) => {
+    const t = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => i ? j ? 0 : i : j));
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      t[i][j] = Math.min(t[i - 1][j] + 1, t[i][j - 1] + 1, t[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) t[i][j] = Math.min(t[i][j], t[i - 2][j - 2] + 1);
+    }
+    return t[a.length][b.length];
+  };
+  const [enYakin] = bilinen.map(x => [x, uzaklik(alan, x)]).filter(([x, u]) => u <= (x.length < 8 ? 1 : 2)).sort((a, b) => a[1] - b[1]);
+  return enYakin ? ad + '@' + enYakin[0] : '';
+}
+
+// Yazılanlar gönderilene kadar yalnız bu sekmede saklanır, sekme kapanınca silinir. Onay kutuları saklanmaz, öğrenci onları yeniden işaretler.
+function basvuruTaslagi(depo, surum) {
+  const ad = 'lernplan-basvuru';
+  return {
+    al() {
+      try {
+        const t = JSON.parse(depo().getItem(ad));
+        return t && t.surum === surum && /^[0-9a-f-]{36}$/.test(t.no) && t.yazilan && t.secilen ? t : null;
+      } catch { return null; }
+    },
+    yaz(veri) { try { depo().setItem(ad, JSON.stringify({ surum, ...veri })); } catch { /* Sekme saklamaya izin vermiyor. */ } },
+    sil() { try { depo().removeItem(ad); } catch { /* Depo kapalı. */ } },
+  };
+}
+
+const taslak = basvuruTaslagi(() => sessionStorage, "2026-12-26-3"), eski = taslak.al();
+let gonderildi = false;
+// Yenilenen sayfa aynı numarayla gönderir: yanıtı kaybolan başvuru ikinci kez yazılmaz
+const no = eski ? eski.no : crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
 const uzunTarih = t => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const paragraf = (...ic) => { const p = document.createElement('p'); p.append(...ic); return p; };
 const kalin = yazi => { const b = document.createElement('b'); b.textContent = yazi; return b; };
@@ -628,7 +685,10 @@ function kontrolYaz() {
     kart.append(ust, liste);
     return kart;
   };
-  bul('kontrol').replaceChildren(
+  const adres = document.createElement('section'), buyuk = document.createElement('p');
+  adres.className = 'kart adres'; buyuk.className = 'buyuk'; buyuk.textContent = b.eposta.trim();
+  adres.append(paragraf('Bağlantınız ve PIN\'iniz bu adrese gelecek:'), buyuk, paragraf('Harf harf kontrol edin. Yanlışsa aşağıdaki "Düzenle" düğmesine dokunun.'));
+  bul('kontrol').replaceChildren(adres,
     bol(1, 'Kişisel bilgiler', {'Ad soyad':b.ad, Hitap:b.hitap, 'E-posta':b.eposta, WhatsApp:b.whatsapp}),
     bol(2, 'Kurs ve hedef', {Kur:b.kur+' · Modül '+b.modul, Hedef:b.hedef, Program:b.hazirlik, Sınav:b.kurum, Tarih:b.tarih && uzunTarih(b.tarih)}),
     bol(3, 'Çalışma düzeni', {Günlük:saat(b.dakika)+(b.dakika===240?' veya daha fazla':''), Günler:b.gunler.join(', ') || 'Değişiyor', Haftalık:b.gun+' gün · '+Math.floor(dk/60)+' saat'+(dk%60?' '+dk%60+' dakika':''), 'Canlı ders':b.canli.join(', ')}),
@@ -700,6 +760,36 @@ function ilkHatayaGit() {
   kutu.querySelector('input, textarea').focus({ preventScroll: true });
 }
 
+// ---------------- E-posta önerisi ----------------
+let dogruAdres = ''; // öğrencinin "Adresim doğru" dediği adres
+/** Adres yanlış yazılmışa benziyorsa sorar. Dönen: öğrencinin cevabı bekleniyor mu? */
+function epostaSor() {
+  const kutu = bul('eposta-oneri'), yazilan = bul('eposta').value.trim(), oneri = yazilan === dogruAdres ? '' : epostaOnerisi(yazilan);
+  kutu.hidden = !oneri;
+  if (!oneri) { kutu.replaceChildren(); return false; }
+  const dugme = (yazi, sinif, onclick) => Object.assign(document.createElement('button'), { type: 'button', className: sinif, textContent: yazi, onclick: () => { onclick(); epostaSor(); guncelle(); bul('eposta').focus({ preventScroll: true }); } });
+  kutu.replaceChildren(paragraf('Bunu mu demek istediniz: ', kalin(oneri)),
+    dugme('Evet, düzelt', 'dugme', () => { bul('eposta').value = oneri; }), dugme('Hayır, yazdığım adres doğru', 'yan', () => { dogruAdres = yazilan; }));
+  return true;
+}
+bul('eposta').addEventListener('change', epostaSor);
+bul('eposta').addEventListener('input', () => { bul('eposta-oneri').hidden = true; });
+
+// ---------------- Taslak ----------------
+const YAZILAN = ['ad', 'eposta', 'whatsapp', 'tarih', 'not'], SECILEN = ['hitap', 'kur', 'modul', 'hazirlik', 'kurum', 'hedef', 'dakika', 'gunler', 'gun', 'canli', 'zor'];
+function taslakYaz() {
+  if (!gonderildi) taslak.yaz({ no, dogruAdres, yazilan: Object.fromEntries(YAZILAN.map(x => [x, bul(x).value])), secilen: Object.fromEntries(SECILEN.map(x => [x, secilen(x)])) });
+}
+function taslakKoy(t) {
+  dogruAdres = t.dogruAdres || '';
+  for (const x of YAZILAN) bul(x).value = t.yazilan[x] || '';
+  for (const x of SECILEN) {
+    if (x === 'zor') konulariYaz(); // konu listesi kur ve modüle göre kurulur
+    document.querySelectorAll('input[name=' + x + ']').forEach(g => { g.checked = (t.secilen[x] || []).includes(g.value); });
+  }
+  konuSuz();
+}
+
 function guncelle() {
   alan('canli').hidden = saltSinav();
   alan('kurum').hidden = !sinavli();
@@ -708,6 +798,7 @@ function guncelle() {
   bul('gun-sayisi').hidden = !gunuDegisir();
   sureYaz();
   if (denenen.size) denetle();
+  taslakYaz();
 }
 document.addEventListener('change', olay => {
   const g = olay.target;
@@ -721,7 +812,13 @@ document.addEventListener('change', olay => {
 for (const tur of ['input', 'change']) document.addEventListener(tur, guncelle);
 // Sayfa yenilenince ya da geri gelinince tarayıcı eski seçimleri kendisi doldurabilir
 addEventListener('pageshow', () => { konulariYaz(); guncelle(); });
-history.replaceState({ adim: 0 }, '');
+if (eski) {
+  taslakKoy(eski);
+  guncelle();
+}
+// Yenilenen sayfa kaldığı adımda açılır, önceki adımlar tarayıcının geçmişinde durur
+if (eski && history.state?.adim) adimGoster(history.state.adim);
+else history.replaceState({ adim: 0 }, '');
 
 function bekle(evet) {
   bul('gonder').disabled = bul('geri').disabled = evet;
@@ -734,6 +831,7 @@ bul('form').addEventListener('submit', async olay => {
   bul('genel-hata').textContent = '';
   if (adim === SON_ADIM) adimlar.forEach((a, i) => denenen.add(i)); else denenen.add(adim);
   if (denetle()) return ilkHatayaGit();
+  if (adim === 1 && epostaSor()) return bul('eposta-oneri').scrollIntoView({ block: 'center' });
   if (adim < SON_ADIM) return adimaGit(history.state?.duzenleme ? SON_ADIM : adim + 1);
   const b = oku();
   bekle(true);
@@ -744,6 +842,8 @@ bul('form').addEventListener('submit', async olay => {
   } finally { bekle(false); }
   if (sonuc.hatalar) { hatalariGoster(sonuc.hatalar); return ilkHatayaGit(); }
   if (!sonuc.tamam) { bul('genel-hata').textContent = sonuc.mesaj; return; }
+  gonderildi = true;
+  taslak.sil();
   bul('bitti-adres').textContent = b.eposta.trim().toLowerCase();
   bul('form').hidden = true;
   bul('bitti').hidden = false;
