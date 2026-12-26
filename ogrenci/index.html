@@ -349,6 +349,60 @@ function kayitSirasi() {
   };
 }
 
+// Metin ve teslim numarası sekme yenilenince birlikte geri gelir. Fotoğraf bellekte kalır.
+function metinTaslaklari(depo, kimlik) {
+  const bellek = new Map();
+  return function ac(kod, program, alan) {
+    const ad = JSON.stringify(['lernplan-metin', kod, program, alan]);
+    if (bellek.has(ad)) return bellek.get(ad);
+    let veri = { metin: '', no: kimlik(), foto: false }, saklandi = false;
+    try {
+      const eski = JSON.parse(depo().getItem(ad));
+      if (eski && typeof eski.metin === 'string' && /^[0-9a-f-]{36}$/.test(eski.no)) {
+        veri = eski;
+        saklandi = true;
+      }
+    } catch { /* Sekme depolamaya izin vermiyorsa bellek yeterli. */ }
+    const alanDurumu = {
+      get veri() { return veri; },
+      get saklandi() { return saklandi; },
+      yaz(metin, foto) {
+        veri = { metin, foto, no: kimlik() };
+        saklandi = false;
+        try {
+          if (metin || foto) depo().setItem(ad, JSON.stringify(veri));
+          else depo().removeItem(ad);
+          saklandi = true;
+        } catch {
+          try { depo().removeItem(ad); } catch { /* Depo kapalı. */ }
+        }
+      },
+      temizle(no) {
+        if (veri.no !== no) return false;
+        this.yaz('', false);
+        return true;
+      }
+    };
+    bellek.set(ad, alanDurumu);
+    return alanDurumu;
+  };
+}
+
+// Yalnız aynı programın tam denemeleri. Toplam satırları beceri gibi karşılaştırılmaz.
+function denemeGelisimi(denemeler) {
+  const son = denemeler.slice(-3);
+  if (son.length < 2) return [];
+  return son.at(-1).alanlar.flatMap(alan => {
+    const satirlar = son.map(t => t.sonuc.satirlar.find(s => s.ad === alan.ad));
+    if (satirlar.some(s => !s || !Number.isFinite(s.puan) || !(s.enCok > 0))) return [];
+    return [{
+      ad: alan.ad,
+      sonuclar: satirlar.map((s, i) => ({ ad: son[i].ad, oran: Math.round(100 * s.puan / s.enCok) })),
+      tekrar: satirlar.slice(-2).every(s => s.sinir != null && !s.yeterli)
+    }];
+  });
+}
+
 // Öğrencinin kaldığı yer, günlük e-postayla aynı kuralla bulunur: Sunucu/Takip.gs içindeki işlevler
 function kaldigiYer_(p, sonHareket, bugun) {
   const acik = p.haftalar.filter(h => h.acik);
@@ -361,7 +415,10 @@ function kaldigiYer_(p, sonHareket, bugun) {
   // Haftasını bitirip sıradakinin tarihini ya da kitapçığını bekleyen öğrenci hareketsiz sayılmaz
   const bekledi = (p.yakin || p.haftalik) && acik.every(x => x.sira >= kalan.h.sira || x.tamam);
   const baslangictan = [p.baslangic, sonHareket, bekledi ? kalan.h.ilk : ''].sort()[2];
-  return { h: kalan.h, i: kalan.i, hareketsiz: Math.round((Date.parse(bugun) - Date.parse(baslangictan)) / 864e5) - molaGunu_(p.molalar, baslangictan, bugun) };
+  return {
+    h: kalan.h, i: kalan.i, hareketsiz: Math.round((Date.parse(bugun) - Date.parse(baslangictan)) / 864e5) - molaGunu_(p.molalar, baslangictan, bugun),
+    kacan: calismaGunuSayisi_(p, sonHareket === baslangictan ? gunEkle_(baslangictan, 1) : baslangictan, gunEkle_(bugun, -1))
+  };
 }
 function siradakiGun_(h) {
   const bos = h.gunler.findIndex(g => !g.durum);
@@ -372,13 +429,24 @@ function molaGunu_(molalar, a, b) {
   for (let g = gunEkle_(a, 1); g <= b; g = gunEkle_(g, 1)) if (molalar.some(m => m.ilk <= g && g <= m.son)) sayi++;
   return sayi;
 }
+function calismaGunuSayisi_(p, ilk, son) {
+  let sayi = 0;
+  for (let g = ilk; g <= son; g = gunEkle_(g, 1)) if (calismaGunu_(p, g) && !p.molalar.some(m => m.ilk <= g && g <= m.son)) sayi++;
+  return sayi;
+}
+function calismaGunu_(p, gun) {
+  return p.calismaGunleri.length ? p.calismaGunleri.indexOf(gunAdi_(gun).toLowerCase()) !== -1 : new Date(gun).getUTCDay() % 6 !== 0;
+}
+function gunAdi_(tarih) {
+  return ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'][new Date(tarih).getUTCDay()];
+}
 function gunEkle_(tarih, gun) {
   return new Date(Date.parse(tarih) + gun * 864e5).toISOString().slice(0, 10);
 }
 function isAdlari_(g) {
   const out = [], parcasiz = ad => ad.replace(/ \([\d\/, ]+\)$/, '');
   g.isler.forEach(is => {
-    const m = /^(Modül adımı|Tekrar|Sınav çalışması): (.+)$/.exec(is), x = m ? { tur: m[1], ad: m[2] } : { tur: g.testler.some(t => t.ad === is) ? 'Test' : '', ad: is }, once = out[out.length - 1];
+    const m = /^(Modül adımı|Tekrar|Sınav çalışması|Beceri çalışması): (.+)$/.exec(is), x = m ? { tur: m[1], ad: m[2] } : { tur: g.testler.some(t => t.ad === is) ? 'Test' : '', ad: is }, once = out[out.length - 1];
     const parca = / \((\d\/\d)\)$/.exec(x.ad);
     if (parca && once && once.tur === x.tur && once.ad !== parcasiz(once.ad) && parcasiz(once.ad) === parcasiz(x.ad)) once.ad = once.ad.slice(0, -1) + ', ' + parca[1] + ')';
     else out.push(x);
@@ -577,7 +645,11 @@ bul('unuttum').addEventListener('click', async () => {
 });
 
 // Kaydı süren ya da gönderilmemiş ses kaydı olan öğrenciye tarayıcı sayfadan çıkarken sorar
-addEventListener('beforeunload', olay => { if (sira.suren() || kaydedici || Object.keys(kayitlar).length) olay.preventDefault(); });
+const metinAc = metinTaslaklari(() => sessionStorage, kimlik);
+const yazilanlar = new Set();
+addEventListener('beforeunload', olay => {
+  if (sira.suren() || kaydedici || Object.keys(kayitlar).length || [...yazilanlar].some(x => x.veri.metin || x.veri.foto)) olay.preventDefault();
+});
 
 // Yazılıp gönderilmeyen metin, puan ve fotoğraf, bölüm yeniden çizilince kaybolmasın
 const taslak = {};
@@ -739,24 +811,41 @@ async function fotografKucult(dosya) {
 }
 
 function metinFormu({ anahtar, tur, hafta, etiket, ipucu, satir, sinir, fotograf, dugmeYazisi, sonuc }) {
-  let no = kimlik();
-  const kutu = o('textarea', { rows: satir, maxLength: sinir, value: taslak[anahtar] || '', oninput: () => { taslak[anahtar] = kutu.value; no = kimlik(); } });
-  const dosya = fotograf && o('input', { type: 'file', accept: 'image/*', multiple: true, onchange: () => { taslak[anahtar + '-foto'] = dosya.files; no = kimlik(); } });
-  if (dosya && taslak[anahtar + '-foto']) dosya.files = taslak[anahtar + '-foto'];
+  const program = durum.program?.no || durum.deneme?.no || '';
+  const kayit = metinAc(KOD, program, anahtar), ek = JSON.stringify([program, anahtar]);
+  yazilanlar.add(kayit);
+  const bilgi = o('span', { className: 'ipucu' });
+  const goster = () => {
+    bilgi.textContent = kayit.veri.foto && !dosya?.files?.length ? 'Fotoğraflarınızı yeniden seçin veya fotoğrafsız göndermeyi seçin.'
+      : !kayit.veri.metin ? '' : kayit.saklandi ? 'Metniniz bu sekmede saklanıyor. Sekmeyi kapatmadan önce gönderin.' : 'Metniniz yalnızca sayfa açıkken korunur.';
+  };
+  const kutu = o('textarea', { rows: satir, maxLength: sinir, value: kayit.veri.metin, oninput: () => { kayit.yaz(kutu.value, kayit.veri.foto); goster(); } });
+  const dosya = fotograf && o('input', { type: 'file', accept: 'image/*', multiple: true, onchange: () => {
+    taslak[ek] = dosya.files;
+    kayit.yaz(kutu.value, !!dosya.files.length);
+    goster();
+  } });
+  if (dosya && taslak[ek]) dosya.files = taslak[ek];
+  goster();
   const hata = o('span', { className: 'hata', role: 'alert' }), dugme = o('button', { className: 'dugme' }, dugmeYazisi);
   return o('form', { noValidate: true, onsubmit: async olay => {
     olay.preventDefault();
     hata.textContent = '';
     const metin = kutu.value.trim(), secilen = dosya ? [...dosya.files] : [];
+    const no = kayit.veri.no;
+    if (kayit.veri.foto && !secilen.length && !confirm('Fotoğraflar geri yüklenemedi. Yazınızı fotoğrafsız göndermek istiyor musunuz?')) return;
     if (!metin) { hata.textContent = tur === 'soru' ? 'Sorunuzu yazın.' : 'Yazınızı kutuya yazın.'; return kutu.focus(); }
     if (secilen.length > FOTOGRAF_SINIRI) { hata.textContent = 'En çok ' + FOTOGRAF_SINIRI + ' fotoğraf seçin.'; return; }
     const dosyalar = [];
     try { for (const f of secilen) dosyalar.push({ tur: 'image/jpeg', veri: await oku64(await fotografKucult(f)) }); } catch { hata.textContent = 'Fotoğraf açılamadı. Başka bir fotoğraf seçin.'; return; }
-    if (await kaydet('teslimEt', { no, tur, hafta, metin, dosyalar }, sonuc, dugme)) { delete taslak[anahtar]; delete taslak[anahtar + '-foto']; ciz(); }
+    if (await kaydet('teslimEt', { no, tur, hafta, metin, dosyalar }, sonuc, dugme)) {
+      if (kayit.temizle(no)) { delete taslak[ek]; kutu.value = ''; if (dosya) dosya.value = ''; goster(); }
+      ciz();
+    }
   } },
   o('label', { className: 'soru' }, o('b', {}, etiket), ipucu && o('span', { className: 'ipucu' }, ipucu), kutu),
   dosya && o('label', { className: 'soru' }, o('b', {}, 'Fotoğraf'), o('span', { className: 'ipucu' }, 'İsteğe bağlı, en çok ' + FOTOGRAF_SINIRI + ' fotoğraf.'), dosya),
-  hata, dugme);
+  bilgi, hata, dugme);
 }
 
 // Seçilen kayıt da yeniden çizimde korunur: hafta -> { no, blob }
@@ -814,17 +903,18 @@ function kayitFormu(h) {
 const whatsapp = yazi => WHATSAPP && o('p', {}, o('a', { className: 'whatsapp', href: WHATSAPP, target: '_blank', rel: 'noopener' }, yazi));
 const mesajKarti = (...ic) => o('section', { className: 'kart bugun', id: 'bugun', tabIndex: -1 }, ...ic);
 
-const kullanim = () => o('ul', {},
+const kullanim = genel => o('ul', {},
   ['Yazdırabiliyorsanız yazdırın ve cevapları kitapçığın üstüne yazın.',
     'Yazdıramıyorsanız kitapçığı telefonda ya da bilgisayarda açın, cevapları bir deftere yazın. Başına haftayı, günü ve soru numarasını koyun.',
-    'Yazı ödevini önce elle yazın, çünkü sınavda da çoğunlukla elle yazılır. Sonra metni bu sayfaya yazıp gönderin.'].map(x => o('li', {}, x)));
+    'Yazı ödevini önce elle yazın' + (genel ? '. ' : ', çünkü sınavda da çoğunlukla elle yazılır. ') + 'Sonra metni bu sayfaya yazıp gönderin.'].map(x => o('li', {}, x)));
 
 const kurallar = p => o('ul', {},
-  ['Haftada ' + p.gun + ' gün çalışırsınız. Günleri sırayla yapın. Bir gün yetişmezse ertesi gün devam edin.',
-    'Haftanın bütün günlerini tamamlayınca sıradaki kitapçığınızı işaretlerinize ve puanlarınıza göre hazırlarım. Bu yüzden her günü ve her test puanını buraya yazın.',
-    'Deneme günleri yarıda bölünmez ve günlük sürenizden uzun olabilir. O güne en az iki saat ayırın.',
-    'Çalışamayacağınız günleri bana önceden yazın, programınıza mola ekleyeyim.',
-    'Haber vermeden bir hafta hiç çalışmayan öğrenci programdan çıkarılır. Geri dönmek isterse bana haber verip yeniden başvurması gerekir.'].map(x => o('li', {}, x)));
+  ['Haftada ' + p.gun + ' gün çalışırsınız' + (p.calismaGunleri.length ? ': ' + p.calismaGunleri.join(', ') + '. Günleri sırayla yapın. Bir gün yetişmezse sonraki çalışma gününüzde devam edin.' : '. Günleri sırayla yapın. Bir gün yetişmezse ertesi gün devam edin.'),
+    p.yol === 'genel' ? 'Haftanın bütün günlerini tamamlayınca sıradaki kitapçığınızı işaretlerinize göre hazırlarım. Bu yüzden her günü buraya işaretleyin.'
+      : 'Haftanın bütün günlerini tamamlayınca sıradaki kitapçığınızı işaretlerinize ve puanlarınıza göre hazırlarım. Bu yüzden her günü ve her test puanını buraya yazın.',
+    p.yol !== 'genel' && 'Deneme günleri yarıda bölünmez ve günlük sürenizden uzun olabilir. O güne en az iki saat ayırın.',
+    'Çalışamayacağınız günleri bana önceden yazın, programınıza mola ekleyeyim. Haftalık günleriniz ya da programınızın ağırlığı değişsin isterseniz onu da yazın.',
+    'Haber vermeden bir hafta hiç çalışmayan öğrenci programdan çıkarılır. Geri dönmek isterse bana haber verip yeniden başvurması gerekir.'].filter(Boolean).map(x => o('li', {}, x)));
 
 const cizilen = {};
 /** Bölümü yalnız gösterdiği veri değiştiyse yeniden kurar: arkada gelen cevap yazılan metni, açık satırı ve imleci bozmasın. kur boş dönerse bölüm gizlenir. */
@@ -879,7 +969,7 @@ function gonderSatiri(anahtar, simgeAdi, baslik, yer, liste, tur, ...ic) {
 function gonderBolumu(h) {
   // Ses kaydı sürerken yeniden kurulmaz, kayıt düğmesi ekrandan kaybolurdu
   if (kaydedici) return;
-  bolum('gonder', [h && [h.no, h.sira, h.yazi, h.konusma, h.teslimler], durum.sorular], () => [
+  bolum('gonder', [durum.program?.no, durum.deneme?.no, h && [h.no, h.sira, h.yazi, h.konusma, h.teslimler], durum.sorular], () => [
     o('h3', {}, 'Bana gönderecekleriniz'), o('p', { className: 'soluk' }, 'Yazılarınıza, kayıtlarınıza ve sorularınıza bu sayfada cevap veririm.'),
     h && (h.yazi || h.konusma) && o('p', { className: 'soluk' }, h.sira + '. hafta'),
     h && h.yazi && gonderSatiri('yazi-' + h.no, 'kalem', 'Haftanın yazısı', h.yazi, h.teslimler, 'yazı',
@@ -923,10 +1013,16 @@ function ciz() {
     h.gunler.map((g, i) => gunSatiri(h, g, i))]);
   gonderBolumu(h);
 
-  const deneme = acik.flatMap(x => x.gunler.flatMap(g => g.testler.filter(t => t.tam && t.sonuc))).pop();
-  bolum('sonuc', deneme || null, () => deneme && [o('h3', {}, deneme.ad + ' sonucunuz'), puanCubuklari(deneme)]);
-  bolum('bilgi', [p && p.haftalik && p.gun], () => [
-    acilir('kullanim', [resim(simge('kitap')), o('span', { className: 'yazi' }, o('b', {}, 'Kitapçığı nasıl kullanacaksınız?'))], kullanim()),
+  const denemeler = acik.flatMap(x => x.gunler.flatMap(g => g.testler.filter(t => t.tam && t.sonuc))).slice(-3);
+  const deneme = denemeler.at(-1), gelisim = denemeGelisimi(denemeler);
+  bolum('sonuc', denemeler, () => deneme && [o('h3', {}, deneme.ad + ' sonucunuz'), puanCubuklari(deneme),
+    gelisim.length > 0 && o('details', {}, o('summary', {}, 'Son ' + denemeler.length + ' denemenizi karşılaştırın'),
+      gelisim.map(b => o('div', { className: 'test' }, o('b', {}, b.ad),
+        o('div', { className: 'puan' }, b.sonuclar.flatMap(s => [o('span', {}, s.ad),
+          o('span', { className: 'cubuk', 'aria-hidden': 'true' }, o('i', { style: 'width:' + s.oran + '%' })), o('b', {}, '%' + s.oran)])),
+        b.tekrar && o('p', { className: 'ipucu' }, 'Son iki denemede bu bölümün sınırının altında kaldınız. Yanlış yaptığınız soruları tekrar inceleyin.'))))]);
+  bolum('bilgi', [p && p.haftalik && [p.gun, p.calismaGunleri, p.yol]], () => [
+    acilir('kullanim', [resim(simge('kitap')), o('span', { className: 'yazi' }, o('b', {}, 'Kitapçığı nasıl kullanacaksınız?'))], kullanim(p && p.yol === 'genel')),
     p && p.haftalik && acilir('kurallar', [resim(simge('bilgi')), o('span', { className: 'yazi' }, o('b', {}, 'Programınız nasıl işliyor?'))], kurallar(p)),
     acilir('eposta', [resim(simge('zarf')), o('span', { className: 'yazi' }, o('b', {}, 'E-postalarımı göremiyorsanız'))], o('p', {}, "E-postalarım metehan.alfademy@gmail.com adresinden gelir. Göremezseniz spam klasörüne bakın ve \"Spam değil\" seçeneğine dokunun."))]);
 }
