@@ -241,7 +241,7 @@
           <li>Her günü ve her test puanını size özel sayfaya işlersiniz. Plan ancak böyle doğru ilerler.</li>
           <li>Deneme sınavları bölünmez. Günde 1 saat ayırsanız da bu günler 75 ile 115 dakika arasında sürer.</li>
           <li>Çalışamayacağınız günleri önceden bildirirsiniz, programınıza mola eklerim.</li>
-          <li>Haber vermeden bir hafta hiç çalışmayan öğrenci programdan çıkarılır.</li>
+          <li>Haber vermeden bir hafta hiç çalışmayan öğrenci programdan çıkarılır. Geri dönmek isterse bana haber verip yeniden başvurması gerekir.</li>
         </ul>
         <details>
           <summary><b>Program nasıl işliyor?</b></summary>
@@ -411,7 +411,7 @@ for (const [saat, sinirlar] of Object.entries(saatler)) {
 alan('canli').querySelector('.tek').append(secenek('checkbox', 'canli', SECENEKLER.kayit, SECENEKLER.kayit + ', kaydını izlerim'));
 
 bul('onay-metni').textContent = "Çalışmalarımın ve ses kayıtlarımın saklanmasını, bu formdaki bilgilerimin programımı hazırlamak ve takip etmek için işlenmesini ve bana e-posta ya da WhatsApp mesajı gönderilmesini kabul ediyorum.";
-bul('kural-metni').textContent = "Programın nasıl işlediğini okudum. Haber vermeden bir hafta hiç çalışmazsam programdan çıkarılacağımı biliyorum.";
+bul('kural-metni').textContent = "Programın nasıl işlediğini okudum. Haber vermeden bir hafta hiç çalışmazsam programdan çıkarılacağımı, geri dönmek için size haber verip yeniden başvurmam gerektiğini biliyorum.";
 
 const whatsapp = yazi => Object.assign(document.createElement('a'), { className: 'whatsapp', href: WHATSAPP, target: '_blank', rel: 'noopener', textContent: yazi });
 bul('iletisim').prepend(...WHATSAPP ? [paragraf('Sorunuz varsa 4. adımdaki nota yazın ya da bana WhatsApp\'tan ulaşın.'), whatsapp('WhatsApp\'tan yazın')] : [paragraf('Sorunuz varsa 4. adımdaki nota yazın.')]);
@@ -432,7 +432,7 @@ const kurumVar = () => secilen('kurum').length > 0 && secilen('kurum')[0] !== 'S
 
 function oku() {
   return {
-    no, web: bul('web').value, ad: bul('ad').value, hitap: secilen('hitap')[0] || '', eposta: bul('eposta').value, whatsapp: numaraDuzelt(bul('whatsapp').value),
+    no, surum: "2026-12-26-2", web: bul('web').value, ad: bul('ad').value, hitap: secilen('hitap')[0] || '', eposta: bul('eposta').value, whatsapp: numaraDuzelt(bul('whatsapp').value),
     kur: secilen('kur')[0] || '', modul: sayi('modul'), kurum: secilen('kurum')[0] || '', tarih: kurumVar() ? bul('tarih').value : '',
     hedef: secilen('hedef')[0] || '', hazirlik: kurumVar() ? secilen('hazirlik')[0] || '' : '', dakika: sayi('dakika'), gun: sayi('gun'), canli: secilen('canli'), zor: secilen('zor'),
     not: bul('not').value, kural: bul('kural').checked, onay: bul('onay').checked,

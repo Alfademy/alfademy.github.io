@@ -803,7 +803,7 @@ function kayitFormu(h) {
     if (!k) return;
     let veri;
     try { veri = await oku64(k.blob); } catch { hata.textContent = 'Dosya okunamadı. Yeniden seçin.'; return; }
-    if (await kaydet('teslimEt', { no: k.no, tur: 'konuşma', hafta: h.no, metin: '', dosyalar: [{ tur: k.blob.type, veri }] }, 'Kaydınız gönderildi.', gonder)) { delete kayitlar[h.no]; ciz(); }
+    if (await kaydet('teslimEt', { no: k.no, tur: 'konuşma', hafta: h.no, metin: '', dosyalar: [{ tur: k.blob.type, veri }] }, 'Kaydınız gönderildi. Düzeltmesini bu sayfada görürsünüz.', gonder)) { delete kayitlar[h.no]; ciz(); }
   } },
   navigator.mediaDevices && window.MediaRecorder && kaydet_,
   o('label', { className: 'soru' }, o('span', { className: 'ipucu' }, 'Ya da telefonunuzdaki kaydı seçin:'), dosya),
@@ -814,12 +814,17 @@ function kayitFormu(h) {
 const whatsapp = yazi => WHATSAPP && o('p', {}, o('a', { className: 'whatsapp', href: WHATSAPP, target: '_blank', rel: 'noopener' }, yazi));
 const mesajKarti = (...ic) => o('section', { className: 'kart bugun', id: 'bugun', tabIndex: -1 }, ...ic);
 
+const kullanim = () => o('ul', {},
+  ['Yazdırabiliyorsanız yazdırın ve cevapları kitapçığın üstüne yazın.',
+    'Yazdıramıyorsanız kitapçığı telefonda ya da bilgisayarda açın, cevapları bir deftere yazın. Başına haftayı, günü ve soru numarasını koyun.',
+    'Yazı ödevini önce elle yazın, çünkü sınavda da çoğunlukla elle yazılır. Sonra metni bu sayfaya yazıp gönderin.'].map(x => o('li', {}, x)));
+
 const kurallar = p => o('ul', {},
   ['Haftada ' + p.gun + ' gün çalışırsınız. Günleri sırayla yapın. Bir gün yetişmezse ertesi gün devam edin.',
     'Haftanın bütün günlerini tamamlayınca sıradaki kitapçığınızı işaretlerinize ve puanlarınıza göre hazırlarım. Bu yüzden her günü ve her test puanını buraya yazın.',
     'Deneme günleri yarıda bölünmez ve günlük sürenizden uzun olabilir. O güne en az iki saat ayırın.',
     'Çalışamayacağınız günleri bana önceden yazın, programınıza mola ekleyeyim.',
-    'Haber vermeden bir hafta hiç çalışmayan öğrenci programdan çıkarılır.'].map(x => o('li', {}, x)));
+    'Haber vermeden bir hafta hiç çalışmayan öğrenci programdan çıkarılır. Geri dönmek isterse bana haber verip yeniden başvurması gerekir.'].map(x => o('li', {}, x)));
 
 const cizilen = {};
 /** Bölümü yalnız gösterdiği veri değiştiyse yeniden kurar: arkada gelen cevap yazılan metni, açık satırı ve imleci bozmasın. kur boş dönerse bölüm gizlenir. */
@@ -875,11 +880,11 @@ function gonderBolumu(h) {
   // Ses kaydı sürerken yeniden kurulmaz, kayıt düğmesi ekrandan kaybolurdu
   if (kaydedici) return;
   bolum('gonder', [h && [h.no, h.sira, h.yazi, h.konusma, h.teslimler], durum.sorular], () => [
-    o('h3', {}, 'Bana gönderecekleriniz'),
+    o('h3', {}, 'Bana gönderecekleriniz'), o('p', { className: 'soluk' }, 'Yazılarınıza, kayıtlarınıza ve sorularınıza bu sayfada cevap veririm.'),
     h && (h.yazi || h.konusma) && o('p', { className: 'soluk' }, h.sira + '. hafta'),
     h && h.yazi && gonderSatiri('yazi-' + h.no, 'kalem', 'Haftanın yazısı', h.yazi, h.teslimler, 'yazı',
       gonderilenler(h.teslimler, 'yazı'),
-      metinFormu({ anahtar: 'yazi-' + h.no, tur: 'yazı', hafta: h.no, etiket: h.teslimler.some(t => t.tur === 'yazı') ? 'Yeniden gönderin' : 'Yazınız', satir: 7, sinir: METIN_SINIRI, fotograf: true, dugmeYazisi: 'Yazıyı gönder', sonuc: 'Yazınız gönderildi.' })),
+      metinFormu({ anahtar: 'yazi-' + h.no, tur: 'yazı', hafta: h.no, etiket: h.teslimler.some(t => t.tur === 'yazı') ? 'Yeniden gönderin' : 'Yazınız', satir: 7, sinir: METIN_SINIRI, fotograf: true, dugmeYazisi: 'Yazıyı gönder', sonuc: 'Yazınız gönderildi. Düzeltmesini bu sayfada görürsünüz.' })),
     h && h.konusma && gonderSatiri('konusma-' + h.no, 'mikrofon', 'Haftanın ses kaydı', h.konusma, h.teslimler, 'konuşma',
       o('p', {}, 'En çok 5 dakika konuşun.'), gonderilenler(h.teslimler, 'konuşma'), kayitFormu(h)),
     gonderSatiri('soru', 'soru', 'Soru sorun', '', durum.sorular, 'soru',
@@ -903,7 +908,10 @@ function ciz() {
   bolum('siradaki', [d, durum.cikarildi, biten, simdi && [simdi.no, simdi.kitapcik, biten ? bitenGun : yer && [yer.i, simdi.gunler[yer.i]]], p && [p.haftalar.length, acik.length, p.baslangic]], () => [
     d && mesajKarti(o('h2', {}, 'Önce Deneme 1'), o('p', {}, 'Programınızı bu denemenin sonucuna göre hazırlayacağım. Süre tutarak çözün, sonra puanınızı yazın.'),
       o('div', { style: 'margin-top:16px' }, kitapcik(d.kitapcik, 'Denemeyi aç')), d.test.sonuc && puanCubuklari(d.test), puanFormu(d.test, 0, 0)),
-    !p && !d && mesajKarti(o('p', {}, durum.cikarildi ? 'Programınız durduruldu. Devam etmek isterseniz bana yazın.' : 'Programınız hazırlanıyor. Hazır olunca burada görünür.')),
+    // Başvuru formu sitenin kökündedir
+    !p && !d && (durum.cikarildi
+      ? mesajKarti(o('p', {}, 'Programınız durduruldu. Geri dönmek isterseniz bana haber verin ve başvuru formunu yeniden doldurun.'), o('a', { className: 'dugme', href: '../', style: 'margin-top:16px' }, 'Başvuru formunu aç'))
+      : mesajKarti(o('p', {}, 'Programınız hazırlanıyor. Hazır olunca burada görünür.'))),
     p && !acik.length && mesajKarti(o('p', {}, (p.baslangic > bugun() ? 'Programınız ' + tarih(p.baslangic) + ' tarihinde başlıyor. ' : '') + 'İlk kitapçığınızı hazırlıyorum. Hazır olunca burada açılır.')),
     biten ? bitenKarti(simdi, biten.gun) : yer ? gunKarti(yer.h, yer.i) : simdi && haftaBittiKarti(p, simdi)]);
 
@@ -918,6 +926,7 @@ function ciz() {
   const deneme = acik.flatMap(x => x.gunler.flatMap(g => g.testler.filter(t => t.tam && t.sonuc))).pop();
   bolum('sonuc', deneme || null, () => deneme && [o('h3', {}, deneme.ad + ' sonucunuz'), puanCubuklari(deneme)]);
   bolum('bilgi', [p && p.haftalik && p.gun], () => [
+    acilir('kullanim', [resim(simge('kitap')), o('span', { className: 'yazi' }, o('b', {}, 'Kitapçığı nasıl kullanacaksınız?'))], kullanim()),
     p && p.haftalik && acilir('kurallar', [resim(simge('bilgi')), o('span', { className: 'yazi' }, o('b', {}, 'Programınız nasıl işliyor?'))], kurallar(p)),
     acilir('eposta', [resim(simge('zarf')), o('span', { className: 'yazi' }, o('b', {}, 'E-postalarımı göremiyorsanız'))], o('p', {}, "E-postalarım metehan.alfademy@gmail.com adresinden gelir. Göremezseniz spam klasörüne bakın ve \"Spam değil\" seçeneğine dokunun."))]);
 }
