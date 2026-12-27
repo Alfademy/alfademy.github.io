@@ -406,7 +406,9 @@ const sureHesapla = function programSuresi_(b, sureler, bugun) {
   const gunEkle = (t, n) => new Date(Date.parse(t) + n * 864e5).toISOString().slice(0, 10);
   const tarih = !genel && /^\d{4}-\d{2}-\d{2}$/.test(b.tarih) && !isNaN(Date.parse(b.tarih)) && b.tarih > bugun ? b.tarih : '';
   const bilinmez = b.hedef !== 'A1' && b.hedef !== 'A2';
-  const kalan = tarih && !bilinmez ? Math.max(0, Math.floor((Date.parse(tarih) - Date.parse(bugun)) / 6048e5)) : null;
+  // Üst kurun süresi bilinmese de sınava bir haftadan az kaldıysa program onaylanamaz (Detay.tsx, tablo.ts onayla)
+  const tamHaftaVar = tarih ? Math.max(0, Math.floor((Date.parse(tarih) - Date.parse(bugun)) / 6048e5)) : null;
+  const kalan = bilinmez && tamHaftaVar ? null : tamHaftaVar;
   const sigar = (dakika, gun) => {
     const x = bu(dakika, gun);
     if (kalan === 0) return false;
@@ -632,6 +634,7 @@ function sureYaz() {
   if (s.bilinmez) ic.push('Bu hesap yalnız ' + (s.ikiKur ? 'A1 ve A2' : 'A2') + ' çalışmalarını kapsar. ' + b.hedef + ' için toplam süre henüz bilinmiyor.');
   if (s.destek) ic.push('Doğrudan A2 sınav görevlerine A1 düzeyinde destekle başlarsınız. Ayrı bir A1 programı eklenmez.');
   if (s.ikiKur) ic.push('İlk program ' + s.ilkHafta + ' hafta, ardından A2 programı yaklaşık ' + s.sonrakiHafta + ' hafta sürer.');
+  if (s.yol === 'kisa' && s.kalan !== null && b.hedef === b.kur && s.yeter && !s.sikisik) ic.push('Modüller erken biterse kalan haftalarda sınava çalışırsınız. Hafta sayısı onayda değişebilir.');
   if (s.yeter && !s.sikisik) ic.push('Bugün başlarsanız tahmini bitiş ' + uzunTarih(s.bitis) + '.');
   const eskiSayi = kutu.querySelector(':scope > b'), sonuc = document.createElement('div');
   sonuc.append(...ic.filter(Boolean).map(x => typeof x === 'string' || x.tagName === 'B' ? paragraf(x) : x));
@@ -691,14 +694,17 @@ function konuSuz() {
 bul('arama').onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
 alan('zor').addEventListener('input', konuSuz);
 function tahminOzeti(b, s) {
+  // Genel ağırlıklı programda sınava kadar dolan haftalar burada yaklaşık hesaplanır
+  const dolar = s && s.yol === 'kisa' && s.kalan !== null && b.hedef === b.kur && s.yeter && !s.sikisik;
   if (!s) return {};
   const ad = s.destek ? 'A1 destekli A2 sınav hazırlığı' : s.ikiKur ? 'A1 ve A2' : b.kur;
-  const sure = s.sikisik ? 'Tam içerik için ' + s.hafta + ' hafta. Süre kısıtlı.'
+  const sure = s.kalan === 0 ? 'Sınavınıza bir haftadan az var.' : s.sikisik ? 'Tam içerik için ' + s.hafta + ' hafta. Süre kısıtlı.'
     : !s.yeter ? 'Seçtiğiniz süre tüm çalışmalar için yetersiz. Çalışma düzenini kontrol edin.'
     : s.hafta + ' hafta';
   return {
     'Hazırlık': ad, 'Tahmini süre': sure,
     'Bugün başlarsanız': s.yeter && !s.sikisik && 'Tahmini bitiş ' + uzunTarih(s.bitis),
+    'Sınava kadar': dolar && 'Modüller erken biterse kalan haftalarda sınava çalışırsınız. Hafta sayısı onayda değişebilir.',
     'Hedef süresi': s.bilinmez && b.hedef + ' için henüz bilinmiyor.',
     'Tekrarlar': b.zor.length && s.yol !== 'sinav' && 'Seçtiğiniz konulara göre süre onayda değişebilir.'
   };
