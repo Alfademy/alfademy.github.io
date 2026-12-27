@@ -389,14 +389,18 @@ const SURELER = {"enCok":16,"dakika":[60,90,120,180,240],"gun":[2,3,4,5,6,7],"de
 const sureHesapla = function programSuresi_(b, sureler, bugun) {
   const yol = Object.keys(YOL_ADLARI).filter(y => YOL_ADLARI[y] === b.hazirlik)[0], genel = yol === 'genel';
   if (!yol || !b.kur || !b.modul || !(b.kurum || genel) || !b.hedef || !b.dakika || sureler.gun.indexOf(b.gun) === -1) return null;
-  const kurum = { 'Goethe': 'goethe', 'ÖSD': 'osd', 'telc': 'telc' }[b.kurum] || 'goethe', ustKur = b.hedef !== b.kur, ikiKur = b.kur === 'A1' && ustKur;
+  // Yeni başvuruda Detay.tsx ve oneriGirdisi ile aynı varsayılan başlangıç.
+  const kurumlar = { 'Goethe': 'goethe', 'ÖSD': 'osd', 'telc': 'telc' };
+  const destek = b.kur === 'A1' && b.hedef === 'A2' && yol === 'sinav' && !!kurumlar[b.kurum];
+  const kurum = kurumlar[b.kurum] || 'goethe', kur = destek ? 'A2' : b.kur, modul = destek ? 1 : b.modul;
+  const ustKur = b.hedef !== kur, ikiKur = kur === 'A1' && ustKur;
   // Dönen: programın haftası, en az hafta, modüllerin hepsi de bitecekse en az hafta
   const oku = (kur, modul, yol, dakika, gun) => {
     const i = (((modul - 1) * sureler.dakika.length + sureler.dakika.indexOf(dakika)) * sureler.gun.length + sureler.gun.indexOf(gun)) * 3, yazi = sureler.tablo[kurum + '-' + kur + '-' + yol];
     return [0, 1, 2].map(n => '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'.indexOf(yazi[i + n]));
   };
-  // Hedefi üst kurda olan öğrenci bu kurda genel çalışır, sınav bu kurun sınavı değildir
-  const buYol = ustKur && !genel ? 'kisa' : yol, bu = (dakika, gun) => oku(b.kur.toLowerCase(), b.modul, buYol, dakika, gun);
+  // Onay ekranı mevcut kurda da öğrencinin seçtiği ağırlığı korur.
+  const bu = (dakika, gun) => oku(kur.toLowerCase(), modul, yol, dakika, gun);
   // A1'den A2 sınavına hazırlanan öğrenci iki kuru arka arkaya çalışır
   const sonraki = (dakika, gun) => ikiKur ? oku('a2', 1, b.hedef === 'A2' || genel ? yol : 'kisa', dakika, gun) : [0, 0, 0];
   const gunEkle = (t, n) => new Date(Date.parse(t) + n * 864e5).toISOString().slice(0, 10);
@@ -406,8 +410,11 @@ const sureHesapla = function programSuresi_(b, sureler, bugun) {
   const sigar = (dakika, gun) => {
     const x = bu(dakika, gun);
     if (kalan === 0) return false;
-    if (ikiKur && kalan !== null) return x[0] <= sureler.enCok && x[1] + sonraki(dakika, gun)[2] <= kalan;
-    if (buYol === 'sinav' || buYol === 'tam') return x[1] <= Math.min(sureler.enCok, kalan === null ? sureler.enCok : kalan);
+    if (ikiKur && kalan !== null) {
+      const ilk = yol === 'sinav' || yol === 'tam' ? x[1] : x[0];
+      return ilk <= sureler.enCok && x[1] + sonraki(dakika, gun)[2] <= kalan;
+    }
+    if (yol === 'sinav' || yol === 'tam') return x[1] <= Math.min(sureler.enCok, kalan === null ? sureler.enCok : kalan);
     // Genel ağırlıklı programda sığmayan modüller sınavdan sonraya kalır, bu yüzden tarihi olan her öğrenciye olur
     return kalan !== null || x[0] <= sureler.enCok;
   };
@@ -421,9 +428,11 @@ const sureHesapla = function programSuresi_(b, sureler, bugun) {
   const x = bu(b.dakika, b.gun), s = sonraki(b.dakika, b.gun), enAz = x[1] + s[2], tamHafta = x[2] + s[2];
   let hafta = x[0] + s[0];
   // Genel ağırlıklı programda modüller erken biterse kalan haftalar sınava kadar sınav çalışmasıyla dolar
-  if (buYol === 'kisa' && !ustKur && kalan !== null && kalan <= sureler.enCok && hafta < kalan) hafta = Math.min(kalan, Math.max(hafta, oku(b.kur.toLowerCase(), b.modul, 'tam', b.dakika, b.gun)[0]));
+  if (yol === 'kisa' && !ustKur && kalan !== null && kalan <= sureler.enCok && hafta < kalan) hafta = Math.min(kalan, Math.max(hafta, oku(kur.toLowerCase(), modul, 'tam', b.dakika, b.gun)[0]));
   const sinir = ustKur ? (kalan === null ? hafta : kalan) : Math.min(sureler.enCok, kalan === null ? sureler.enCok : kalan);
-  return { hafta: hafta, enAz: enAz, tamHafta: tamHafta, bitis: gunEkle(bugun, tamHafta * 7 - 1), kalan: kalan, bilinmez: bilinmez && !!tarih, deneme: genel ? 0 : sureler.deneme[kurum + '-' + b.kur.toLowerCase()],
+  return { hafta, destek, yol, program: kurum + '-' + kur.toLowerCase(), ilkHafta: hafta - s[0], sonrakiHafta: s[0],
+    enAz, tamHafta, bitis: gunEkle(bugun, hafta * 7 - 1), tamBitis: gunEkle(bugun, tamHafta * 7 - 1),
+    kalan, bilinmez, deneme: genel ? 0 : sureler.deneme[kurum + '-' + kur.toLowerCase()],
     olur: olur, yeter: yeter, sikisik: yeter && hafta > sinir, artan: yeter && !ustKur && (yol === 'tam' || yol === 'kisa') && x[2] > sinir, ikiKur: ikiKur, gereken: gereken };
 };
 const WHATSAPP = "https://wa.me/905411530777";
@@ -592,7 +601,7 @@ function sureYaz() {
   if (imza === sureImzasi) return;
   sureImzasi = imza;
   if (!s) return kutu.replaceChildren();
-  const tempo = 'Haftada ' + b.gun + ' gün, günde ' + saat(b.dakika), ikiKur = b.kur === 'A1' && b.hedef !== 'A1' ? 'A1 ve A2 programı birlikte' : 'Programınız', ic = [];
+  const tempo = 'Haftada ' + b.gun + ' gün, günde ' + saat(b.dakika), ikiKur = s.destek ? 'A1 destekli A2 sınav hazırlığınız' : s.ikiKur ? 'A1 ve A2 programı birlikte' : 'Programınız', ic = [];
   if (s.yeter) {
     ic.push(kalin(s.kalan === null ? ikiKur + ' yaklaşık ' + s.hafta + ' hafta sürer.' : s.sikisik ? 'Sınavınıza yetişir, ama zaman dar.' : 'Sınavınıza rahat yetişir. ' + ikiKur + ' yaklaşık ' + s.hafta + ' hafta sürer.'));
     if (s.sikisik) ic.push('Sınavınıza ' + s.kalan + ' tam hafta var. Bütün çalışmalar, denemeler ve tekrarlar için ' + s.hafta + ' hafta gerekir, bu yüzden bir bölümünü çıkarırım. Daha çok zaman ayırabilirseniz bunlar da programa girer.');
@@ -616,12 +625,14 @@ function sureYaz() {
       return d;
     }));
     else ic.push(s.kalan === null ? '' : 'Günde 4 saat çalışsanız da bu tarihe yetişmez. Sınavınızı daha ileri bir tarihe almanızı öneririm.');
-    if (s.olur) ic.push('Bu süreyle de başlayabilirsiniz. Sınava kadar en önemli konuları çalışırsınız, sığmayan modüllere sınavdan sonra devam edersiniz. Bütün konuları önce bitirmek için sınavınızı ' + uzunTarih(s.bitis) + ' tarihinden sonraya alın.');
-    else if (s.kalan !== null) ic.push('Daha çok zaman ayıramıyorsanız çalışmayı daha uzun süreye yaymak gerekir. Bu tempoyla sınavınızı ' + uzunTarih(s.bitis) + ' tarihinden sonraya alın.');
+    if (s.olur) ic.push('Bu süreyle de başlayabilirsiniz. Sınava kadar en önemli konuları çalışırsınız, sığmayan modüllere sınavdan sonra devam edersiniz. Bütün konuları önce bitirmek için sınavınızı ' + uzunTarih(s.tamBitis) + ' tarihinden sonraya alın.');
+    else if (s.kalan !== null) ic.push('Daha çok zaman ayıramıyorsanız çalışmayı daha uzun süreye yaymak gerekir. Bu tempoyla sınavınızı ' + uzunTarih(s.tamBitis) + ' tarihinden sonraya alın.');
   }
   if (b.dakika < s.deneme) ic.push('Deneme günleri yaklaşık ' + s.deneme + ' dakika sürer. O günlere daha çok zaman ayırın.');
-  if (s.bilinmez) ic.push('Bu hesap ' + (b.kur === 'A1' ? 'A1 ve A2 kurlarını' : 'A2 kurunu') + ' kapsar. ' + b.hedef + ' sınavına hazırlık bundan sonra başlar, sınav tarihinizi birlikte konuşuruz.');
-  else if (b.hedef !== b.kur && (b.hazirlik === 'Yalnız sınav' || b.hazirlik === 'Sınav ağırlıklı')) ic.push('Önce ' + b.kur + ' kurunu genel ağırlıklı bir programla bitirirsiniz. Seçtiğiniz sınav ağırlığı ' + b.hedef + ' programında başlar.');
+  if (s.bilinmez) ic.push('Bu hesap yalnız ' + (s.ikiKur ? 'A1 ve A2' : 'A2') + ' çalışmalarını kapsar. ' + b.hedef + ' için toplam süre henüz bilinmiyor.');
+  if (s.destek) ic.push('Doğrudan A2 sınav görevlerine A1 düzeyinde destekle başlarsınız. Ayrı bir A1 programı eklenmez.');
+  if (s.ikiKur) ic.push('İlk program ' + s.ilkHafta + ' hafta, ardından A2 programı yaklaşık ' + s.sonrakiHafta + ' hafta sürer.');
+  if (s.yeter && !s.sikisik) ic.push('Bugün başlarsanız tahmini bitiş ' + uzunTarih(s.bitis) + '.');
   const eskiSayi = kutu.querySelector(':scope > b'), sonuc = document.createElement('div');
   sonuc.append(...ic.filter(Boolean).map(x => typeof x === 'string' || x.tagName === 'B' ? paragraf(x) : x));
   kutu.className = 'sonuc' + (s.yeter ? '' : ' uyari');
@@ -679,6 +690,19 @@ function konuSuz() {
 }
 bul('arama').onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
 alan('zor').addEventListener('input', konuSuz);
+function tahminOzeti(b, s) {
+  if (!s) return {};
+  const ad = s.destek ? 'A1 destekli A2 sınav hazırlığı' : s.ikiKur ? 'A1 ve A2' : b.kur;
+  const sure = s.sikisik ? 'Tam içerik için ' + s.hafta + ' hafta. Süre kısıtlı.'
+    : !s.yeter ? 'Seçtiğiniz süre tüm çalışmalar için yetersiz. Çalışma düzenini kontrol edin.'
+    : s.hafta + ' hafta';
+  return {
+    'Hazırlık': ad, 'Tahmini süre': sure,
+    'Bugün başlarsanız': s.yeter && !s.sikisik && 'Tahmini bitiş ' + uzunTarih(s.bitis),
+    'Hedef süresi': s.bilinmez && b.hedef + ' için henüz bilinmiyor.',
+    'Tekrarlar': b.zor.length && s.yol !== 'sinav' && 'Seçtiğiniz konulara göre süre onayda değişebilir.'
+  };
+}
 function kontrolYaz() {
   const b = oku(), dk = b.dakika * b.gun;
   const bol = (n, baslik, alanlar) => {
@@ -700,7 +724,7 @@ function kontrolYaz() {
   bul('kontrol').replaceChildren(adres,
     bol(1, 'Kişisel bilgiler', {'Ad soyad':b.ad, Hitap:b.hitap, 'E-posta':b.eposta, WhatsApp:b.whatsapp}),
     bol(2, 'Kurs ve hedef', {Kur:b.kur+' · Modül '+b.modul, Hedef:b.hedef, Program:b.hazirlik, Sınav:b.kurum, Tarih:b.tarih && uzunTarih(b.tarih)}),
-    bol(3, 'Çalışma düzeni', {Günlük:saat(b.dakika)+(b.dakika===240?' veya daha fazla':''), Günler:b.gunler.join(', ') || 'Değişiyor', Haftalık:b.gun+' gün · '+Math.floor(dk/60)+' saat'+(dk%60?' '+dk%60+' dakika':''), 'Canlı ders':b.canli.join(', ')}),
+    bol(3, 'Çalışma düzeni', {Günlük:saat(b.dakika)+(b.dakika===240?' veya daha fazla':''), Günler:b.gunler.join(', ') || 'Değişiyor', Haftalık:b.gun+' gün · '+Math.floor(dk/60)+' saat'+(dk%60?' '+dk%60+' dakika':''), 'Canlı ders':b.canli.join(', '), ...tahminOzeti(b, sureHesapla(b, SURELER, bugun()))}),
     bol(4, 'Zorlandığınız konular', {Konular:b.zor.join(', ') || 'Seçilmedi', Not:b.not}));
 }
 function gitDugmesi(n, yazi, duzenle) {
