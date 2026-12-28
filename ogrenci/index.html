@@ -166,6 +166,10 @@
   .ic li + li, .ic ul + p { margin-top: 8px; }
   .test { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--ince); }
 
+  .deneme-beyan { padding: 12px; margin: 18px 0; border: 1px solid var(--cizgi); border-radius: 12px; }
+  .deneme-beyan legend { padding: 0 6px; }
+  .deneme-beyan .puanlar { grid-template-columns: repeat(auto-fit,minmax(min(100%,168px),1fr)); }
+  .deneme-beyan :is(input,select) { display: block; min-height: 48px; width: 100%; margin-top: 6px; padding: 8px; border: 1px solid var(--cizgi); border-radius: 10px; background: white; }
   .puanlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px 12px; align-items: end; margin-top: 12px; }
   form > .yan, form > .dugme { width: 100%; margin-top: 14px; }
   .puan { display: grid; grid-template-columns: fit-content(46%) minmax(40px, 1fr) auto; gap: 14px 10px; align-items: center; margin-top: 14px; }
@@ -1074,10 +1078,50 @@ function puanCubuklari(test) {
 }
 
 /** bitince: puan kaydedildikten sonra çalışır, boş kalabilir */
+function denemeBilgileri(eski, yazilan) {
+  const veri = yazilan.beyan ??= {
+    dakika: eski?.dakika ?? '', surum: eski?.surum ?? '',
+    yardim: eski?.bagimsiz === true ? 'hayir' : eski?.bagimsiz === false ? 'evet' : ''
+  };
+  const sure = o('input', { type: 'text', inputMode: 'numeric', autocomplete: 'off', value: veri.dakika,
+    oninput: e => { veri.dakika = e.target.value; } });
+  const yardim = o('select', { onchange: e => { veri.yardim = e.target.value; } },
+    o('option', { value: '' }, 'Belirtmedim'), o('option', { value: 'hayir' }, 'Hayır'), o('option', { value: 'evet' }, 'Evet'));
+  yardim.value = veri.yardim;
+  const surum = o('input', { type: 'text', autocomplete: 'off', spellcheck: false, value: veri.surum,
+    oninput: e => { veri.surum = e.target.value; } });
+  const hata = o('p', { className: 'hata', role: 'alert' });
+  return {
+    alan: o('fieldset', { className: 'deneme-beyan' }, o('legend', {}, 'Deneme bilgileri (isteğe bağlı)'),
+      o('p', { className: 'ipucu' }, 'Bilmediğiniz alanları boş bırakabilirsiniz. Sürüm için kitapçıktaki kodu kullanın.'),
+      (eski?.dakika != null || eski?.bagimsiz != null || eski?.surum) && o('p', { className: 'ipucu' }, 'Düzeltme sırasında boş bıraktığınız alanlarda önceki bilgiler korunur.'),
+      o('div', { className: 'puanlar' }, o('label', {}, 'Süre (dakika)', sure), o('label', {}, 'Yardım aldınız mı?', yardim),
+        o('label', {}, 'Sürüm kodu', surum)), hata),
+    oku(istek) {
+      const dk = sure.value.trim(), kod = surum.value.trim();
+      hata.textContent = '';
+      if (dk && (!/^\d+$/.test(dk) || Number(dk) < 1 || Number(dk) > 1440)) {
+        hata.textContent = 'Süreyi 1 ile 1440 arasında tam dakika olarak girin.';
+        sure.focus();
+        return false;
+      }
+      if (kod && !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,39}$/.test(kod)) {
+        hata.textContent = 'Kodu A-Z, a-z veya rakamla başlatın. En çok 40 karakter kullanın. Nokta, tire ve alt çizgi de kullanabilirsiniz.';
+        surum.focus();
+        return false;
+      }
+      if (dk || kod || yardim.value || eski?.dakika != null || eski?.bagimsiz != null || eski?.surum)
+        istek.denemeKaniti = { dakika: dk ? Number(dk) : null, bagimsiz: yardim.value ? yardim.value === 'hayir' : null, surum: kod || null };
+      return true;
+    }
+  };
+}
+
 function puanFormu(test, hafta, gun, bitince) {
   const program = hafta === 0 ? durum.deneme?.no : durum.program?.no;
   if (test.onayli) return o('p', { className: 'not' }, 'Öğretmeniniz bu puanı onayladı.');
   const girisler = {}, anahtar = 'puan-' + program + '-' + hafta + '-' + gun + '-' + test.ad, yazilan = taslak[anahtar] = taslak[anahtar] || {};
+  const beyan = test.tam === true ? denemeBilgileri(test.kanit, yazilan) : null;
   const hata = o('span', { className: 'hata', role: 'alert' }), dugme = o('button', { className: test.sonuc ? 'yan' : 'dugme' }, test.sonuc ? 'Puanı düzelt' : 'Puanı kaydet');
   return o('form', { noValidate: true, onsubmit: async olay => {
     olay.preventDefault();
@@ -1088,7 +1132,8 @@ function puanFormu(test, hafta, gun, bitince) {
       if (!(puanlar[a.ad] >= 0 && puanlar[a.ad] <= a.enCok)) bozuk.push(a.ad + ' (0 ile ' + a.enCok + ' arası)');
     }
     hata.textContent = bozuk.length ? 'Puanı kontrol edin: ' + bozuk.join(', ') : '';
-    if (!bozuk.length && await kaydet('puanKaydet', { program, hafta, gun, test: test.ad, puanlar }, 'Puanınız kaydedildi.', dugme)) { delete taslak[anahtar]; ciz(); if (bitince) bitince(); }
+    const istek = { program, hafta, gun, test: test.ad, puanlar };
+    if (!bozuk.length && (!beyan || beyan.oku(istek)) && await kaydet('puanKaydet', istek, 'Puanınız kaydedildi.', dugme)) { delete taslak[anahtar]; ciz(); if (bitince) bitince(); }
   } },
   test.alanlar.some(a => /^(Schreiben|Sprechen)/.test(a.ad)) && o('p', { className: 'ipucu' }, 'Yazma ve konuşma puanlarınız kendi tahmininizdir. Öğretmeniniz değerlendirdiğinde onaylı puanınızı görürsünüz.'),
   o('div', { className: 'puanlar' }, test.alanlar.map(a => {
@@ -1096,7 +1141,7 @@ function puanFormu(test, hafta, gun, bitince) {
     girisler[a.ad] = o('input', { type: 'text', inputMode: 'decimal', maxLength: 5, autocomplete: 'off', value: yazilan[a.ad] !== undefined ? yazilan[a.ad] : eski ? String(eski.puan).replace('.', ',') : '',
       oninput: olay => { yazilan[a.ad] = olay.target.value; } });
     return o('label', {}, a.ad, o('span', { className: 'ipucu' }, 'en çok ' + a.enCok), girisler[a.ad]);
-  })), hata, dugme);
+  })), beyan?.alan, hata, dugme);
 }
 
 // ---------------- Günler ----------------
