@@ -2294,6 +2294,19 @@ function gonderBolumu(h) {
 }
 
 function ciz() {
+  // Eski programlarda dosya tek başına ödev sayılmıştı.
+  for(const h of durum.program?.haftalar || [])for(const g of h.gunler||[]){
+    if (!Array.isArray(g.isler)) continue;
+    const duzelt = ad => String(ad || "").replace('Das Alphabet + ödev','Das Alphabet')
+      .replace('Personalpronomen ödevi + Übung','Personalpronomen Übung')
+      .replace('Mail nasıl yazılır? ödevi · ','');
+    const adlar=g.isler.map(duzelt);
+    if(adlar.some((x,i)=>x!==g.isler[i])){
+      g.ad=duzelt(g.ad);
+      g.dk=Math.max(1,g.dk-g.isler.reduce((n,x,i)=>n+(adlar[i]===x?0:x.includes('Personalpronomen')?15:10),0));
+      g.isler=adlar;
+    }
+  }
   const p = sira.uygula(durum.program), d = durum.deneme, acik = p ? p.haftalar.filter(h => h.acik) : [], hafta = no => acik.find(h => h.no === no);
   const bitenGun = biten && hafta(biten.hafta) && hafta(biten.hafta).gunler[biten.gun - 1];
   if (!bitenGun || bitenGun.durum !== 'tamamladım' || bitenGun.testler.every(t => t.sonuc)) biten = null;
