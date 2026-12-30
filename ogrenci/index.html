@@ -142,6 +142,14 @@
   .sinav b { display: block; font-size: 26px; }
 
   .not { margin-top: 16px; padding: 14px 18px; border-radius: 12px; background: var(--acik); }
+  .takvim07 { padding: 14px 16px; margin: 14px 0; border: 1px solid var(--cizgi); border-radius: 16px; background: var(--kart); }
+  .takvim07 summary { cursor:pointer; font-weight:700; padding: 5px 0; }
+  .takvim07 ol { padding:0; list-style:none; margin:8px 0; }
+  .takvim07 li { border-top:1px solid var(--cizgi); padding:9px 0; overflow-wrap:anywhere; }
+  .takvim07 p { margin:6px 0; font-size: .94em; }
+  .takvim07 form { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin:14px 0; }
+  .takvim07 label { flex:1 1 110px; min-width:0; }
+  .takvim07 input,.takvim07 select { display:block; width:100%; color:var(--ana); background:var(--kart); border:1px solid var(--cizgi); border-radius:10px; margin-top:5px; min-height:46px; padding:8px; font:inherit; }
   .bugun { border-top: 5px solid var(--vurgu); }
   .bugun .ust { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; color: var(--soluk); }
   .bugun h2 { margin-top: 4px; overflow-wrap: anywhere; }
@@ -565,6 +573,7 @@ function ilerlemeEkle(veri) {
   if (!ilerleme) return;
   ilerleme.ekle(veri);
   esitlemeYaz();
+  if (!navigator.onLine && typeof ciz === 'function') queueMicrotask(ciz);
   esitle();
 }
 
@@ -806,6 +815,145 @@ function kontrolleriYaz() {
       kalan.length > 0 && o('details', {}, o('summary', {}, 'Diğer kontroller (' + kalan.length + ')'),
         kalan.map(k => o('details', {}, o('summary', {}, k.hedef + ' · ' + (k.soru ? 'Hazır' : k.durum)), kontrolKarti(k))))];
   });
+}
+
+// TK-07. Kitapçık kimlikleri sabit kalır. Yalnız açılmış günlerin çalışma takvimi hesaplanır.
+function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten || []) {
+  const ileri = (t, n) => new Date(Date.parse(t) + n * 86400000).toISOString().slice(0, 10);
+  const gunler = ['pazar','pazartesi','salı','çarşamba','perşembe','cuma','cumartesi'];
+  const acik = p.haftalar.filter(h => h.acik && h.gunler);
+  const liste = acik.flatMap(h => h.gunler.map((g, i) => ({ h, i, g, a: g.ayrinti || {} })));
+  const normal = Number(p.dakika);
+  const etkin = ayar && ayar.ilk <= bugun && bugun <= ayar.son && Number.isInteger(ayar.dk) && ayar.dk >= 0 && ayar.dk <= normal ? ayar : null;
+  const sonUc = acik.slice(-3);
+  const olcum = liste.filter(({h,g,a}) => sonUc.includes(h) && !g.aktarildi && g.durum === 'tamamladım' &&
+    !g.testler?.length && g.dk > 0 && a.dakika / g.dk >= .25 && a.dakika / g.dk <= 4)
+    .map(({g,a}) => a.dakika / g.dk).sort((a,b) => a-b);
+  const j = Math.floor(olcum.length / 2);
+  const hiz = olcum.length < 4 ? 1 : Math.max(.85, Math.min(1.25, (olcum[j] + olcum[Math.floor((olcum.length-1)/2)]) / 2));
+  const harcanan = liste.reduce((n,{g,a}) => {
+    if ((a.calismaGunu || a.tamamlandi) !== bugun) return n;
+    return n + (Number.isFinite(a.dakika) && a.dakika > 0 ? a.dakika : g.durum === 'tamamladım' ? g.dk : 0);
+  }, 0);
+  // Kayıt ekranındaki sırayı koru. Aktarılan iş yalnız yeni yerinde sayılır.
+  const bekleyen = liste.filter(({g}) => !g.aktarildi && g.durum !== 'tamamladım' && g.dk > 0)
+    .sort((a,b) => Number(!!a.g.durum) - Number(!!b.g.durum));
+  if (!bekleyen.length) return null;
+  const limit = h => Math.min(normal, h.butce || normal);
+  const kapasite = (t,h) => Math.min(limit(h), etkin && t <= etkin.son ? etkin.dk : normal);
+  const satirlar = [], haftalar = new Map();
+  const hafta = t => Math.floor((Date.parse(t) - Date.parse(p.baslangic || bugun)) / 604800000);
+  function say(t) {
+    const k = hafta(t);
+    if (!haftalar.has(k)) haftalar.set(k, new Set());
+    return haftalar.get(k);
+  }
+  for (const {a,g} of liste) {
+    const t = a.calismaGunu || a.tamamlandi;
+    if (t && t <= bugun && (g.durum === 'tamamladım' || a.dakika > 0)) say(t).add(t);
+  }
+  function uygun(t) {
+    if ((p.molalar || []).some(m => m.ilk <= t && t <= m.son)) return false;
+    if (p.calismaGunleri?.length) return p.calismaGunleri.includes(gunler[new Date(t).getUTCDay()]);
+    return say(t).has(t) || say(t).size < (p.gun || 5);
+  }
+  let tarih = bugun, dolu = harcanan, sorun = '', tahmin = false, oturum = false;
+  const son = ileri(bugun, 365);
+  for (const {h,g,i,a} of bekleyen) {
+    const test = !!g.testler?.length;
+    const tamam = secim(h,i).filter(Boolean).length;
+    const oran = !test && g.isler?.length ? Math.max(0, 1 - tamam / g.isler.length) : 1;
+    const ad = h.sira + '. hafta · Gün ' + (i+1);
+    let kalan = Math.ceil(g.dk * (test ? 1 : hiz) * oran);
+    // Parça sayısı ve harcanan süre aynı çalışmayı temsil edebilir. İki kez düşme.
+    if (!test && g.durum === 'tamamlayamadım' && a.dakika > 0 && kalan) {
+      kalan = Math.min(kalan, Math.max(1, Math.ceil(g.dk * hiz) - a.dakika));
+      tahmin = true;
+    }
+    if (!kalan) { sorun = ad + ' için işaretleriniz tamam. Günü bildirin.'; break; }
+    if (oran < 1) tahmin = true;
+    if (test && kalan > limit(h)) {
+      oturum = true;
+      sorun = ad + ' için tek oturumda ' + kalan + ' dk gerekiyor. Uygun bir gün belirlemek için öğretmeninizle görüşün.';
+      break;
+    }
+    const basla = h.ilk || p.baslangic;
+    if (basla > tarih) { tarih = basla; dolu = 0; }
+    while (kalan > 0 && tarih <= son) {
+      const bos = kapasite(tarih,h) - dolu;
+      if (!uygun(tarih) || bos <= 0 || (test && kalan > bos)) {
+        tarih = ileri(tarih,1); dolu = 0; continue;
+      }
+      const dk = Math.min(bos,kalan);
+      satirlar.push({ tarih, ad, dk, test, bolundu: dk < kalan, konu: g.ad });
+      say(tarih).add(tarih);
+      dolu += dk; kalan -= dk;
+    }
+    if (kalan) { sorun = 'Çalışma takviminizi öğretmeninizle gözden geçirin.'; break; }
+  }
+  const risk = !!p.sinav && (satirlar.some(s => s.tarih >= p.sinav) || oturum || tarih > son);
+  return { no:p.no, bugun, normal, etkin, harcanan, hiz, tahmin, sorun, risk, satirlar };
+}
+
+const ayarBellek07 = new Map();
+function ayarOku07(no) {
+  if (ayarBellek07.has(no)) return ayarBellek07.get(no);
+  try { return JSON.parse(localStorage.getItem('lp-sure-1-' + no)); } catch { return null; }
+}
+
+function gunlukKart07(plan) {
+  const { no, normal, etkin, satirlar, harcanan, sorun, risk } = plan;
+  const bugunku = satirlar.filter(s => s.tarih === plan.bugun);
+  const toplam = bugunku.reduce((n,s) => n + s.dk, 0);
+  const ilk = satirlar[0];
+  const baslik = toplam ? 'Bugün ' + toplam + ' dk' : ilk ? 'Sıradaki çalışma · ' + tarih(ilk.tarih) : 'Çalışma planınız';
+  const sure = o('input', { type:'number', min:0, max:normal, required:true, inputMode:'numeric', value:etkin?.dk ?? normal, 'aria-label':'Günlük süre (dk)' });
+  const aralik = o('select', {'aria-label':'Kaç gün'}, ...Array.from({length:14}, (_,i) =>
+    o('option',{value:i+1}, i ? (i+1) + ' gün' : 'Yalnız bugün')));
+  if (etkin) aralik.value = 1 + Math.round((Date.parse(etkin.son)-Date.parse(plan.bugun))/86400000);
+  function uygula(ayar) {
+    ayarBellek07.set(no,ayar);
+    try {
+      if (ayar) localStorage.setItem('lp-sure-1-' + no, JSON.stringify(ayar));
+      else localStorage.removeItem('lp-sure-1-' + no);
+    } catch { /* Bellekteki seçim oturum boyunca geçerli. */ }
+    delete cizilen.siradaki;
+    ciz();
+    const detay = document.querySelector('.takvim07 details');
+    if (detay) { detay.open = true; detay.querySelector('summary').focus(); }
+  }
+  const form = o('form', { onsubmit:e => {
+    e.preventDefault();
+    uygula({ ilk:plan.bugun, son:gunEkle_(plan.bugun,Number(aralik.value)-1), dk:sure.valueAsNumber });
+  } }, o('label',{},'Günlük dakika',sure), o('label',{},'Bugünden itibaren',aralik),
+    o('button',{type:'submit',className:'dugme'},'Planı güncelle'),
+    etkin && o('button',{type:'button',className:'yan',onclick:()=>uygula(null)},'Normal süreye dön'));
+  return o('div',{className:'takvim07'},
+    o('strong',{},baslik),
+    !toplam && ilk && o('p',{},'Bugün için yeni çalışma planlanmadı.'),
+    etkin && o('p',{},tarih(etkin.son) + ' dahil günlük sınırınız ' + etkin.dk + ' dk.'),
+    harcanan > 0 && o('p',{},'Bugün kaydedilen çalışma ' + harcanan + ' dk.'),
+    toplam > 0 && o('p',{},ilk.ad + ' için ' + ilk.dk + ' dk ayırın.' + (ilk.bolundu ? ' Süre dolunca bitirdiğiniz işleri işaretleyin.' : '')),
+    sorun && o('p',{className:'not'},sorun),
+    risk && o('p',{className:'not'},'Açık çalışmalarınız sınava yetişmeyebilir. Öğretmeninizle görüşün.'),
+    o('details',{},o('summary',{},'Süremi ayarla ve planı gör'),
+      o('p',{className:'soluk'},'Bu cihazda geçerlidir. Çalışamayacağınız günler için 0 yazın.'),form,
+      o('p',{},'Açık kitapçıklarınız için tahmini takvim' + (plan.hiz !== 1 ? ' · Çalışma hızınıza göre uyarlandı' : '')),
+      plan.tahmin && o('p',{},'Kalan süreyi işaretlediğiniz işler ve bildirdiğiniz süreye göre tahmin ettik.'),
+      o('ol',{},satirlar.map(s=>o('li',{},o('b',{},tarih(s.tarih) + ' · ' + s.dk + ' dk'),o('br'),s.ad + ' · ' + s.konu,
+        s.test ? ' · Tek oturum' : '')))));
+}
+
+// Aynı günün bekleyen bildirimlerinden yalnız sonuncusunu hesaba kat.
+function takvimGirdisi07(p, kuyruk) {
+  const bekleyen = new Map();
+  for (const x of kuyruk) if (x.bildirim) bekleyen.set(x.hafta + '/' + x.gun,x);
+  if (!bekleyen.size) return p;
+  return { ...p, haftalar:p.haftalar.map(h=>!h.acik ? h : { ...h, gunler:h.gunler.map((g,i)=>{
+    const x = bekleyen.get(h.no + '/' + (i+1));
+    if (!x) return g;
+    return { ...g, durum:x.durum, ayrinti:{...g.ayrinti, ...x.ayrinti, calismaGunu:x.calismaGunu} };
+  }) }) };
 }
 
 // Metin ve teslim numarası sekme yenilenince birlikte geri gelir. Fotoğraf bellekte kalır.
@@ -1606,15 +1754,16 @@ function ustKartaGit() {
   k.scrollIntoView({ block: 'nearest', behavior: azHareket.matches ? 'auto' : 'smooth' });
 }
 
-function gunKarti(h, i) {
+function gunKarti(h, i, plan) {
   const butce = h.butce || durum.program.dakika;
   const g = h.gunler[i], gun = i + 1, yarim = g.durum === 'tamamlayamadım', baslik = g.ad.replace(/ ve \d+ iş daha$/, ''), isler = isAdlari_(g);
   return o('section', { className: 'kart bugun gun gir', id: 'bugun', tabIndex: -1 },
     o('div', { className: 'ust' }, o('span', {}, (yarim ? 'Yarım kalan çalışmanız: ' : 'Sıradaki çalışmanız: ') + 'Gün ' + gun), g.dk > 0 && o('span', {}, 'yaklaşık ' + g.dk + ' dk')),
     o('h2', {}, baslik),
+    plan && gunlukKart07(plan),
     h.odak?.length ? o('p', { className: 'not' }, h.odak[i % h.odak.length]) : null,
     // Süreler yaklaşıktır, birkaç dakikalık fark öğrenciye söylenmez
-    butce && g.dk - butce >= 10 ? o('p', { className: 'not' }, 'Bugünkü çalışma bu haftanın günlük planını ' + (g.dk - butce) + ' dakika aşıyor. ' + (g.testler.length ? 'Testi tek oturumda çözebilmek için bu süreyi önceden ayırın.' : 'Programım bölümünden bitirdiğiniz işleri ayrı ayrı kaydedebilirsiniz.')) : null,
+    !plan && butce && g.dk - butce >= 10 ? o('p', { className: 'not' }, 'Bugünkü çalışma bu haftanın günlük planını ' + (g.dk - butce) + ' dakika aşıyor. ' + (g.testler.length ? 'Testi tek oturumda çözebilmek için bu süreyi önceden ayırın.' : 'Programım bölümünden bitirdiğiniz işleri ayrı ayrı kaydedebilirsiniz.')) : null,
     o('div', { className: 'gun-yollari' },
       kitapcik(h.kitapcik, 'Kitapçığı aç', 'yan'),
       o('button', { type: 'button', className: 'dugme', onclick: () => gunBildir(h, i) }, 'Günü bildir')),
@@ -2131,7 +2280,8 @@ function ciz() {
   rehberYaz(p, acik);
   kontrolleriYaz();
 
-  bolum('siradaki', [d, durum.cikarildi, biten, simdi && [simdi.no, simdi.kitapcik, biten ? bitenGun : yer && [yer.i, simdi.gunler[yer.i]]], p && [p.no, p.haftalar.length, acik.length, p.baslangic]], () => [
+  const takvim = !biten && yer && p.haftalik && p.dakika > 0 ? takvim07(takvimGirdisi07(p, ilerleme?.liste() || []), bugun(), ayarOku07(p.no), gunIsareti) : null;
+  bolum('siradaki', [takvim, d, durum.cikarildi, biten, simdi && [simdi.no, simdi.kitapcik, biten ? bitenGun : yer && [yer.i, simdi.gunler[yer.i]]], p && [p.no, p.haftalar.length, acik.length, p.baslangic]], () => [
     d && mesajKarti(o('h2', {}, 'Önce Deneme 1'), o('p', {}, 'Programınızı bu denemenin sonucuna göre hazırlayacağım. Süre tutarak çözün, sonra puanınızı yazın.'),
       o('div', { style: 'margin-top:16px' }, kitapcik(d.kitapcik, 'Denemeyi aç')), d.test.sonuc && puanCubuklari(d.test), puanFormu(d.test, 0, 0)),
     // Başvuru formu sitenin kökündedir
@@ -2139,7 +2289,7 @@ function ciz() {
       ? mesajKarti(o('p', {}, 'Programınız durduruldu. Geri dönmek isterseniz bana haber verin ve başvuru formunu yeniden doldurun.'), o('a', { className: 'dugme', href: '../', style: 'margin-top:16px' }, 'Başvuru formunu aç'))
       : mesajKarti(o('p', {}, 'Programınız hazırlanıyor. Hazır olunca burada görünür.'))),
     p && !acik.length && mesajKarti(o('p', {}, (p.baslangic > bugun() ? 'Programınız ' + tarih(p.baslangic) + ' tarihinde başlıyor. ' : '') + 'İlk kitapçığınızı hazırlıyorum. Hazır olunca burada açılır.')),
-    biten ? bitenKarti(simdi, biten.gun) : yer ? gunKarti(yer.h, yer.i) : simdi && haftaBittiKarti(p, simdi)]);
+    biten ? bitenKarti(simdi, biten.gun) : yer ? gunKarti(yer.h, yer.i, takvim) : simdi && haftaBittiKarti(p, simdi)]);
 
   odak(bul('sayfa').classList.contains('odak') && !!bul('odakla')); // kart değişince çıkış düğmesi kaybolmasın
   panelYaz(p, acik, simdi, h, yer);
