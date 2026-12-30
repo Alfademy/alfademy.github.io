@@ -221,6 +221,14 @@
 
   .gelisim, .egriler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 24px 48px; margin: 12px 0; }
   .egriler { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 26px 36px; }
+  .gelisim-ozet { overflow-wrap:anywhere; margin-bottom:18px; }
+  .gelisim-adim { background:var(--acik); padding:16px; border-radius:14px; }
+  .gelisim-adim p { margin:6px 0 10px; }
+  .beceri-ozet { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr)); }
+  .beceri-ozet div { display:grid; gap:6px; padding:14px; border:1px solid var(--cizgi); border-radius:12px; }
+  .beceri-ozet progress { width:100%; height:12px; accent-color:var(--vurgu); }
+  .beceri-ozet strong { color:var(--koyu); }
+  .gelisim-ozet summary { padding:10px 0; cursor:pointer; font-weight:600; }
   .gelisim ul { margin: 8px 0; padding-left: 20px; }
   .devam { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .hazirlik { display: flex; gap: 10px; }
@@ -1068,12 +1076,70 @@ const egriTablosu = (anahtar, seriler) => acilir('tablo-' + anahtar, 'Tablo olar
 
 const egriler = l => o('div', { className: 'egriler' }, l.map(egri));
 
+function gelisimOzeti(p, kontroller, gun) {
+  const test = p.yol !== 'genel' && denemeSonuclari_(p).filter(t => t.onayli === true && t.tarih && t.tarih <= gun).at(-1);
+  const alanlar = test ? testBecerileri_(test).filter(x => x.enCok > 0 && x.puan >= 0 && x.puan <= x.enCok)
+    .map(x => ({ ad:x.ad, puan:puanMetni_(x), oran:yuzde_(x), durum:zayifMi_(x) ? 'Öncelikli çalışma' : x.puan >= .75*x.enCok ? 'Güçlü yön' : 'Gelişiyor' }))
+    .sort((a,b) => a.oran-b.oran) : [];
+  const telafi = [], kazanilan = new Set();
+  for (const h of p.haftalar.filter(x => x.acik)) for (const g of h.gunler) {
+    if (g.aktarildi) continue;
+    const a = g.ayrinti || {}, t = a.analiz127;
+    if (g.oturum?.tamam && t?.hata && t.telafi && t.gun && t.gun <= gun)
+      telafi.push({ ad:g.oturum.hedef, tarih:t.gun, bilgi:'Yeni yanıt gönderildi' });
+    if (g.durum !== 'tamamladım') continue;
+    for (const x of Object.values(a.kisa || {})) {
+      const l = (x.denemeler || []).filter(d => d.tarih && d.tarih <= gun);
+      if (x.durum === 'Öğrenildi' && l.length) kazanilan.add(x.hedef);
+      for (let i=1;i<l.length;i++) {
+        if (l[i-1].dogru && !l[i-1].destek) continue;
+        telafi.push({ ad:x.hedef, tarih:l[i].tarih, bilgi:!l[i].dogru ? 'Tekrar gerekiyor' : l[i].destek ? 'Destekle doğru' : 'Yardımsız doğru' });
+      }
+    }
+  }
+  const acik = kontroller.filter(x => x.durum !== 'Öğrenildi');
+  const k = acik.find(x => x.soru && x.son) || acik.find(x => x.soru);
+  const eksik = alanlar.find(x => x.durum === 'Öncelikli çalışma');
+  const hedef = k ? k.hedef+' için yeni örneği yardımsız çözün.' :
+    eksik ? eksik.ad+' bölümünde yanlış yaptığınız bir soruyu inceleyip benzer bir soruyu çözün.' :
+    acik.some(x=>x.tukendi) ? 'Yeni bir kontrol örneği için öğretmeninizle görüşün.' : '';
+  return { alanlar, ad:test?.ad, tarih:test?.tarih, telafi:telafi.sort((a,b)=>b.tarih.localeCompare(a.tarih)),
+    kazanilan:[...kazanilan], hedef, kod:k?.kod };
+}
+
+function gelisimKart(v) {
+  const satir = x => o('li', {}, o('b', {}, x.ad), ' · ', tarih(x.tarih), ' · ', x.bilgi);
+  return o('div', {className:'gelisim-ozet'},
+    v.hedef && o('div', {className:'gelisim-adim'}, o('b', {}, 'Önceliğiniz'), o('p', {}, v.hedef),
+      v.kod && o('button', {type:'button', onclick:()=>{
+        sonKontrol=v.kod;
+        kontrolleriYaz();
+        bul('kontroller').scrollIntoView({block:'start'});
+        bul('kontroller').focus({preventScroll:true});
+      }}, 'Kısa kontrole geçin')),
+    v.alanlar.length ? [
+      o('h4', {}, 'Beceri sonuçlarınız'),
+      o('p', {className:'soluk'}, 'Son onaylı tam deneme · '+v.ad+' · '+tarih(v.tarih)),
+      o('div', {className:'beceri-ozet'}, v.alanlar.map(x=>o('div', {},
+        o('b', {}, x.ad), o('span', {}, x.puan+' · %'+x.oran),
+        o('progress', {value:x.oran,max:100,'aria-label':x.ad}), o('strong', {}, x.durum)))),
+      o('p', {className:'ipucu'}, 'Bölümün alt sınırı yoksa %60 esas alınır. Sınırı karşılayan ve en az %75 aldığınız bölümler güçlü yön olarak gösterilir.')] :
+      o('p', {className:'soluk'}, 'Beceri puanlarınız ilk tam denemeniz onaylandığında burada görünecek.'),
+    v.kazanilan.length>0 && o('details', {}, o('summary', {}, 'Öğrenmeniz doğrulanan konular ('+v.kazanilan.length+')'),
+      o('ul', {}, v.kazanilan.map(x=>o('li', {}, x)))),
+    v.telafi.length>0 && o('details', {}, o('summary', {}, 'Tamamladığınız telafiler ('+v.telafi.length+')'),
+      o('p', {className:'soluk'}, 'Bir telafiyi bitirmeniz öğrenmenin doğrulandığı anlamına gelmez.'),
+      o('ul', {}, v.telafi.map(satir))));
+}
+
 function gelisimBolumu(p) {
+  const v = p && gelisimOzeti(p, durum.kontroller || [], bugun());
   const genel = !p || p.yol === 'genel', haftalik = p ? haftaSerileri_(p) : [], rapor = p && gelisimRaporu_(p);
   const olculen = genel ? null : hazirlik_(p, bugun()), hazirlik = olculen && olculen.durum !== 'ölçülmedi' && olculen;
   const denemeler = genel ? [] : denemeSerileri_(p).filter(s => s.noktalar.length > 1);
-  bolum('gelisim', [hazirlik, denemeler, haftalik, rapor], () => (hazirlik || denemeler.length || haftalik.length || rapor) && [
+  bolum('gelisim', [v, hazirlik, denemeler, haftalik, rapor], () => (v?.hedef || v?.alanlar.length || v?.telafi.length || v?.kazanilan.length || hazirlik || denemeler.length || haftalik.length || rapor) && [
     o('h3', {}, 'Gelişiminiz'),
+    v && gelisimKart(v),
     (hazirlik || denemeler.length > 0) && o('div', { className: 'gelisim' },
       hazirlik && o('div', {}, o('p', { className: 'hazirlik ' + (hazirlik.durum === 'altında' ? 'eksik' : '') }, resim(simge(HAZIRLIK[hazirlik.durum][0])), o('span', {}, 'Sınava hazırlığınız: ', o('b', {}, HAZIRLIK[hazirlik.durum][1]))),
         o('ul', {}, hazirlik.cumleler.map(c => o('li', {}, c)), hazirlik.tekrar.length > 0 && o('li', {}, 'Önce şu bölümde yanlış yaptığınız soruları tekrar inceleyin: ' + hazirlik.tekrar.join(', ') + '.')),
