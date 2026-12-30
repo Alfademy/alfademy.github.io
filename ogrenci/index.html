@@ -709,6 +709,14 @@ function gunBildir(h, i, kagit = false) {
     konu.hidden = zorluk !== 'zordu';
   };
   zorlukYaz();
+  const adlar = {lesen:'Okuma', hoeren:'Dinleme', schreiben:'Yazma', sprechen:'Konuşma'};
+  const alanlar = Object.keys(adlar).filter(k=>g.beceriDk?.[k]>0 && !g.testler?.length && !g.aktarildi);
+  const giris = Object.fromEntries(alanlar.map(k=>[k,o('input',{type:'number',min:1,max:1440,
+    inputMode:'numeric',placeholder:'dk',style:'width:80px', 'aria-label':adlar[k]+' süresi (dk)',
+    value:bekleyen?.ayrinti?.beceriSure ? (a.beceriSure[k] ?? '') : (a.tempo?.[k]?.[0] ?? '')})]));
+  const beceri = o('details',{},o('summary',{},'Beceri süreleri (isteğe bağlı)'),
+    o('p',{},'Yalnız ana görevlerde çalıştığınız dakikaları yazın. Kağıtta çalıştığınız süreyi ekleyin. Molaları ve cevap kontrolünü saymayın. Emin değilseniz boş bırakın.'),
+    alanlar.map(k=>o('label',{style:'display:flex;justify-content:space-between;align-items:center;margin:8px 0'},adlar[k],giris[k])));
   const zorlukGrubu = grup('Nasıl geçti?', satir(duzey), konu);
   const kaydet = o('button', { className: 'dugme', type: 'submit' });
   const aciklama = o('p', { className: 'soluk', role: 'status' });
@@ -723,6 +731,8 @@ function gunBildir(h, i, kagit = false) {
     sec(tam, tumu);
     sec(yarim, !tumu);
     isler.hidden = tumu;
+    beceri.hidden = !tumu || !alanlar.length;
+    for(const k of alanlar) giris[k].disabled=!tumu;
     zorlukGrubu.hidden = !tumu;
     const sayi = kutular.filter(k => k.checked).length;
     kaydet.disabled = !tumu && sayi === kutular.length;
@@ -739,6 +749,15 @@ function gunBildir(h, i, kagit = false) {
     kaydet.disabled = true;
     const ayrinti = { biten: kutular.map(k => tumu || k.checked), dakika: dakika.value === '' ? hazir : dakika.valueAsNumber,
       dogru: a.dogru ?? null, toplam: a.toplam ?? null, modul: a.modul ?? null, not: '' };
+    if (alanlar.length) {
+      ayrinti.beceriSure = Object.fromEntries(alanlar.filter(k=>tumu && giris[k].value!=='').map(k=>[k,giris[k].valueAsNumber]));
+      if (Object.values(ayrinti.beceriSure).reduce((n,x)=>n+x,0) > (ayrinti.dakika ?? 1440)) {
+        kaydet.disabled=false;
+        beceri.open=true;
+        aciklama.textContent='Beceri süreleri toplam çalışma süresini aşıyor.';
+        return;
+      }
+    }
     if (tumu && zorluk === 'zordu' && konu.value) ayrinti.konu = konu.value;
     ilerlemeEkle({ bildirim: true, hafta: h.no, gun, surum: a.surum || 0, durum: tumu ? 'tamamladım' : 'tamamlayamadım',
       calismaGunu: tarih.value, kaynak: kaynak.value, zorluk: tumu ? zorluk : '', notKoru: true, ayrinti });
@@ -749,7 +768,7 @@ function gunBildir(h, i, kagit = false) {
     o('h2', { id: 'bildirim-baslik' }, 'Günlük bildirim')),
     o('button', { type: 'button', className: 'kapat', 'aria-label': 'Kapat', onclick: () => pencere.close() }, '×')),
   zaman, grup('Ne kadarını bitirdiniz?', satir(tam, yarim)), isler,
-  grup('Kaç dakika çalıştınız?', satir(sureler, dakika)), zorlukGrubu,
+  grup('Kaç dakika çalıştınız?', satir(sureler, dakika)), beceri, zorlukGrubu,
   o('footer', {}, aciklama, kaydet));
   tarih.addEventListener('invalid', () => { zaman.open = true; });
   pencere.append(form);
@@ -827,7 +846,7 @@ function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten |
   const etkin = ayar && ayar.ilk <= bugun && bugun <= ayar.son && Number.isInteger(ayar.dk) && ayar.dk >= 0 && ayar.dk <= normal ? ayar : null;
   const sonUc = acik.slice(-3);
   const olcum = liste.filter(({h,g,a}) => sonUc.includes(h) && !g.aktarildi && g.durum === 'tamamladım' &&
-    !g.testler?.length && g.dk > 0 && a.dakika / g.dk >= .25 && a.dakika / g.dk <= 4)
+    !a.tempo && !a.beceriSure && !g.testler?.length && g.dk > 0 && a.dakika / g.dk >= .25 && a.dakika / g.dk <= 4)
     .map(({g,a}) => a.dakika / g.dk).sort((a,b) => a-b);
   const j = Math.floor(olcum.length / 2);
   const hiz = olcum.length < 4 ? 1 : Math.max(.85, Math.min(1.25, (olcum[j] + olcum[Math.floor((olcum.length-1)/2)]) / 2));
