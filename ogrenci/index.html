@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Lora:wght@400;600&display=swap">
@@ -14,8 +15,21 @@
   :root {
     --ana: #173242; --vurgu: #1f7a6d; --koyu: #17604f; --acik: #dcefe9; --ince: #e4ebed; --cizgi: #b9c6cb;
     --uyari: #a1461f; --zemin: #f3f6f6; --soluk: #546a76; --golge: 0 1px 2px #17324212, 0 6px 20px #1732420d;
+    --kart: #fff; --uyari-acik: #f9e7de; --ters: #173242; --iz: #dbe5e6; --yesil: #17703c; --dolu: #1f7a6d; --dolu-koyu: #17604f;
     color-scheme: light;
   }
+  /* Koyu renkler iki yerde yazılıdır: cihaz koyuysa ve öğrenci "Koyu" seçtiyse */
+  @media (prefers-color-scheme: dark) { :root:not([data-tema=acik]) {
+    --ana: #e6eef0; --vurgu: #6fc7b6; --koyu: #8fd6c8; --acik: #1f3d3a; --ince: #2b3d46; --cizgi: #4b616b;
+    --uyari: #f0a37e; --uyari-acik: #46291c; --zemin: #101a20; --kart: #18252c; --soluk: #a3b5bd; --ters: #2f4550; --iz: #2b3d46; --yesil: #7fd1a0; --golge: none;
+    color-scheme: dark;
+  } }
+  :root[data-tema=koyu] {
+    --ana: #e6eef0; --vurgu: #6fc7b6; --koyu: #8fd6c8; --acik: #1f3d3a; --ince: #2b3d46; --cizgi: #4b616b;
+    --uyari: #f0a37e; --uyari-acik: #46291c; --zemin: #101a20; --kart: #18252c; --soluk: #a3b5bd; --ters: #2f4550; --iz: #2b3d46; --yesil: #7fd1a0; --golge: none;
+    color-scheme: dark;
+  }
+  :root[data-yazi=buyuk] main { zoom: 1.18; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--zemin); color: var(--ana); font: 18px/1.45 Carlito, "Segoe UI", sans-serif; }
   main { max-width: 820px; margin: 0 auto; padding: 24px 16px 72px; }
@@ -34,19 +48,19 @@
   .gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .simge { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-  .kart { margin-top: 16px; padding: 20px; border-radius: 16px; background: #fff; box-shadow: var(--golge); }
+  .kart { margin-top: 16px; padding: 20px; border-radius: 16px; background: var(--kart); box-shadow: var(--golge); }
   .dugme {
     display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 10px 18px; border: 0; border-radius: 12px;
-    background: var(--vurgu); color: #fff; font-weight: 700; text-align: center; text-decoration: none; transition: background .15s, transform .1s;
+    background: var(--dolu); color: #fff; font-weight: 700; text-align: center; text-decoration: none; transition: background .15s, transform .1s;
   }
-  .dugme:hover { background: var(--koyu); }
-  .dugme:disabled { background: var(--soluk); }
+  .dugme:hover { background: var(--dolu-koyu); }
+  .dugme:disabled { background: #546a76; }
   .yan {
     display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 16px; border: 1px solid var(--cizgi); border-radius: 12px;
-    background: #fff; color: inherit; text-align: center; text-decoration: none; transition: border-color .15s, transform .1s;
+    background: var(--kart); color: inherit; text-align: center; text-decoration: none; transition: border-color .15s, transform .1s;
   }
   .yan:hover { border-color: var(--vurgu); }
-  .yan[aria-pressed=true] { border-color: var(--vurgu); background: var(--vurgu); color: #fff; font-weight: 700; }
+  .yan[aria-pressed=true] { border-color: var(--vurgu); background: var(--dolu); color: #fff; font-weight: 700; }
   :is(.dugme, .yan):active { transform: scale(.98); }
   .duz { min-height: 44px; padding: 8px 4px; border: 0; background: none; color: var(--vurgu); font-weight: 700; text-decoration: underline; }
 
@@ -54,7 +68,7 @@
   legend, .soru > label { display: block; padding: 0; font-weight: 700; }
   .ipucu { display: block; color: var(--soluk); font-size: 16px; font-weight: 400; }
   input:is([type=text], [type=email], [type=date]), textarea {
-    display: block; width: 100%; min-height: 50px; margin-top: 8px; padding: 11px 14px; border: 1px solid var(--cizgi); border-radius: 12px; background: #fff;
+    display: block; width: 100%; min-height: 50px; margin-top: 8px; padding: 11px 14px; border: 1px solid var(--cizgi); border-radius: 12px; background: var(--kart);
   }
   input[type=date] { -webkit-appearance: none; appearance: none; }
   textarea { min-height: 104px; resize: vertical; }
@@ -81,7 +95,7 @@
   :is(button, a, input, textarea, select, summary):focus-visible, .secenek input:focus-visible + span { outline: 3px solid var(--vurgu); outline-offset: 2px; }
   [tabindex="-1"]:focus { outline: none; }
 
-  .whatsapp { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #17703c; font-weight: 700; }
+  .whatsapp { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--yesil); font-weight: 700; }
   .whatsapp::before { content: ""; width: 22px; height: 22px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2317703c'%3E%3Cpath d='M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z'/%3E%3C/svg%3E") center/contain no-repeat; }
 
   @media (min-width: 900px) {
@@ -100,7 +114,7 @@
   :focus-visible { outline: 3px solid var(--koyu); outline-offset: 3px; }
   .bilgisatiri { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid var(--ince); overflow-wrap:anywhere }
   .satir:last-child { border:0 }
-  .bilgisatiri > :first-child { min-width:0 }
+  .bilgisatiri > :first-child { min-width:min-content; overflow-wrap:break-word }
   .bilgisatiri .duz { margin:0; width:auto; flex:none }
   .ustetiket { color:var(--koyu); font-weight:700; font-size:16px; margin:24px 0 8px }
 </style>
@@ -114,14 +128,14 @@
   #ac { margin-top: 18px; }
   #pin-mesaj:not(:empty) { margin-bottom: 12px; font-weight: 700; }
 
-  .yer-tutucu { height: 18px; margin-top: 14px; border-radius: 8px; background: linear-gradient(90deg, var(--ince) 25%, #f1f5f6 45%, var(--ince) 65%) 0 0/300% 100%; animation: parla 1.3s linear infinite; }
+  .yer-tutucu { height: 18px; margin-top: 14px; border-radius: 8px; background: linear-gradient(90deg, var(--ince) 25%, var(--zemin) 45%, var(--ince) 65%) 0 0/300% 100%; animation: parla 1.3s linear infinite; }
   @keyframes parla { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
   .ozet { display: flex; gap: 18px; align-items: center; margin-top: 18px; }
   .ozet p { margin: 0; }
   .halka { position: relative; flex: none; width: 84px; height: 84px; }
   .halka svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-  .halka circle { fill: none; stroke-width: 9; stroke: #dbe5e6; }
+  .halka circle { fill: none; stroke-width: 9; stroke: var(--iz); }
   .halka .dolu { stroke: var(--vurgu); stroke-dasharray: 226.2; stroke-dashoffset: 226.2; transition: stroke-dashoffset .7s cubic-bezier(.3, .8, .4, 1); }
   .halka b { position: absolute; inset: 0; display: grid; place-content: center; font-size: 21px; }
   .ozet .sinav { margin-left: auto; text-align: right; line-height: 1.15; }
@@ -132,7 +146,18 @@
   .bugun .ust { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; color: var(--soluk); }
   .bugun h2 { margin-top: 4px; overflow-wrap: anywhere; }
   .isler { list-style: none; display: grid; gap: 12px; margin: 16px 0 20px; padding: 0; }
-  .isler li { display: flex; gap: 12px; align-items: flex-start; }
+  .isler li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 12px; padding: 10px 14px; border: 1px solid var(--ince); border-radius: 12px; }
+  .isler li.sirada { border: 2px solid var(--vurgu); }
+  .isler li.bitti { padding-block: 0; border-color: transparent; color: var(--soluk); }
+  .isler li.bitti .is { text-decoration: line-through; }
+  .isler label { display: flex; flex: 1 1 240px; gap: 12px; align-items: flex-start; min-width: 0; min-height: 44px; padding: 8px 0; cursor: pointer; overflow-wrap: anywhere; }
+  .isler input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--vurgu); }
+  .isler .ustetiket { display: block; margin: 0; }
+  .isler .is { display: block; }
+  .odak > :is(#bas, #sekmeler), .odak :is(#ozet, #kisa, #geri, #rehber, #devam) { display: none; }
+  .bekleme ul { margin: 6px 0; padding-left: 20px; }
+  .kart > .yazi { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .kart > ul { margin: 8px 0 0; padding-left: 20px; overflow-wrap: anywhere; }
   .isler .simge { color: var(--vurgu); }
   .bugun .kucuk { margin-top: 12px; }
   .bugun h2 + .dugmeler { margin-top: 18px; }
@@ -154,9 +179,9 @@
   summary > .yazi { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   summary > .simge { color: var(--vurgu); }
   .etiket { flex: none; max-width: 40%; padding: 3px 10px; border-radius: 12px; background: var(--acik); color: var(--koyu); font-size: 15px; font-weight: 700; text-align: center; }
-  .etiket.eksik { background: #f9e7de; color: var(--uyari); }
+  .etiket.eksik { background: var(--uyari-acik); color: var(--uyari); }
   .nokta { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--cizgi); border-radius: 50%; font-size: 16px; }
-  .nokta.ok { border-color: var(--vurgu); background: var(--vurgu); color: #fff; }
+  .nokta.ok { border-color: var(--vurgu); background: var(--dolu); color: #fff; }
   .nokta.yarim { border-style: dashed; border-color: var(--uyari); }
   .nokta .simge { width: 16px; height: 16px; stroke-width: 3; }
   details > .ic { padding-bottom: 20px; }
@@ -166,11 +191,11 @@
   .ic li + li, .ic ul + p { margin-top: 8px; }
   .test { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--ince); }
 
+  .puanlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px 12px; align-items: end; margin-top: 12px; }
   .deneme-beyan { padding: 12px; margin: 18px 0; border: 1px solid var(--cizgi); border-radius: 12px; }
   .deneme-beyan legend { padding: 0 6px; }
   .deneme-beyan .puanlar { grid-template-columns: repeat(auto-fit,minmax(min(100%,168px),1fr)); }
-  .deneme-beyan :is(input,select) { display: block; min-height: 48px; width: 100%; margin-top: 6px; padding: 8px; border: 1px solid var(--cizgi); border-radius: 10px; background: white; }
-  .puanlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px 12px; align-items: end; margin-top: 12px; }
+  .deneme-beyan :is(input,select) { display: block; min-height: 48px; width: 100%; margin-top: 6px; padding: 8px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--kart); }
   form > .yan, form > .dugme { width: 100%; margin-top: 14px; }
   .puan { display: grid; grid-template-columns: fit-content(46%) minmax(40px, 1fr) auto; gap: 14px 10px; align-items: center; margin-top: 14px; }
   .puan > span { line-height: 1.2; }
@@ -207,10 +232,10 @@
   .egri-cizgi { left: -8px; right: -8px; height: 1px; background: var(--ince); }
   .egri-sinir { height: 1.5px; background: repeating-linear-gradient(90deg, var(--soluk) 0 6px, transparent 6px 10px); }
   .egri-cizgi em { position: absolute; right: calc(100% + 6px); transform: translateY(-50%); color: var(--soluk); font-size: 15px; font-style: normal; white-space: nowrap; }
-  .egri-nokta { width: 9px; height: 9px; margin: 0 0 -4.5px -4.5px; border-radius: 50%; background: var(--vurgu); box-shadow: 0 0 0 2px #fff; }
+  .egri-nokta { width: 9px; height: 9px; margin: 0 0 -4.5px -4.5px; border-radius: 50%; background: var(--vurgu); box-shadow: 0 0 0 2px var(--kart); }
   .egri-nokta.secilen { width: 13px; height: 13px; margin: 0 0 -6.5px -6.5px; }
   .egri-imlec { top: -8px; bottom: 0; width: 1px; background: var(--cizgi); }
-  .egri-balon { bottom: calc(100% + 10px); z-index: 2; padding: 6px 12px; border-radius: 10px; background: var(--ana); color: #fff; font-size: 16px; line-height: 1.3; white-space: nowrap; pointer-events: none; }
+  .egri-balon { bottom: calc(100% + 10px); z-index: 2; padding: 6px 12px; border-radius: 10px; background: var(--ters); color: #fff; font-size: 16px; line-height: 1.3; white-space: nowrap; pointer-events: none; }
   .egri-alan:not(.acik) > :is(.secilen, .egri-imlec, .egri-balon) { display: none; }
   .egri-uc { margin-left: 38px; font-size: 15px; }
   .egri-tablo { overflow-x: auto; }
@@ -223,10 +248,10 @@
   .cevap { border-left: 4px solid var(--vurgu); }
   audio { display: block; width: 100%; margin-top: 14px; }
   input[type=file] { display: block; width: 100%; margin-top: 8px; }
-  ::file-selector-button { min-height: 44px; margin-right: 10px; padding: 8px 14px; border: 1px solid var(--cizgi); border-radius: 12px; background: #fff; color: var(--ana); font: inherit; cursor: pointer; }
+  ::file-selector-button { min-height: 44px; margin-right: 10px; padding: 8px 14px; border: 1px solid var(--cizgi); border-radius: 12px; background: var(--kart); color: var(--ana); font: inherit; cursor: pointer; }
   label.soru { margin-top: 16px; }
-  #bildirim { position: fixed; z-index: 9; left: 50%; bottom: 20px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 12px; background: var(--ana); color: #fff; pointer-events: none; }
-  #bildirim.kotu { background: var(--uyari); }
+  #bildirim { position: fixed; z-index: 9; left: 50%; bottom: 20px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 12px; background: var(--ters); color: #fff; pointer-events: none; }
+  #bildirim.kotu { background: #a1461f; }
   #kutla { position: fixed; inset: 0; z-index: 8; width: 100%; height: 100%; pointer-events: none; }
 
   @media (min-width: 900px) {
@@ -246,17 +271,18 @@
   #sekmeler [aria-current], #filtre [aria-pressed=true] { color:var(--koyu); border-color:var(--vurgu); background:var(--acik); border-radius:10px 10px 0 0 }
   #filtre {display:flex; flex-wrap:wrap; margin:12px 0}
   #filtre button {font-size:16px; padding:10px}
-  #ozet {background:white; border:1px solid var(--ince); padding:16px; border-radius:16px}
+  #ozet {background: var(--kart); border:1px solid var(--ince); padding:16px; border-radius:16px}
   #ozet .hafta {flex:1}
   #ozet .sinav:empty {display:none}
   #kisa .bilgisatiri {font-size:16px}
-  .haftasec {display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; width:100%; gap:8px; padding:16px 12px; background:white; border:0; border-bottom:1px solid var(--ince); text-align:left}
+  .haftasec {display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; width:100%; gap:8px; padding:16px 12px; background: var(--kart); border:0; border-bottom:1px solid var(--ince); text-align:left}
   .haftasec:disabled {cursor:default; color:var(--soluk)}
   .haftasec[aria-expanded=true] {background:var(--acik); color:var(--koyu); border-radius:12px}
   .haftasec:not(:disabled) > span::after {content:" ＋"}
   .haftasec[aria-expanded=true] > span::after {content:" −"}
+  #gorunum select {display:block; width:100%; min-height:50px; margin-top:8px; padding:10px 14px; border:1px solid var(--cizgi); border-radius:12px; background:var(--kart); color:var(--ana)}
   #haftalar label {display:block; font-weight:700}
-  #haftalar select {display:block; width:100%; min-height:52px; margin-top:8px; padding:10px 14px; border:1px solid var(--cizgi); border-radius:12px; background:#fff; color:var(--ana); font-weight:400; cursor:pointer}
+  #haftalar select {display:block; width:100%; min-height:52px; margin-top:8px; padding:10px 14px; border:1px solid var(--cizgi); border-radius:12px; background: var(--kart); color:var(--ana); font-weight:400; cursor:pointer}
   #gunler {padding:16px 4px 24px}
   #gunler .yan {margin-top:12px}
   #gecmis, #profil, #kisa {overflow-wrap:anywhere}
@@ -268,12 +294,61 @@
   }
   @media(max-width:640px){
     #sekmeler {display:grid; grid-template-columns:repeat(6,1fr); border:0}
-    #sekmeler button {grid-column:span 2; padding:10px 0; font-size:15px; background:white; border-radius:8px}
+    #sekmeler button {grid-column:span 2; padding:10px 0; font-size:15px; background: var(--kart); border-radius:8px}
     #sekmeler button:nth-child(n+4) {grid-column:span 3}
     #sekmeler button[aria-current] {background:var(--acik)}
     #ozet {gap:8px; padding:12px; font-size:16px; flex-wrap:wrap}
     .haftasec {font-size:16px}
   }
+  .gun-yollari, .gun-bildir .secenekler { display:flex; gap:8px; flex-wrap:wrap; }
+  .gun-yollari { margin-top:16px; }
+  .gun-yollari > * { flex:1 1 120px; padding:8px; }
+  .kagit-yolu { display:block; margin:0 auto; min-height:44px; }
+  .gun .kagit-yolu + .isler { margin-top:4px; }
+  .gun-bildir { width:min(100%,460px); max-width:100%; max-height:94dvh; overflow:auto; overscroll-behavior:contain;
+    border:0; border-radius:22px; background:var(--kart); color:var(--ana); padding:0; box-shadow:var(--golge); }
+  .gun-bildir::backdrop { background:rgba(10,29,39,.54); }
+  body:has(.gun-bildir[open]) { overflow:hidden; }
+  .gun-bildir form { padding:20px; font-size:17px; }
+  .gun-bildir header { display:flex; justify-content:space-between; align-items:center; margin:0 0 14px; }
+  .gun-bildir header span { font-size:15px; color:var(--koyu); font-weight:700; }
+  .gun-bildir h2 { margin:2px 0; font-size:25px; }
+  .gun-bildir .kapat { border:0; background:var(--zemin); color:inherit; border-radius:50%; width:44px; height:44px; font-size:26px; }
+  .gun-bildir details { background:var(--zemin); border:0; border-radius:12px; padding:0 12px; margin:0; }
+  .gun-bildir summary { font-weight:600; padding:12px 0; min-height:44px; cursor:pointer; }
+  .gun-bildir details .secenekler { padding-bottom:12px; }
+  .gun-bildir fieldset { border:none; min-width:0; margin:18px 0 0; padding:0; }
+  .gun-bildir legend { font-weight:700; padding:0; margin-bottom:7px; }
+  .gun-bildir .secenekler > * { flex:1 1 0; min-width:0; }
+  .gun-bildir .secenekler label { flex-basis:136px; font-size:15px; }
+  .gun-bildir .yan { padding:6px 4px; font-size:1em; min-height:46px; }
+  .gun-bildir .yan[aria-pressed=true] { background:var(--acik); border-color:var(--vurgu); box-shadow:inset 0 0 0 1px var(--vurgu); color:var(--koyu); font-weight:700; }
+  .gun-bildir input:not([type=checkbox]), .gun-bildir select { font-size:16px; width:100%; padding:8px; border:1px solid var(--cizgi); border-radius:10px; min-height:46px; color:inherit; background:var(--kart); }
+  .gun-bildir input[type=number] { text-align:center; }
+  .gun-bildir fieldset > select { margin-top:10px; }
+  .gun-bildir .secili-isler label { display:flex; align-items:center; min-height:44px; gap:10px; padding:6px 0; }
+  .gun-bildir input[type=checkbox] { width:22px; height:22px; accent-color:var(--vurgu); flex:none; }
+  .gun-bildir footer { background:var(--kart); padding:0; margin:18px 0 0; }
+  .gun-bildir p { font-size:16px; margin:12px 0 8px; }
+  @media(max-width:540px) {
+    .gun-bildir { margin:auto auto 0; border-radius:22px 22px 0 0; padding-bottom:env(safe-area-inset-bottom); }
+    .gun-bildir form { padding:18px 16px; }
+  }
+  .odak #kontroller { display:none; }
+  #kontroller { border-top:4px solid var(--vurgu); overflow-wrap:anywhere; }
+  #kontroller h2 { margin:0 0 12px; }
+  #kontroller h3 { margin:3px 0 10px; }
+  #kontroller form { max-width:540px; }
+  #kontroller strong[lang] { display:block; margin:12px 0 6px; font-size:1.15em; }
+  #kontroller input[type=text] { width:100%; min-height:46px; }
+  #kontroller fieldset { display:flex; flex-wrap:wrap; gap:6px; border:0; min-width:0; margin:14px 0; padding:0; }
+  #kontroller legend { font-weight:700; padding:0; margin-bottom:6px; }
+  #kontroller fieldset label { flex:1 1 125px; padding:8px; min-height:46px; display:flex; align-items:center; gap:6px; font-size:16px; border:1px solid var(--cizgi); border-radius:12px; }
+  #kontroller label:has(input:checked), #kontroller .hatirlat { background:var(--acik); color:var(--koyu); }
+  #kontroller input[type=radio] { width:18px; height:18px; margin:0; accent-color:var(--vurgu); }
+  #kontroller .hatirlat { padding:12px; border-radius:12px; }
+  #kontroller p { margin:8px 0; }
+  #kontroller details { margin-top:12px; }
 </style>
 </head>
 <body>
@@ -300,6 +375,7 @@
   </div>
   <div id="sayfa" hidden>
     <header id="bas"></header>
+    <div id="esitleme" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;font-size:.9rem"></div>
     <nav id="sekmeler" aria-label="Çalışma alanları"></nav>
     <div data-panel="0">
     <div id="ozet" class="ozet">
@@ -307,7 +383,9 @@
       <p class="hafta"></p>
       <p class="sinav"></p>
     </div>
+    <section id="kontroller" class="kart" hidden tabindex="-1" aria-label="Kısa kontrol"></section>
     <div class="gunluk"><div id="siradaki"></div><aside class="kart" id="kisa" hidden></aside></div>
+    <section class="kart" id="geri" hidden></section>
     <section class="kart" id="rehber" hidden></section>
     <section id="devam" class="kart" hidden></section>
     </div>
@@ -325,13 +403,17 @@
       </section>
     </div>
     <div data-panel="3" hidden>
-      <section id="duzen" class="kart"></section>
+      <section id="kazanim" class="kart"></section>
       <section id="beceriler" class="kart" hidden></section>
       <section id="gelisim" class="kart" hidden></section>
       <section id="sonuc" class="kart"></section>
+      <section id="dogru" class="kart"></section>
+      <section id="duzen" class="kart"></section>
+      <section id="hedef" class="kart bugun" hidden></section>
     </div>
     <div data-panel="4" hidden>
       <section id="profil" class="kart"></section>
+      <section id="gorunum" class="kart"></section>
       <section id="bilgi" class="kart"></section>
     </div>
   </div>
@@ -426,6 +508,304 @@ function kayitSirasi() {
       }) };
     }
   };
+}
+
+// Her işlem ayrı saklanır. PIN, bağlantı, not ve yanıt metinleri kuyruğa yazılmaz.
+function ilerlemeSirasi(depo, program) {
+  const kok = 'lp-gun-1-' + encodeURIComponent(program) + '/';
+  const bekleyen = new Map();
+  let kalici = true;
+  try {
+    for (let i = 0; i < depo.length; i++) {
+      const k = depo.key(i);
+      if (!k?.startsWith(kok)) continue;
+      const x = JSON.parse(depo.getItem(k));
+      if (x.program === program && kok + x.islem === k) bekleyen.set(x.islem, x);
+    }
+  } catch { kalici = false; }
+  const liste = () => [...bekleyen.values()].sort((a, b) => a.sira - b.sira);
+  function ekle(veri) {
+    const once = liste().filter(x => x.hafta === veri.hafta && x.gun === veri.gun).pop();
+    const x = { ...veri, program, islem: veri.islem || crypto.randomUUID(), sira: Math.max(Date.now(), (once?.sira || 0) + 1), ardindan: once?.islem };
+    if (x.ayrinti) x.ayrinti = { ...x.ayrinti, not: '' };
+    try { depo.setItem(kok + x.islem, JSON.stringify(x)); } catch { kalici = false; }
+    bekleyen.set(x.islem, x);
+    return x;
+  }
+  function sil(x) {
+    bekleyen.delete(x.islem);
+    try { depo.removeItem(kok + x.islem); } catch { kalici = false; }
+  }
+  return { liste, ekle, sil, kalici: () => kalici };
+}
+
+let ilerleme, esitlemeSuruyor = false;
+function ilerlemeAc() {
+  let depo;
+  try { depo = localStorage; } catch { /* Sadece açık sayfada tutulur. */ }
+  ilerleme = durum.program && ilerlemeSirasi(depo, durum.program.no);
+  if (ilerleme?.liste().length) esitle();
+}
+
+function esitlemeYaz(mesaj = '', sorun) {
+  if (!ilerleme) return;
+  const adet = ilerleme.liste().length;
+  const bilgi = adet ? adet + ' kayıt bekliyor. ' + (ilerleme.kalici() ? 'Bu cihazda saklandı.' : 'Sayfayı kapatmayın.') : '';
+  if (sorun) mesaj = sorun.hafta + '. hafta, gün ' + sorun.gun + '. ' + mesaj;
+  bul('esitleme').replaceChildren(o('span', { role: 'status' }, [mesaj, bilgi].filter(Boolean).join(' ')),
+    o('button', { type: 'button', className: 'yan', disabled: esitlemeSuruyor, onclick: () => esitle(true) }, 'İlerlemeyi eşitle'));
+  if (sorun) bul('esitleme').append(o('button', { type: 'button', className: 'yan', onclick: () => {
+    if (!confirm(sorun.hafta + '. hafta, gün ' + sorun.gun + ' için bu cihazda bekleyen değişikliklerden vazgeçip sunucudaki kaydı açmak istiyor musunuz?')) return;
+    for (const x of ilerleme.liste()) if (x.hafta === sorun.hafta && x.gun === sorun.gun) ilerleme.sil(x);
+    esitle(true);
+  } }, 'Sunucudaki günü kullan'));
+}
+
+function ilerlemeEkle(veri) {
+  if (!ilerleme) return;
+  ilerleme.ekle(veri);
+  esitlemeYaz();
+  esitle();
+}
+
+async function esitle(oku = false) {
+  if (!ilerleme || !pin || esitlemeSuruyor) return;
+  const kuyruk = ilerleme;
+  esitlemeSuruyor = true;
+  esitlemeYaz('Eşitleniyor…');
+  let mesaj = '', sorun, degisti = false, haftaBitti = false;
+  try {
+    await sira.sirayla(async () => {
+      const engelli = new Set();
+      while (kuyruk === ilerleme && pin) {
+        const x = kuyruk.liste().find(v => !engelli.has(v.hafta + '-' + v.gun));
+        if (!x && !oku) break;
+        if (x && durum.ilerlemeSurumu !== 1) {
+          mesaj = 'Sunucu eşitlemeye hazır değil. Sayfayı daha sonra yenileyin.';
+          return;
+        }
+        const y = x ? await cagir('gunKaydet', pin, x) : await cagir('ogrenciAc', pin);
+        if (kuyruk !== ilerleme) return;
+        if (y.giris) return cikis(y.mesaj);
+        if (!y.durum) {
+          mesaj = y.mesaj;
+          if (x && !y.bekle) {
+            sorun = x;
+            engelli.add(x.hafta + '-' + x.gun);
+            oku = false;
+            continue;
+          }
+          return;
+        }
+        if (y.durum.program?.no !== durum.program.no) {
+          mesaj = 'Program değişti. Sayfayı yenileyin.';
+          return;
+        }
+        // Eski bir sunucu parça isteğini tam gün bildirimi gibi ele alabilir.
+        // İşlem kimliği onaylanmadıysa yerel kopyayı koru.
+        if (x) {
+          const g = y.durum.program.haftalar.find(h => h.no === x.hafta)?.gunler?.[x.gun - 1];
+          if (!g?.ayrinti?.islemler?.includes(x.islem)) {
+            mesaj = 'Kayıt onayı alınamadı. Sayfayı yenileyin.';
+            return;
+          }
+        }
+        if (x?.bildirim && x.durum === 'tamamladım') {
+          const hafta = d => d.program.haftalar.find(h => h.no === x.hafta);
+          if (!hafta(durum)?.tamam && hafta(y.durum)?.tamam) haftaBitti = true;
+        }
+        durum = y.durum;
+        degisti = true;
+        if (!x) break;
+        if (x.bildirim) {
+          sonKontrol = durum.kontroller?.find(k => k.hafta === x.hafta && k.gun === x.gun && k.soru)?.kod || '';
+          const g = durum.program.haftalar.find(h => h.no === x.hafta)?.gunler?.[x.gun - 1];
+          if (g?.durum === 'tamamladım' && g.testler.some(t => !t.sonuc)) biten = { hafta: x.hafta, gun: x.gun };
+          if (!sorun) mesaj = 'Gün ' + x.gun + (g?.durum === 'tamamladım' ? ' tamamlandı.' : ' için ilerlemeniz kaydedildi.');
+        }
+        kuyruk.sil(x);
+        oku = false;
+      }
+    });
+  } catch { mesaj = 'Bağlantı kurulamadı. Bağlanınca yeniden deneyin.'; }
+  finally {
+    esitlemeSuruyor = false;
+    if (kuyruk === ilerleme) {
+      if (degisti) ciz();
+      if (haftaBitti && !sorun) kutla();
+      esitlemeYaz(mesaj || 'İlerleme eşitlendi.', sorun);
+    }
+  }
+}
+
+function gunIsareti(h, i) {
+  const g = h.gunler[i];
+  let secim = g.isler.map((_, n) => !!g.ayrinti?.biten?.[n]);
+  for (const x of ilerleme?.liste() || []) {
+    if (x.hafta !== h.no || x.gun !== i + 1) continue;
+    if (x.parca) x.parca.forEach(n => { secim[n] = x.secili; });
+    else if (x.ayrinti) secim = [...x.ayrinti.biten];
+    else if (x.durum === 'tamamladım') secim.fill(true);
+  }
+  return secim;
+}
+
+// Günlük kart ve Programım aynı gün kaydını kullanır. Hızlı form puanları ve notu değiştirmez.
+function gunBildir(h, i, kagit = false) {
+  const gun = i + 1, g = h.gunler[i], secim = gunIsareti(h, i);
+  const bekleyen = ilerleme?.liste().filter(x => x.hafta === h.no && x.gun === gun && x.ayrinti).pop();
+  const a = { ...g.ayrinti, ...bekleyen?.ayrinti };
+  const pencere = o('dialog', { className: 'gun-bildir', 'aria-labelledby': 'bildirim-baslik',
+    onclose: () => pencere.remove() });
+  const dugme = (ad, is) => o('button', { type: 'button', className: 'yan', onclick: is }, ad);
+  const grup = (ad, ...ic) => o('fieldset', {}, o('legend', {}, ad), ...ic);
+  const satir = (...ic) => o('div', { className: 'secenekler' }, ...ic);
+  const sec = (d, evet) => d.setAttribute('aria-pressed', String(evet));
+  const tarih = o('input', { type: 'date', required: true, max: bugun(), value: bekleyen?.calismaGunu || a.calismaGunu || bugun() });
+  const kaynak = o('select', {}, ['dijital','kağıt','karma'].map((k,n) =>
+    o('option', { value: k, selected: k === (kagit ? 'kağıt' : bekleyen?.kaynak || a.kaynak || 'dijital') },
+      ['Dijital', 'Basılı kitapçık', 'İkisi birlikte'][n])));
+  const zaman = o('details', { open: kagit || tarih.value !== bugun() },
+    o('summary', {}), satir(o('label', {}, 'Çalışma günü', tarih), o('label', {}, 'Çalışma biçimi', kaynak)));
+  const ozet = () => {
+    zaman.firstChild.textContent = (tarih.value === bugun() ? 'Bugün' : tarih.value.split('-').reverse().join('.')) +
+      ' · ' + kaynak.selectedOptions[0].textContent;
+  };
+  zaman.onchange = ozet;
+  ozet();
+
+  const dakika = o('input', { type: 'number', min: 0, max: 1440, inputMode: 'numeric', value: a.dakika ?? '',
+    placeholder: 'Diğer', 'aria-label': 'Çalıştığınız dakika' });
+  const sabit = [30,60,90];
+  let hazir = sabit.includes(a.dakika) ? a.dakika : null;
+  if (hazir) dakika.value = '';
+  const sureler = sabit.map(n => dugme(String(n), () => {
+    hazir = hazir === n ? null : n;
+    dakika.value = '';
+    sureYaz();
+  }));
+  const sureYaz = () => sureler.forEach(d => sec(d, Number(d.textContent) === hazir));
+  dakika.oninput = () => { hazir = null; sureYaz(); };
+  sureYaz();
+  const konu = o('select', { 'aria-label': 'Zorlandığınız konu' },
+    o('option', { value: '' }, 'Zorlandığınız konu (isteğe bağlı)'),
+    Object.keys(ALISTIRMA).map(k => o('option', { value: k, selected: k === a.konu }, k)));
+  let zorluk = bekleyen?.zorluk || g.zorluk || '';
+  const duzey = ['kolaydı','uygundu','zordu'].map(z => dugme(buyuk(z), () => {
+    zorluk = zorluk === z ? '' : z;
+    zorlukYaz();
+  }));
+  const zorlukYaz = () => {
+    duzey.forEach(d => sec(d, !!zorluk && d.textContent === buyuk(zorluk)));
+    konu.hidden = zorluk !== 'zordu';
+  };
+  zorlukYaz();
+  const zorlukGrubu = grup('Nasıl geçti?', satir(duzey), konu);
+  const kaydet = o('button', { className: 'dugme', type: 'submit' });
+  const aciklama = o('p', { className: 'soluk', role: 'status' });
+  let tumu = secim.every(Boolean) || (!secim.some(Boolean) && !g.durum && !bekleyen);
+  const tam = dugme('Tümü bitti', () => { tumu = true; durumYaz(); });
+  const yarim = dugme('Yarım kaldı', () => { tumu = false; durumYaz(); });
+  const kutular = secim.map(b => o('input', { type: 'checkbox', checked: b, onchange: () => durumYaz() }));
+  const isler = o('div', { className: 'secili-isler' },
+    o('p', {}, 'Yalnız bitirdiğiniz işleri seçin.'),
+    kutular.map((k,n) => o('label', {}, k, g.isler[n])));
+  const durumYaz = () => {
+    sec(tam, tumu);
+    sec(yarim, !tumu);
+    isler.hidden = tumu;
+    zorlukGrubu.hidden = !tumu;
+    const sayi = kutular.filter(k => k.checked).length;
+    kaydet.disabled = !tumu && sayi === kutular.length;
+    kaydet.textContent = tumu ? 'Günü tamamla' : 'İlerlemeyi kaydet';
+    aciklama.textContent = tumu ? 'Süre ve zorluk isteğe bağlıdır.' : kaydet.disabled ?
+      'Hepsi işaretli. Tümü bitti seçeneğini kullanın veya kalan işi kaldırın.' :
+      sayi + ' / ' + kutular.length + ' iş tamamlandı. Kalan işler açık kalacak.';
+  };
+  durumYaz();
+  const form = o('form', { onsubmit: e => {
+    e.preventDefault();
+    if (kaydet.disabled) return;
+    if (!tarih.validity.valid) { zaman.open = true; tarih.reportValidity(); return; }
+    kaydet.disabled = true;
+    const ayrinti = { biten: kutular.map(k => tumu || k.checked), dakika: dakika.value === '' ? hazir : dakika.valueAsNumber,
+      dogru: a.dogru ?? null, toplam: a.toplam ?? null, modul: a.modul ?? null, not: '' };
+    if (tumu && zorluk === 'zordu' && konu.value) ayrinti.konu = konu.value;
+    ilerlemeEkle({ bildirim: true, hafta: h.no, gun, surum: a.surum || 0, durum: tumu ? 'tamamladım' : 'tamamlayamadım',
+      calismaGunu: tarih.value, kaynak: kaynak.value, zorluk: tumu ? zorluk : '', notKoru: true, ayrinti });
+    pencere.close();
+    bul('esitleme').scrollIntoView({ block: 'nearest' });
+  } },
+  o('header', {}, o('div', {}, o('span', {}, h.sira + '. hafta · Gün ' + gun),
+    o('h2', { id: 'bildirim-baslik' }, 'Günlük bildirim')),
+    o('button', { type: 'button', className: 'kapat', 'aria-label': 'Kapat', onclick: () => pencere.close() }, '×')),
+  zaman, grup('Ne kadarını bitirdiniz?', satir(tam, yarim)), isler,
+  grup('Kaç dakika çalıştınız?', satir(sureler, dakika)), zorlukGrubu,
+  o('footer', {}, aciklama, kaydet));
+  tarih.addEventListener('invalid', () => { zaman.open = true; });
+  pencere.append(form);
+  document.body.prepend(pencere);
+  pencere.showModal();
+}
+
+// Yanıt ve destek beyanı yalnız çevrimiçi gönderilir. Değerlendirme sunucudadır.
+let sonKontrol = '';
+function kontrolKarti(k) {
+  const baslik = o('h3', {}, k.hedef);
+  const etiket = o('span', { className: 'ustetiket' }, k.soru && k.no ? 'Yeni örnek' : k.durum);
+  const tarihYaz = k.tarih && tarih(k.tarih, true);
+  const son = k.son;
+  const sonuc = son && o('p', { role: 'status' },
+    son.destek ? (son.dogru ? 'Destekle doğru yanıtladınız.' : 'Destek aldınız ve yanıtınız henüz doğru değil.') :
+    son.dogru ? (k.durum === 'Öğrenildi' ? 'İki farklı günde yeni örnekleri yardımsız çözdünüz.' :
+      'Bu örneği yardımsız doğru çözdünüz.') : 'Bu örnekte yanıtınız beklenen biçimle eşleşmedi.');
+  if (!k.soru) return o('div', {}, etiket, baslik, sonuc,
+    k.kural && o('div', { className: 'hatirlat' }, o('b', {}, 'Kısa tekrar'), o('p', {}, k.kural),
+      o('p', { lang: 'de' }, k.onceki, ' → ', o('strong', {}, k.cevap))),
+    k.tukendi ? o('p', {}, 'Yeni bir örnek gerekiyor. Öğretmeniniz bunu gün kaydınızda görebilir.') :
+    k.tarih && o('p', { className: 'soluk' }, 'Yeni örnek ', o('strong', {}, tarihYaz), ' günü açılacak.'));
+  const yanit = o('input', { type: 'text', maxLength: 100, required: true, autocomplete: 'off',
+    autocapitalize: 'none', spellcheck: false, lang: 'de', 'aria-label': 'Yanıtınız' });
+  yanit.setAttribute('autocorrect', 'off');
+  const hata = o('p', { role: 'alert', hidden: true });
+  const gonder = o('button', { className: 'dugme', type: 'submit' }, 'Yanıtı kontrol et');
+  const sec = (deger, metin) => o('label', {}, o('input', { type: 'radio', name: 'destek', value: deger, required: true }), metin);
+  const form = o('form', { onsubmit: async e => {
+    e.preventDefault();
+    if (!yanit.value.trim()) { yanit.focus(); return; }
+    if (!navigator.onLine || ilerleme?.liste().length) {
+      hata.hidden = false;
+      hata.textContent = 'Yanıtınızı göndermek için internete bağlanın ve bekleyen kayıtları eşitleyin.';
+      return;
+    }
+    const veri = { program: durum.program.no, hafta: k.hafta, gun: k.gun, durum: 'tamamladım',
+      islem: crypto.randomUUID(), surum: k.surum, kisa: { kod: k.kod, no: k.no,
+        yanit: yanit.value.trim(), destek: form.elements.destek.value === 'evet' } };
+    if (await kaydet('gunKaydet', veri, 'Kontrol kaydedildi.', gonder)) {
+      sonKontrol = k.kod;
+      ciz();
+      bul('kontroller').focus({ preventScroll: true });
+    }
+  } },
+  o('p', { className: 'soluk' }, 'Notlarınıza, sözlüğe veya çözüme bakmadan yanıtlayın.'),
+  ['Die Zahlen und Jahreszahlen','Rechtschreibung','Aufgabenverständnis'].includes(k.kod) ? o('p', {}, 'Yalnız istenen yanıtı yazın.') :
+    o('p', {}, 'Yalnız eksik kısmı yazın.'),
+  o('label', {}, o('strong', { lang: 'de' }, k.soru), yanit),
+  o('fieldset', {}, o('legend', {}, 'Nasıl yanıtladınız?'), sec('hayir', 'Yardımsız'), sec('evet', 'Destek aldım')),
+  hata, gonder);
+  return o('div', {}, etiket, baslik, form);
+}
+
+function kontrolleriYaz() {
+  const liste = durum.kontroller || [];
+  bolum('kontroller', [liste, sonKontrol], () => {
+    if (!liste.length) return [];
+    const secili = liste.find(k => k.kod === sonKontrol) || liste[0];
+    const kalan = liste.filter(k => k !== secili);
+    return [o('h2', {}, 'Kısa kontrol'), kontrolKarti(secili),
+      kalan.length > 0 && o('details', {}, o('summary', {}, 'Diğer kontroller (' + kalan.length + ')'),
+        kalan.map(k => o('details', {}, o('summary', {}, k.hedef + ' · ' + (k.soru ? 'Hazır' : k.durum)), kontrolKarti(k))))];
+  });
 }
 
 // Metin ve teslim numarası sekme yenilenince birlikte geri gelir. Fotoğraf bellekte kalır.
@@ -611,7 +991,10 @@ const ALISTIRMA = {
 
 function ayrintiFormu(h, g, gun) {
   const a = g.ayrinti || {}, program = durum.program.no;
-  const sec = g.isler.map((_, i) => o('input', { type: 'checkbox', checked: g.durum === 'tamamladım' || !!a.biten?.[i] }));
+  const tarih = o('input', { id: 'calisma-' + h.no + '-' + gun, type: 'date', max: bugun(), required: true, value: a.calismaGunu || a.tamamlandi || a.tarih || bugun() });
+  const kaynak = o('select', { id: 'kaynak-' + h.no + '-' + gun }, ...['dijital', 'kağıt', 'karma'].map((k, i) =>
+    o('option', { value: k, selected: a.kaynak === k }, ['Dijital', 'Basılı kitapçık', 'İkisi birlikte'][i])));
+  const sec = gunIsareti(h, gun - 1).map(b => o('input', { type: 'checkbox', checked: g.durum === 'tamamladım' || b }));
   const sayilar = [['dakika', 'Çalıştığınız dakika'], ['dogru', 'Doğru sayısı'], ['toplam', 'Soru sayısı'], ['modul', 'Modül testi (%)']];
   const kutular = sayilar.map(([k]) => o('input', { type: 'number', min: k === 'toplam' ? 1 : 0, max: k === 'modul' ? 100 : 1440, value: a[k] ?? '' }));
   const konu = o('select', {}, o('option', { value: '' }, 'Konu seçin'),
@@ -626,15 +1009,24 @@ function ayrintiFormu(h, g, gun) {
     if ((ayrinti.dogru === null) !== (ayrinti.toplam === null) || ayrinti.dogru > ayrinti.toplam)
       return bildir('Doğru ve soru sayılarını birlikte kontrol edin.', true);
     const veri = { hafta: h.no, gun, program, durum: tamam ? 'tamamladım' : 'tamamlayamadım', zorluk: g.zorluk, ayrinti };
-    if (await kaydet('gunKaydet', veri, 'Çalışmanız kaydedildi.', kayit)) ciz();
+    Object.assign(veri, { calismaGunu: tarih.value, kaynak: kaynak.value, surum: a.surum || 0 });
+    if (ayrinti.not === (a.not || '')) {
+      veri.notKoru = true;
+      ilerlemeEkle(veri);
+    } else {
+      if (!navigator.onLine || ilerleme?.liste().length) return bildir('Notunuzu göndermek için önce internete bağlanıp ilerlemeyi eşitleyin. Notunuz henüz gönderilmedi.', true);
+      if (await kaydet('gunKaydet', veri, 'Çalışmanız kaydedildi.', kayit)) ciz();
+    }
   } },
   o('p', { className: 'ipucu' }, 'Bitirdiğiniz işleri seçin. Tümünü seçerseniz gün tamamlanır. Diğer alanlar isteğe bağlıdır.'),
+  o('div', { className: 'puanlar' }, o('label', {}, 'Çalıştığınız gün', tarih), o('label', {}, 'Nasıl çalıştınız?', kaynak)),
+  o('p', { className: 'ipucu' }, 'Kağıtta çalıştıysanız çalıştığınız tarihi seçin. Bildirim günü ayrıca kaydedilir.'),
   sec.map((x, i) => o('label', { style: 'display:flex;gap:10px;padding:8px 0' }, x, g.isler[i])),
   o('div', { className: 'puanlar' }, sayilar.map(([, ad], i) => o('label', {}, ad, kutular[i]))),
   o('label', { className: 'soru' }, 'Hangi konuda yanlış yaptınız? Size benzer sorular gösterebilirim.', konu),
   o('label', { className: 'soru' }, 'Tekrar etmek istediğiniz kelimeler ve hatalarınız', not),
   o('p', { className: 'ipucu' }, 'Notlarınızı öğretmeniniz de görebilir.'), kayit);
-  return acilir('ayrinti-' + h.no + '-' + gun, o('b', {}, 'İşleri ayrı işaretleyin ve not alın'), form);
+  return acilir('ayrinti-' + h.no + '-' + gun, o('b', {}, 'Basılı kitapçık ve çalışma ayrıntıları'), form);
 }
 
 function sonucFormu(p) {
@@ -770,13 +1162,17 @@ function gunAdi_(tarih) {
 function gunEkle_(tarih, gun) {
   return new Date(Date.parse(tarih) + gun * 864e5).toISOString().slice(0, 10);
 }
-function isAdlari_(g) {
+function isAdlari_(g, indeks) {
   const out = [], parcasiz = ad => ad.replace(/ \([\d\/, ]+\)$/, '');
-  g.isler.forEach(is => {
+  g.isler.forEach((is, i) => {
     const m = /^(Modül adımı|Tekrar|Sınav çalışması|Beceri çalışması): (.+)$/.exec(is), x = m ? { tur: m[1], ad: m[2] } : { tur: g.testler.some(t => t.ad === is) ? 'Test' : '', ad: is }, once = out[out.length - 1];
     const parca = / \((\d\/\d)\)$/.exec(x.ad);
     if (parca && once && once.tur === x.tur && once.ad !== parcasiz(once.ad) && parcasiz(once.ad) === parcasiz(x.ad)) once.ad = once.ad.slice(0, -1) + ', ' + parca[1] + ')';
     else out.push(x);
+    if (Array.isArray(indeks)) {
+      if (out.length > indeks.length) indeks.push([]);
+      indeks[indeks.length - 1].push(i);
+    }
   });
   return out;
 }
@@ -940,7 +1336,10 @@ function bildir(metin, kotu) {
 const BAGLANTI_HATASI = 'Kaydedilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.';
 
 /** PIN artık geçerli değil: sırada bekleyen işaretler gönderilmez, PIN yeniden sorulur */
+window.addEventListener('online', () => { if (ilerleme?.liste().length) esitle(); });
 function cikis(mesaj) {
+  ilerleme = null;
+  bul('esitleme').replaceChildren();
   sira.bosalt();
   hafiza.yaz('');
   girisGoster(mesaj);
@@ -952,6 +1351,10 @@ async function kaydet(islev, veri, sonuc, dugme) {
   dugme.disabled = true;
   dugme.textContent = 'Gönderiliyor…';
   try {
+    if (islev === 'gunKaydet' && veri.surum === undefined) {
+      const g = durum.program.haftalar.find(h => h.no === veri.hafta)?.gunler?.[veri.gun - 1];
+      veri.surum = g?.ayrinti?.surum || 0;
+    }
     const y = await sira.sirayla(() => cagir(islev, pin, veri));
     if (y.giris) { cikis(y.mesaj); return false; }
     if (!y.durum) { bildir(y.mesaj, true); return false; }
@@ -972,8 +1375,17 @@ const acikSayisi = () => durum.program ? durum.program.haftalar.filter(h => h.ac
 /** Günün işaretini hemen gösterir, arkada kaydeder. Kaydedilemezse eski işaret geri gelir ve öğrenci uyarılır. */
 async function isaretle(h, gun, yeniDurum, zorluk) {
   const g = h.gunler[gun - 1];
-  if (g.durum === yeniDurum && g.zorluk === zorluk) return;
-  const kayit = sira.isaretle({ program: durum.program.no, hafta: h.no, gun, durum: yeniDurum, zorluk }, x => cagir('gunKaydet', pin, x));
+  if (g.durum === yeniDurum && g.zorluk === zorluk && !ilerleme?.liste().some(x => x.hafta === h.no && x.gun === gun)) return;
+  const veri = { program: durum.program.no, hafta: h.no, gun, durum: yeniDurum, zorluk,
+    surum: g.ayrinti?.surum || 0, islem: crypto.randomUUID() };
+  if (yeniDurum === 'tamamladım' && !g.ayrinti?.tamamlandi) veri.calismaGunu = bugun();
+  if (!navigator.onLine || ilerleme?.liste().length) return ilerlemeEkle(veri);
+  const kayit = sira.isaretle(veri, x => {
+    // Sırada beklerken aynı sayfadan önceki kaydın onayı gelmiş olabilir.
+    const son = durum.program.haftalar.find(t => t.no === h.no)?.gunler?.[gun - 1];
+    x.surum = son?.ayrinti?.surum || 0;
+    return cagir('gunKaydet', pin, x);
+  });
   const hafta = () => sira.uygula(durum.program).haftalar.find(x => x.no === h.no), bitti = !h.tamam && hafta().tamam;
   ciz();
   if (bitti) kutla();
@@ -991,6 +1403,7 @@ async function isaretle(h, gun, yeniDurum, zorluk) {
     else if (sonraki) bildir(sonraki.acik ? 'Hafta tamam. Sıradaki haftanız açık.' : 'Hafta tamam. Sıradaki kitapçığınızı hazırlayacağım.');
     else if (yeniDurum === 'tamamladım') bildir('Kaydedildi.');
   } else if (!yenisiVar) {
+    if (!cevap || cevap.bekle) { ciz(); return ilerlemeEkle(veri); }
     ciz();
     bildir(h.sira + '. hafta, Gün ' + gun + ' kaydedilemedi. ' + (cevap ? cevap.mesaj : 'İnternet bağlantınızı kontrol edip yeniden işaretleyin.'), true);
   }
@@ -1040,6 +1453,9 @@ async function ac(girilen, sakla) {
     pin = girilen;
     if (sakla) hafiza.yaz(pin);
     durum = y.durum;
+    sonKontrol = "";
+    ilerlemeAc();
+    esitlemeYaz();
     elle = biten = null;
     sekmeAc(0);
     bul('iskelet').hidden = true;
@@ -1193,40 +1609,31 @@ function ustKartaGit() {
 function gunKarti(h, i) {
   const butce = h.butce || durum.program.dakika;
   const g = h.gunler[i], gun = i + 1, yarim = g.durum === 'tamamlayamadım', baslik = g.ad.replace(/ ve \d+ iş daha$/, ''), isler = isAdlari_(g);
-  const isle = async yeniDurum => {
-    if (yeniDurum === 'tamamladım') biten = { hafta: h.no, gun };
-    isaretle(h, gun, yeniDurum, yeniDurum === 'tamamladım' ? g.zorluk : '');
-    ustKartaGit();
-    if (yeniDurum === 'tamamladım') return;
-    const p = sira.uygula(durum.program), yer = kaldigiYer_(p, '', p.baslangic);
-    bildir(yer && yer.h.no === h.no && yer.i === i ? 'Sorun değil. Bitirince "Tamamladım"a dokunun.' : 'Sorun değil. Gün ' + gun + ' Programım bölümünde duruyor. Bitirince oradan işaretleyin.');
-  };
   return o('section', { className: 'kart bugun gun gir', id: 'bugun', tabIndex: -1 },
     o('div', { className: 'ust' }, o('span', {}, (yarim ? 'Yarım kalan çalışmanız: ' : 'Sıradaki çalışmanız: ') + 'Gün ' + gun), g.dk > 0 && o('span', {}, 'yaklaşık ' + g.dk + ' dk')),
     o('h2', {}, baslik),
     h.odak?.length ? o('p', { className: 'not' }, h.odak[i % h.odak.length]) : null,
     // Süreler yaklaşıktır, birkaç dakikalık fark öğrenciye söylenmez
     butce && g.dk - butce >= 10 ? o('p', { className: 'not' }, 'Bugünkü çalışma bu haftanın günlük planını ' + (g.dk - butce) + ' dakika aşıyor. ' + (g.testler.length ? 'Testi tek oturumda çözebilmek için bu süreyi önceden ayırın.' : 'Programım bölümünden bitirdiğiniz işleri ayrı ayrı kaydedebilirsiniz.')) : null,
-    // Tek işin adı başlıkla aynıysa bir daha yazılmaz
-    (isler.length > 1 || isYazisi(isler[0]) !== baslik) && o('ul', { className: 'isler' }, isler.map(x => o('li', {}, resim(simge(isSimgesi(x))), o('span', {}, isYazisi(x))))),
-    o('div', { className: 'dugmeler' }, kitapcik(h.kitapcik, 'Kitapçığı aç'),
-      o('div', { className: 'ikili' },
-        o('button', { type: 'button', className: 'yan', onclick: () => isle('tamamladım') }, o('b', {}, 'Tamamladım')),
-        !yarim && o('button', { type: 'button', className: 'yan', onclick: () => isle('tamamlayamadım') }, 'Tamamlayamadım')),
+    o('div', { className: 'gun-yollari' },
+      kitapcik(h.kitapcik, 'Kitapçığı aç', 'yan'),
+      o('button', { type: 'button', className: 'dugme', onclick: () => gunBildir(h, i) }, 'Günü bildir')),
+    o('button', { type: 'button', className: 'duz kagit-yolu', onclick: () => gunBildir(h, i, true) }, 'Kağıtta çalıştım'),
+    (isler.length > 1 || isYazisi(isler[0]) !== baslik) && gorevKartlari(h, i),
+    o('div', { className: 'dugmeler' },
       g.testler.length > 0 && o('p', { className: 'soluk kucuk' }, 'Testi süre tutarak çözün. Bitirince puanınızı da soracağım.'),
+      o('button', { type: 'button', className: 'duz', id: 'odakla', 'aria-pressed': 'false', onclick: () => odak(!bul('sayfa').classList.contains('odak')) }, 'Odaklan'),
       numaraNotu(h)));
 }
 
 const zorlukDugmeleri = (g, gun, sec) => o('div', { className: 'uclu', role: 'group', 'aria-label': 'Gün ' + gun + ' nasıldı?' },
   ['kolaydı', 'uygundu', 'zordu'].map(z => sec(z, buyuk(z), g.zorluk === z)));
 
-/** Az önce tamamlanan gün: önce zorluğu, testi varsa sonra puanı sorulur */
+/** Az önce tamamlanan gün: bildirimden sonra yalnız eksik test puanı sorulur */
 function bitenKarti(h, gun) {
   const g = h.gunler[gun - 1], test = g.testler.find(t => !t.sonuc);
   return o('section', { className: 'kart bugun tamamlandi', id: 'bugun', tabIndex: -1 }, resim(BUYUK_TIK), o('h2', {}, h.sira + '. hafta, Gün ' + gun + ' tamamlandı'),
-    !g.zorluk ? [o('p', { className: 'soluk' }, 'Bugün nasıldı? Sonraki kitapçığınızı buna göre hazırlıyorum.'),
-      zorlukDugmeleri(g, gun, (z, yazi) => o('button', { type: 'button', className: 'yan', onclick: () => { isaretle(h, gun, 'tamamladım', z); ustKartaGit(); } }, yazi))]
-      : [o('h3', {}, test.ad + ' puanınız'), puanFormu(test, h.no, gun, ustKartaGit)],
+    o('h3', {}, test.ad + ' puanınız'), puanFormu(test, h.no, gun, ustKartaGit),
     o('button', { type: 'button', className: 'duz', onclick: () => { biten = null; ciz(); ustKartaGit(); } }, g.zorluk ? 'Puanı sonra yazacağım' : 'Sıradaki güne geç'));
 }
 
@@ -1261,7 +1668,7 @@ function gunSatiri(h, g, i) {
   o('div', { className: 'ikili', role: 'group', 'aria-label': 'Gün ' + gun }, dugme('Tamamladım', tamam, 'tamamladım', g.zorluk), dugme('Tamamlayamadım', g.durum === 'tamamlayamadım', 'tamamlayamadım', '')),
   tamam && g.ornekler?.length > 0 && acilir('ornek-' + h.no + '-' + gun, o('b', {}, 'Örnek konuşmaları dinleyin'),
     g.ornekler.map(metin => o('div', {}, o('p', { lang: 'de' }, metin), dinlet(metin)))),
-  durum.program.haftalik && !g.aktarildi && ayrintiFormu(h, g, gun),
+  !g.aktarildi && ayrintiFormu(h, g, gun),
   tamam && zorlukDugmeleri(g, gun, (z, yazi, basili) => dugme(yazi, basili, 'tamamladım', z)),
   g.aktarildi ? o('p', { className: 'soluk kucuk' }, 'Bu günün işleri ' + g.aktarildi + '. haftanın kitapçığına geçti.')
     : yarim && o('p', { className: 'soluk kucuk' }, 'Sorun değil. Bitirince "Tamamladım"a dokunun.'),
@@ -1442,6 +1849,7 @@ function denemeGelisimi(denemeler) {
 const sekmeler = ['Bugün','Programım','Çalışmalarım','Gelişimim','Profilim'];
 function sekmeAc(i) {
   if (kaydedici && i !== 2) return bildir('Önce kaydı bitirin.', true);
+  odak(false);
   document.querySelectorAll('[data-panel]').forEach(e => e.hidden = Number(e.dataset.panel) !== i);
   [...bul('sekmeler').children].forEach((d,j) => {
     if (i === j) d.setAttribute('aria-current','page');
@@ -1464,12 +1872,12 @@ function haftalariYaz(p,simdi,h) {
   const gunler = bul('gunler');
   const liste = p?.haftalar || [];
   const imza = liste.map(x=>[x.no,x.sira,x.acik,x.tamam,x.acik && tamamSay(x),x.gunler?.length]);
-  if (!bolum('yol',[imza,simdi?.no,h?.no,p?.haftalik,p?.yakin],()=>[
+  if (!bolum('yol',[imza,simdi?.no,h?.no,p?.haftalik,p?.yakin,p?.mola,beklemeNedeni(p,bugun())],()=>[
     o('h3',{},'Programınız'),
     !liste.length && o('p',{},'Programınız hazır olduğunda haftalarınız burada görünecek.'),
     liste.map(x=>{
       const ac = x === h;
-      return o('button',{type:'button',className:'haftasec',disabled:!x.acik,'aria-expanded':String(ac),
+      return [x === liste.find(y=>!y.acik) && beklemeKutusu(p,h), o('button',{type:'button',className:'haftasec',disabled:!x.acik,'aria-expanded':String(ac),
         onclick:e=>{
           if (ac) {
             gunler.hidden = !gunler.hidden;
@@ -1481,9 +1889,9 @@ function haftalariYaz(p,simdi,h) {
           }
         }},
         o('b',{},(x.tamam?'✓ ':'')+x.sira+'. hafta'+(x===simdi && !x.tamam?' · Bu hafta':'')),
-        o('span',{className:'kucuk'},x.acik ? tamamSay(x)+'/'+x.gunler.length+' gün tamamlandı' : 'Henüz açılmadı'));
+        o('span',{className:'kucuk'},x.acik ? tamamSay(x)+'/'+x.gunler.length+' gün tamamlandı' : 'Henüz açılmadı'))];
     }),
-    liste.some(x=>!x.acik) && o('p',{className:'ipucu'},p.haftalik?'Haftayı tamamladığınızda sıradaki hafta hazırlanır. Hafta sayısı ilerleyişinize göre değişebilir.':p.yakin?'Haftalar planlanan tarihte açılır.':'Altı günü tamamlayınca sıradaki hafta açılır.')
+    liste.some(x=>!x.acik) && o('p',{className:'ipucu'},p.haftalik?'Hafta sayısı ilerleyişinize göre değişebilir.':p.yakin?'Haftalar planlanan tarihte açılır.':'Haftalar sırayla açılır.')
   ])) return;
   const yol = bul('yol');
   (yol.querySelector('[aria-expanded=true]') || yol.lastElementChild).after(gunler);
@@ -1559,6 +1967,123 @@ function panelYaz(p,acik,simdi,h,yer) {
   ]);
 }
 
+// Günlük görev kartları, bekleyen haftanın nedeni, öğretmen cevabı ve gelişim ekranının somut bölümleri. Yeni kayıt açmaz, yalnız sayfadaki veriyi kullanır.
+const AMACLAR = { 'Modül adımı': 'Yeni konuyu öğrenmek', 'Tekrar': 'Öğrendiğinizi pekiştirmek', 'Sınav çalışması': 'Sınavdaki görev türüne alışmak', 'Beceri çalışması': 'Öğrendiğinizi günlük dilde kullanmak', 'Test': 'Bugünkü düzeyinizi görmek' };
+
+function gorevKartlari(h, i) {
+  const indeks = [], g = h.gunler[i], isler = isAdlari_(g, indeks);
+  const secim = gunIsareti(h, i);
+  const bittiMi = n => indeks[n].every(k => secim[k]);
+  const liste = o('ol', { className: 'isler' }), not = o('p', { className: 'soluk kucuk', role: 'status' });
+  const ciz_ = () => {
+    const sirada = isler.find((_, n) => !bittiMi(n));
+    liste.replaceChildren(...isler.map((x, n) => {
+      const ad = isYazisi(x), bitti = bittiMi(n);
+      const kutu = o('input', { type: 'checkbox', checked: bitti, onchange: () => {
+        indeks[n].forEach(k => { secim[k] = kutu.checked; });
+        ilerlemeEkle({ hafta: h.no, gun: i + 1, durum: 'tamamlayamadım',
+          parca: indeks[n], secili: kutu.checked, surum: g.ayrinti?.surum || 0 });
+        ciz_();
+        [...liste.querySelectorAll('input')][isler.indexOf(x)].focus();
+      } });
+      return o('li', { className: bitti ? 'bitti' : x === sirada ? 'sirada' : '' }, o('label', {}, kutu, resim(simge(isSimgesi(x))),
+        o('span', {}, x === sirada && o('span', { className: 'ustetiket' }, 'Sıradaki iş'), o('span', { className: 'is' }, ad), !bitti && AMACLAR[x.tur] && o('span', { className: 'ipucu' }, 'Amacı: ' + AMACLAR[x.tur]))),
+        !bitti && o('button', { type: 'button', className: 'duz', 'aria-label': 'Yardım isteyin: ' + ad, onclick: () => soruyaGit(h, h.sira + '. hafta, Gün ' + (i + 1) + ', ' + ad + ': ') }, 'Yardım isteyin'));
+    }));
+    const biten = isler.filter((_, n) => bittiMi(n));
+    not.textContent = !biten.length ? 'Bitirdiğiniz işleri seçin. Gün sonunda "Günü bildir" düğmesine dokunun.'
+      : sirada ? biten.length + ' / ' + isler.length + ' iş bitti.' : 'Bütün işler bitti. Kaydetmek için "Günü bildir" düğmesine dokunun.';
+  };
+  ciz_();
+  return [liste, not];
+}
+
+/** Soru kutusunu açar. Kutu boşsa başına nereden sorulduğunu yazar. */
+function soruyaGit(h, bas) {
+  gonderimeGit(h, 'Soru sorun');
+  const kutu = [...bul('gonder').querySelectorAll('details')].find(d => d.open && d.querySelector('summary').textContent.includes('Soru sorun'))?.querySelector('textarea');
+  if (!kutu) return;
+  if (!kutu.value.trim()) { kutu.value = bas; kutu.dispatchEvent(new Event('input')); }
+  kutu.focus();
+}
+
+/** Karar 07: sıradaki kapalı haftanın bekleme nedeni, açılma koşulu ve şimdi yapılabilecekler. Kapalı hafta yoksa null. */
+function beklemeNedeni(p, bugun) {
+  const kapali = p?.haftalar.find(x => !x.acik);
+  if (!kapali) return null;
+  const acik = p.haftalar.filter(x => x.acik && x.sira < kapali.sira);
+  const kalan = acik.flatMap(x => x.gunler.flatMap((g, i) => g.durum === 'tamamladım' || g.aktarildi ? [] : [x.sira + '. hafta, Gün ' + (i + 1) + ': ' + g.ad]));
+  const ortak = { sira: kapali.sira, yap: kalan.slice(0, 3), sizde: false, yanlis: false };
+  if (p.mola) return { ...ortak, neden: 'Programınız molada.', kosul: 'Mola bitince kaldığınız yerden devam edersiniz.', yap: [] };
+  if (!acik.length) return { ...ortak, neden: 'İlk kitapçığınız hazırlanıyor.', kosul: 'Hazır olunca kendiliğinden açılır.' };
+  if (p.yakin) return bugun < kapali.ilk ? { ...ortak, neden: 'Haftalarınız sınav tarihinize göre sırayla açılıyor.', kosul: tarih(kapali.ilk) + ' tarihinde açılır.' }
+    : { ...ortak, neden: 'Bu hafta açılmış olmalıydı.', kosul: 'Sayfayı yenileyin. Yine kapalıysa inceleme isteyin.', yanlis: true };
+  if (kalan.length) return { ...ortak, neden: 'Önceki haftalardan ' + kalan.length + ' gün tamamlanmadı.', sizde: true,
+    kosul: p.haftalik ? 'Kalan günleri tamamlayınca kitapçığınızı hazırlarım ve hafta açılır.' : 'Kalan günleri tamamlayınca kendiliğinden açılır.' };
+  return p.haftalik ? { ...ortak, neden: 'Kitapçığınız hazırlanıyor. Sizin yapmanız gereken bir şey yok.', kosul: 'Hazır olunca kendiliğinden açılır.' }
+    : { ...ortak, neden: 'Bu hafta açılmış olmalıydı.', kosul: 'Sayfayı yenileyin. Yine kapalıysa inceleme isteyin.', yanlis: true };
+}
+
+function beklemeKutusu(p, h) {
+  const b = beklemeNedeni(p, bugun());
+  return b && o('div', { className: 'kutu bekleme' }, o('b', {}, b.sira + '. hafta neden bekliyor?'), o('p', {}, b.neden), o('p', {}, b.kosul),
+    b.yap.length > 0 && [o('p', {}, o('b', {}, 'Şimdi yapabilecekleriniz')), o('ul', {}, b.yap.map(x => o('li', {}, x)))],
+    h && o('button', { type: 'button', className: 'duz', onclick: () => soruyaGit(h, b.sira + '. haftanın neden kapalı olduğunu inceler misiniz? ') }, 'Öğretmenimden inceleme istiyorum'));
+}
+
+/** Öğretmenin en son cevapladığı çalışma */
+function sonCevap(acik, sorular) {
+  return [...acik.flatMap(h => h.teslimler.map(t => ({ ...t, ad: h.sira + '. hafta, ' + (t.gorev || (t.tur === 'yazı' ? h.yazi : h.konusma)) }))), ...sorular.map(t => ({ ...t, ad: 'Sorunuz' }))]
+    .filter(t => t.cevap).sort((a, b) => a.zaman < b.zaman ? 1 : -1)[0] || null;
+}
+
+/** C05'in puan dışındaki verisi: tamamlanan konular, doğru yazılan kelimeler ve öğrencinin yanlış yaptığını bildirip sonraki son tekrarda doğru yaptığı konular */
+function kazanimlar(acik) {
+  const konular = new Set(), kelimeler = new Map(), turlar = [];
+  for (const h of acik) for (const g of h.gunler) {
+    if (g.durum !== 'tamamladım') continue;
+    for (const x of isAdlari_(g)) if (x.tur === 'Modül adımı') konular.add(x.ad.replace(/ \([\d\/, ]+\)$/, ''));
+    for (const [de, , ok] of g.ayrinti?.kelimeSonucu || []) kelimeler.set(de, ok);
+    turlar.push(...Object.values(g.ayrinti?.turlar || {}));
+  }
+  const son = new Map(turlar.sort((a, b) => a.tarih < b.tarih ? -1 : 1).map(x => [x.konu, x]));
+  return { konular: [...konular], kelimeler: [...kelimeler].filter(x => x[1]).map(x => x[0]), dogru: [...son.values()].filter(x => x.dogru) };
+}
+
+function gelisimSirasi(acik, yer) {
+  const k = kazanimlar(acik), g = yer && yer.h.gunler[yer.i];
+  bolum('kazanim', [k.konular, k.kelimeler], () => [o('h3', {}, 'Kazandıklarınız'),
+    k.konular.length || k.kelimeler.length ? o('ul', {}, k.konular.length > 0 && o('li', {}, 'Tamamladığınız konular: ' + k.konular.join(', ')),
+      k.kelimeler.length > 0 && o('li', {}, 'Doğru yazdığınız ' + k.kelimeler.length + ' kelime: ', o('span', { lang: 'de' }, k.kelimeler.slice(-8).join(', '))))
+      : o('p', { className: 'soluk' }, 'Tamamladığınız konular burada görünecek.')]);
+  bolum('dogru', k.dogru, () => [o('h3', {}, 'Artık doğru kullandıklarınız'),
+    k.dogru.length ? o('ul', {}, k.dogru.map(x => o('li', {}, x.konu + ', son tekrarda doğru (' + tarih(x.tarih) + ')')))
+      : o('p', { className: 'soluk' }, 'Yanlış yaptığınız bir konuyu sonraki tekrarda doğru kullanınca burada görünür.')]);
+  bolum('hedef', g && [yer.h.sira, yer.i, g.ad, g.dk], () => g && [o('h3', {}, 'Sıradaki hedefiniz'),
+    o('p', {}, o('b', {}, yer.h.sira + '. hafta, Gün ' + (yer.i + 1) + ': ' + g.ad)), g.dk > 0 && o('p', { className: 'soluk' }, 'Yaklaşık ' + g.dk + ' dakika sürer.')]);
+}
+
+// Görünüm ayarı bu cihazda durur
+const GORUNUMLER = { tema: [['', 'Cihazdaki gibi'], ['acik', 'Açık'], ['koyu', 'Koyu']], yazi: [['', 'Normal'], ['buyuk', 'Büyük']] };
+const gorunumAl = k => { try { return localStorage.getItem('gorunum-' + k) || ''; } catch { return ''; } };
+function gorunumUygula(k, d) {
+  if (d) document.documentElement.setAttribute('data-' + k, d); else document.documentElement.removeAttribute('data-' + k);
+}
+function gorunumBolumu() {
+  bolum('gorunum', 1, () => [o('h3', {}, 'Görünüm'), [['tema', 'Renkler'], ['yazi', 'Yazı boyutu']].map(([k, ad]) => o('label', { className: 'soru' }, o('b', {}, ad),
+    o('select', { onchange: e => { gorunumUygula(k, e.target.value); try { localStorage.setItem('gorunum-' + k, e.target.value); } catch { /* kayıt kapalı */ } } },
+      GORUNUMLER[k].map(([d, yazi]) => o('option', { value: d, selected: gorunumAl(k) === d }, yazi)))))]);
+}
+for (const k in GORUNUMLER) gorunumUygula(k, gorunumAl(k));
+
+/** Odak: yalnız bugünkü çalışma kalır */
+function odak(acik) {
+  bul('sayfa').classList.toggle('odak', acik);
+  const d = bul('odakla');
+  if (d) { d.textContent = acik ? 'Odaklanmayı bitir' : 'Odaklan'; d.setAttribute('aria-pressed', String(acik)); }
+}
+addEventListener('keydown', e => { if (e.key === 'Escape') odak(false); });
+
 
 /** Gönderilecekler: başlığın yanında son durumu yazar. Cevap gelmişse satır ilk çizimde açıktır. */
 const bakilan = new Set();
@@ -1594,7 +2119,7 @@ function gonderBolumu(h) {
 function ciz() {
   const p = sira.uygula(durum.program), d = durum.deneme, acik = p ? p.haftalar.filter(h => h.acik) : [], hafta = no => acik.find(h => h.no === no);
   const bitenGun = biten && hafta(biten.hafta) && hafta(biten.hafta).gunler[biten.gun - 1];
-  if (!bitenGun || bitenGun.durum !== 'tamamladım' || bitenGun.zorluk && bitenGun.testler.every(t => t.sonuc)) biten = null;
+  if (!bitenGun || bitenGun.durum !== 'tamamladım' || bitenGun.testler.every(t => t.sonuc)) biten = null;
   const yer = acik.length ? kaldigiYer_(p, '', p.baslangic) : null;
   const simdi = biten ? hafta(biten.hafta) : yer ? yer.h : acik[acik.length - 1], h = hafta(elle) || simdi;
 
@@ -1604,6 +2129,7 @@ function ciz() {
     p && p.mola && o('p', { className: 'not' }, 'Programınız molada. ' + tarih(p.mola.son) + ' tarihinden sonra kaldığınız yerden devam edin.')]);
   ozetYaz(p, simdi);
   rehberYaz(p, acik);
+  kontrolleriYaz();
 
   bolum('siradaki', [d, durum.cikarildi, biten, simdi && [simdi.no, simdi.kitapcik, biten ? bitenGun : yer && [yer.i, simdi.gunler[yer.i]]], p && [p.no, p.haftalar.length, acik.length, p.baslangic]], () => [
     d && mesajKarti(o('h2', {}, 'Önce Deneme 1'), o('p', {}, 'Programınızı bu denemenin sonucuna göre hazırlayacağım. Süre tutarak çözün, sonra puanınızı yazın.'),
@@ -1615,6 +2141,7 @@ function ciz() {
     p && !acik.length && mesajKarti(o('p', {}, (p.baslangic > bugun() ? 'Programınız ' + tarih(p.baslangic) + ' tarihinde başlıyor. ' : '') + 'İlk kitapçığınızı hazırlıyorum. Hazır olunca burada açılır.')),
     biten ? bitenKarti(simdi, biten.gun) : yer ? gunKarti(yer.h, yer.i) : simdi && haftaBittiKarti(p, simdi)]);
 
+  odak(bul('sayfa').classList.contains('odak') && !!bul('odakla')); // kart değişince çıkış düğmesi kaybolmasın
   panelYaz(p, acik, simdi, h, yer);
   bolum('gunler', h && [p.no, h, h === simdi && !!(yer && !biten)], () => h && [
     o('h3', {}, h.sira + '. haftanın günleri'), o('p', { className: 'soluk' }, 'Planlanan: ' + tarih(h.ilk) + ' ile ' + tarih(h.son) + ' arası'),
@@ -1626,6 +2153,10 @@ function ciz() {
 
   devamBolumu(p);
   gelisimBolumu(p);
+  gelisimSirasi(acik, yer);
+  gorunumBolumu();
+  const cevap = sonCevap(acik, durum.sorular);
+  bolum('geri', cevap, () => cevap && [o('h3', {}, 'Öğretmeninizin son cevabı'), o('p', { className: 'soluk' }, cevap.ad), o('p', { className: 'kutu cevap yazi' }, cevap.cevap)]);
   const deneme = p && denemeSonuclari_(p).at(-1);
   bolum('sonuc', deneme, () => deneme && [o('h3', {}, deneme.hafta ? deneme.ad + ' sonucunuz' : 'Başlangıç denemenizin sonucu'), puanCubuklari(deneme)]);
   bolum('bilgi', [p && p.haftalik && [p.gun, p.calismaGunleri, p.yol]], () => [
@@ -1637,6 +2168,7 @@ function ciz() {
 // Kodsuz ya da yarım kopyalanmış adreste PIN sorulmaz, doğru PIN de açmaz
 if (!/^[0-9a-f]{32}$/.test(KOD)) bul('giris').replaceChildren(o('h1', {}, 'Bu adres eksik'), o('p', {}, 'Size gönderilen mesajdaki ya da e-postadaki bağlantının tamamını açın. Bağlantı size özeldir ve sonunda bir kod vardır.'));
 else if (hafiza.al()) { bul('hatirla').checked = true; ac(hafiza.al(), false); }
+
 </script>
 </body>
 </html>
