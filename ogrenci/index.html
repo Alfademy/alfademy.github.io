@@ -1783,6 +1783,8 @@ function gunKarti(h, i, plan) {
   return o('section', { className: 'kart bugun gun gir', id: 'bugun', tabIndex: -1 },
     o('div', { className: 'ust' }, o('span', {}, (yarim ? 'Yarım kalan çalışmanız: ' : 'Sıradaki çalışmanız: ') + 'Gün ' + gun), g.dk > 0 && o('span', {}, 'yaklaşık ' + g.dk + ' dk')),
     o('h2', {}, baslik),
+    o('p', {className:'ipucu'}, 'Alıştırmalarınızı cevap anahtarıyla kontrol edin. Her hafta en az bir yazı ve bir konuşma kaydı gönderin. ',
+      o('button',{type:'button',className:'duz',onclick:()=>sekmeAc(2)},'Çalışmalarım bölümünde gün ve bölümü görün')),
     plan && gunlukKart07(plan),
     h.odak?.length ? o('p', { className: 'not' }, h.odak[i % h.odak.length]) : null,
     // Süreler yaklaşıktır, birkaç dakikalık fark öğrenciye söylenmez
@@ -2271,9 +2273,12 @@ function gonderBolumu(h) {
   // Ses kaydı sürerken yeniden kurulmaz, kayıt düğmesi ekrandan kaybolurdu
   if (kaydedici) return;
   bolum('gonder', [durum.program?.no, durum.deneme?.no, h && [h.no, h.sira, h.yazi, h.yazilar, h.konusma, h.teslimler], durum.sorular], () => [
-    o('h3', {}, 'Bana gönderecekleriniz'), o('p', { className: 'soluk' }, 'Yazılarınıza, kayıtlarınıza ve sorularınıza bu sayfada cevap veririm.'),
-    h && (h.yazi || h.konusma) && o('p', { className: 'soluk' }, h.sira + '. hafta'),
-    h && h.yazi && o('p', { className: 'ipucu' }, 'Haftada bir yazınızı süre tutarak elinizle yazın. Fotoğrafını ekleyebilir veya metni kutuya yazabilirsiniz.'),
+    o('h3', {}, 'Hangi çalışmaları göndermelisiniz?'),
+    o('p', {}, o('strong', {}, 'Her hafta en az bir yazı ve bir konuşma kaydı göndermenizi istiyorum.'), ' İstediğim gün ve bölüm, Çalışmalarım sayfasında ilgili görevin altında yazıyor.'),
+    o('p', { className: 'ipucu' }, 'Cevap anahtarı olan alıştırmaları önce kendiniz çözün, sonra anahtarla kontrol edin. Hepsini göndermenize gerek yok. Takıldığınız sorunun hafta, gün ve numarasını bana yazabilirsiniz.'),
+    o('p', {}, 'Yazınızı kontrol etmem için metni veya okunaklı bir fotoğrafını buradan ya da WhatsApp üzerinden gönderebilirsiniz. WhatsApp mesajınıza hafta, gün ve bölümü ekleyin. Aynı yazıyı iki kez göndermeniz gerekmez. Konuşma kaydınızı buradan gönderin.'),
+    h && o('strong', {}, h.sira + '. hafta'),
+    h && (!h.yazi || !h.konusma) && o('p', {className:'soluk'}, 'Gün veya bölüm belirtilmediyse bu haftaki görevi öğrenmek için bana yazın.'),
     h && h.yazi && [h.yazi, ...(h.yazilar || [])].map((yer, i) => {
       const gorev = i ? yer : '', anahtar = 'yazi-' + h.no + (i ? '-' + yer : '');
       const liste = h.teslimler.filter(t => !i ? !t.gorev : t.gorev === yer);

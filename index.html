@@ -251,8 +251,17 @@
 
     <section data-adim="3" class="gir" hidden>
       <h1 tabindex="-1">Zamanınız</h1>
-      <fieldset data-alan="dakika"><legend>Günde ne kadar çalışabilirsiniz? <span class="ipucu">Yoğun bir gününüzü düşünün.</span></legend><div class="secenekler"></div>
-        <p class="soluk kucuk">Şu an kesin ayırabildiğiniz süreyi seçin, ileride değişirse programınızı yeni sürenize göre düzenlerim. Günde 1 saatten kısa süreyle bu program tamamlanamaz.</p></fieldset>
+      <fieldset data-alan="dakika"><legend>Ek çalışmalar için ne kadar zamanınız kalıyor?</legend>
+        <p>Yoğun bir gününüzü düşünün. Toplam 4 saatin 1 saati modül videosuna, 1 saati derse gidiyorsa kitapçık için 2 saatiniz kalır.</p>
+        <p class="soluk kucuk">Kitapçık dışında izlediğiniz videoları ve katıldığınız dersleri ayrı yazın. Aynı dersi iki kez saymayın. Kitapçıkta görev olarak verilen videoları bu süreden düşmeyin.</p>
+        <div id="netSure" style="display:grid;gap:12px;margin:16px 0">
+          <label>Toplam Almanca çalışma süreniz<select id="toplamSure" style="display:block;width:100%;padding:10px;font:inherit"></select></label>
+          <label>Modül videoları<select id="videoSure" style="display:block;width:100%;padding:10px;font:inherit"></select></label>
+          <label>Canlı veya kayıttan dersler<select id="dersSure" style="display:block;width:100%;padding:10px;font:inherit"></select></label>
+          <strong id="kalanSure" aria-live="polite"></strong>
+        </div>
+        <p>Program için önerilen süreyi kullanabilir veya daha kısa bir süre seçebilirsiniz.</p>
+        <div class="secenekler"></div></fieldset>
       <fieldset data-alan="gun"><legend>Hangi günler çalışacaksınız? <span class="ipucu">En az 2 gün seçin. E-postalarım yalnız bu günlerin sabahında gelir.</span></legend>
         <div class="gunler"></div>
         <div class="tek"></div>
@@ -285,7 +294,7 @@
         <h3>Programın kuralları</h3>
         <ul class="kural">
           <li>Her günü ve her test puanını size özel sayfaya işlersiniz. Plan ancak böyle doğru ilerler.</li>
-          <li id="deneme-kurali">Mini testler ve deneme sınavları bölünmez. Bazı mini testler 80 dakikaya kadar sürebilir. Günde 1 saat ayırsanız da deneme günleri 75 ile 115 dakika arasında sürer.</li>
+          <li id="deneme-kurali">Tam denemeyi tek oturumda çözün. Süreniz yetmiyorsa uygun bir gün belirlemek için bana yazın. Bölüm bölüm yapılan pratik tam deneme sayılmaz.</li>
           <li>Çalışamayacağınız günleri önceden bildirirsiniz, programınıza mola eklerim.</li>
           <li>Haber vermeden bir hafta hiç çalışmayan öğrenci programdan çıkarılır. Geri dönmek isterse bana haber verip yeniden başvurması gerekir.</li>
         </ul>
@@ -617,6 +626,7 @@ function sureYaz() {
       : 'Sınavınıza ' + s.kalan + ' tam hafta var. ' + tempo + ' ile ' + (s.olur ? 'modüllerin hepsi için ' : '') + 'en az ' + s.tamHafta + ' hafta gerekir.');
     if (s.gereken.length) ic.push((s.kalan === null ? 'Önerdiğim tempo:' : 'Bu tarihe yetişmek için en azından şu kadar zaman ayırmanız gerekir. Aksi takdirde sınavın sonucu şansa kalır:'), ...s.gereken.map(x => {
       // Hangi günün ekleneceğini yalnız öğrenci bilir
+      if (document.querySelector('input[name=dakika][value="'+x.dakika+'"]')?.disabled) return 'Bu seçenek için dersler dışında '+saat(x.dakika)+' gerekir.';
       if (!gunuDegisir() && x.gun !== b.gun) return 'Haftada ' + x.gun + ' gün, günde ' + saat(x.dakika) + ' (yukarıdan ' + (x.gun - b.gun) + ' gün daha işaretleyin)';
       const d = document.createElement('button');
       Object.assign(d, { type: 'button', className: 'yan', textContent: 'Haftada ' + x.gun + ' gün, günde ' + saat(x.dakika), onclick: () => {
@@ -815,7 +825,33 @@ bul('eposta').addEventListener('change', epostaSor);
 bul('eposta').addEventListener('input', () => { bul('eposta-oneri').hidden = true; });
 
 // ---------------- Taslak ----------------
-const YAZILAN = ['ad', 'eposta', 'whatsapp', 'tarih', 'not'], SECILEN = ['hitap', 'kur', 'modul', 'hazirlik', 'kurum', 'hedef', 'dakika', 'gunler', 'gun', 'canli', 'zor'];
+const zamanAlanlari = ['toplamSure','videoSure','dersSure'];
+function sureMetni(d) {
+  return [Math.floor(d/60) ? Math.floor(d/60)+' saat' : '', d%60 ? d%60+' dakika' : ''].filter(Boolean).join(' ') || '0 dakika';
+}
+for (const ad of zamanAlanlari) {
+  const kutu = bul(ad);
+  kutu.add(new Option('Süre seçin',''));
+  if(ad!=='toplamSure') kutu.add(new Option('Yok','0'));
+  for(let n=15;n<=720;n+=15) kutu.add(new Option(sureMetni(n),String(n)));
+  kutu.addEventListener('change',()=>netHesap(true));
+}
+function netHesap(yeni) {
+  const [toplam,video,ders] = zamanAlanlari.map(ad=>bul(ad).value);
+  const eksik = [toplam,video,ders].includes('');
+  const net = eksik ? 0 : Number(toplam)-Number(video)-Number(ders);
+  const uygun = Math.max(0,...SECENEKLER.dakika.filter(n=>n<=net));
+  const kutular = [...document.querySelectorAll('input[name=dakika]')];
+  const sec = yeni || !kutular.some(k=>k.checked && Number(k.value)<=net);
+  for(const k of kutular){
+    k.disabled=Number(k.value)>net;
+    if(sec) k.checked=Number(k.value)===uygun;
+  }
+  bul('kalanSure').textContent = eksik ? 'Üç süreyi de seçin. Dersiniz olmayan günler için "Yok" seçebilirsiniz.' :
+    net<0 ? 'Video ve ders süreleri toplam sürenizi aşıyor. Seçimlerinizi kontrol edin.' :
+    'Ek çalışmalar için kalan süre '+sureMetni(net)+'. '+(uygun ? 'Programa girecek süre '+sureMetni(Number(secilen('dakika')[0]))+'.' : 'Program için en az 1 saat ayırmanız gerekiyor. Birlikte planlamak için bana yazabilirsiniz.');
+}
+const YAZILAN = [...zamanAlanlari, 'ad', 'eposta', 'whatsapp', 'tarih', 'not'], SECILEN = ['hitap', 'kur', 'modul', 'hazirlik', 'kurum', 'hedef', 'dakika', 'gunler', 'gun', 'canli', 'zor'];
 function taslakYaz() {
   if (!gonderildi) taslak.yaz({ no, dogruAdres, yazilan: Object.fromEntries(YAZILAN.map(x => [x, bul(x).value])), secilen: Object.fromEntries(SECILEN.map(x => [x, secilen(x)])) });
 }
@@ -830,6 +866,7 @@ function taslakKoy(t) {
 }
 
 function guncelle() {
+  netHesap(false);
   alan('canli').hidden = saltSinav();
   alan('kurum').hidden = !sinavli();
   alan('tarih').hidden = !sinavli() || !secilen('kurum').length;
