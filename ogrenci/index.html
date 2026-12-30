@@ -840,7 +840,13 @@ function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten |
     .sort((a,b) => Number(!!a.g.durum) - Number(!!b.g.durum));
   if (!bekleyen.length) return null;
   const limit = h => Math.min(normal, h.butce || normal);
-  const kapasite = (t,h) => Math.min(limit(h), etkin && t <= etkin.son ? etkin.dk : normal);
+  const brut = (t,h) => Math.min(limit(h), etkin && t <= etkin.son ? etkin.dk : normal);
+  function paylar(dk) {
+    const mola=5*Math.round(dk/60), duzeltme=dk===60 ? 5 : 5*Math.round(dk/40);
+    return {gorev:dk-mola-duzeltme,mola,duzeltme};
+  }
+  const kapasite = (t,h) => paylar(brut(t,h)).gorev;
+  const pay = paylar(brut(bugun,bekleyen[0].h));
   const satirlar = [], haftalar = new Map();
   const hafta = t => Math.floor((Date.parse(t) - Date.parse(p.baslangic || bugun)) / 604800000);
   function say(t) {
@@ -880,7 +886,7 @@ function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten |
     const basla = h.ilk || p.baslangic;
     if (basla > tarih) { tarih = basla; dolu = 0; }
     while (kalan > 0 && tarih <= son) {
-      const bos = kapasite(tarih,h) - dolu;
+      const bos = (test && !dolu ? brut(tarih,h) : kapasite(tarih,h)) - dolu;
       if (!uygun(tarih) || bos <= 0 || (test && kalan > bos)) {
         tarih = ileri(tarih,1); dolu = 0; continue;
       }
@@ -892,7 +898,7 @@ function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten |
     if (kalan) { sorun = 'Çalışma takviminizi öğretmeninizle gözden geçirin.'; break; }
   }
   const risk = !!p.sinav && (satirlar.some(s => s.tarih >= p.sinav) || oturum || tarih > son);
-  return { no:p.no, bugun, normal, etkin, harcanan, hiz, tahmin, sorun, risk, satirlar };
+  return { no:p.no, bugun, normal, pay, etkin, harcanan, hiz, tahmin, sorun, risk, satirlar };
 }
 
 const ayarBellek07 = new Map();
@@ -930,6 +936,9 @@ function gunlukKart07(plan) {
     etkin && o('button',{type:'button',className:'yan',onclick:()=>uygula(null)},'Normal süreye dön'));
   return o('div',{className:'takvim07'},
     o('strong',{},baslik),
+    plan.pay && o('p',{},bugunku.some(s=>s.test) && toplam+harcanan>plan.pay.gorev ?
+      'Süreli oturum için normal çalışma payı aşılıyor. Oturum sırasında ara vermeyin.' :
+      'Bugünkü hedef '+plan.pay.gorev+' dk çalışma. Ayrıca '+plan.pay.duzeltme+' dk düzeltme ve '+plan.pay.mola+' dk mola payınız var.'),
     !toplam && ilk && o('p',{},'Bugün için yeni çalışma planlanmadı.'),
     etkin && o('p',{},tarih(etkin.son) + ' dahil günlük sınırınız ' + etkin.dk + ' dk.'),
     harcanan > 0 && o('p',{},'Bugün kaydedilen çalışma ' + harcanan + ' dk.'),
