@@ -996,7 +996,7 @@ function metinTaslaklari(depo, kimlik) {
 }
 
 // "Gelişiminiz" bölümü: sınava hazırlık, grafikler ve dört haftalık rapor. Hesaplar Sunucu/Takip.gs içindeki "Gelişim" bölümündedir, burada yalnız çizilir.
-const HAZIRLIK = { 'geçici': ['hedef', 'Öğretmen onayı bekleniyor'], 'altında': ['hedef', 'Sınırın altında'], 'sınırda': ['hedef', 'Sınırda'], 'yolunda': ['tik', 'Yolunda'], 'hazır': ['tik', 'Hazır görünüyor'] };
+const HAZIRLIK = { 'yetersiz': ['hedef', 'Değerlendirme için veri yetersiz'], 'geçici': ['hedef', 'Öğretmen onayı bekleniyor'], 'altında': ['hedef', 'Sınırın altında'], 'sınırda': ['hedef', 'Sınırda'], 'yolunda': ['tik', 'Yolunda'], 'hazır': ['tik', 'Sınava hazır'] };
 const oranliYazi = n => n.yazi[0] === '%' ? n.yazi : n.yazi + ' (%' + n.oran + ')';
 
 /** Bir serinin çizgi grafiği: { ad, sinir, noktalar: [{ ad, tarih, oran, yazi }] }. Fare, parmak ya da ok tuşları en yakın noktanın değerini gösterir. */
@@ -1368,16 +1368,39 @@ function hazirlik_(p, bugun) {
   const sinirli = t.sonuc.satirlar.filter(s => s.sinir !== null && s.ad !== 'Ham toplam'), pay = s => Math.round((s.puan - s.sinir) / s.enCok * 1000) / 10;
   const enYakin = sinirli.slice().sort((a, b) => pay(a) - pay(b))[0], altta = sinirli.filter(s => !s.yeterli);
   const bekliyor = x => x && !x.onayli && x.alanlar.some(a => /^(Schr|Spre|Münd)/i.test(a.ad));
-  const durum = bekliyor(t) || (bekliyor(onceki) && !altta.length && pay(enYakin) >= 10 && onceki.sonuc.gecti) ? 'geçici' : altta.length ? 'altında' : pay(enYakin) < 10 ? 'sınırda' : onceki && onceki.sonuc.gecti ? 'hazır' : 'yolunda';
+  // KR-134. Kitapçıktaki bölüm süreleri, puanlama hariç. Eski kayıtta eksik kanıtı varsayma.
+  const limit = { 'goethe-a1':80, 'goethe-a2':105, 'telc-a1':80, 'telc-a2':85, 'osd-a1':65, 'osd-a2':85 }[p.program];
+  const adlar = new Set(), kimlikler = new Set(), son = [];
+  for (const x of ayri.slice().reverse()) {
+    const ad = x.hafta ? x.ad : 'Deneme 1', kimlik = x.kanit?.kimlik || ad;
+    if (adlar.has(ad) || kimlikler.has(kimlik)) continue;
+    adlar.add(ad);
+    kimlikler.add(kimlik);
+    son.push(x);
+    if (son.length === 3) break;
+  }
+  const tablo = x => JSON.stringify(x.sonuc.satirlar.map(s => [s.ad, s.enCok, s.sinir]));
+  const uygun = x => x.tam && x.tarih && x.tarih <= bugun && x.onayli === true &&
+    x.kanit?.bagimsiz === true && Number.isInteger(x.kanit.dakika) && x.kanit.dakika > 0 &&
+    x.sonuc.satirlar.every(s => s.enCok > 0 && s.puan >= 0 && s.puan <= s.enCok) && tablo(x) === tablo(t);
+  const yeter = limit && son.length === 3 && son.every(uygun);
+  const sure = yeter && son.every(x => x.kanit.dakika <= limit);
+  const ortalama = son.reduce((n,x) => { const s = testToplami_(x); return n + 100 * s.puan / s.enCok; }, 0) / son.length;
+  const toplam = testToplami_(t), esik = toplam.sinir == null ? 60 : 100 * toplam.sinir / toplam.enCok;
+  const gecer = x => x.sonuc.gecti === true && x.sonuc.satirlar.every(s => s.sinir == null || s.puan >= s.sinir);
+  const durum = son.some(bekliyor) ? 'geçici' : !yeter ? 'yetersiz' :
+    !gecer(t) || !gecer(son[1]) ? 'altında' : !sure || ortalama + 1e-9 < esik + 10 ? 'sınırda' : 'hazır';
   const gidis = l.slice(-3).map(x => yuzde_(testToplami_(x))), fark = gidis[gidis.length - 1] - gidis[0];
   const tekrar = !onceki ? [] : testBecerileri_(t).filter(s => zayifMi_(s) && testBecerileri_(onceki).some(x => x.ad === s.ad && zayifMi_(x))).map(s => s.ad);
   const enEksik = testBecerileri_(t).sort((a, b) => b.enCok - b.puan - a.enCok + a.puan)[0], gecen = Math.round((Date.parse(bugun) - Date.parse(t.tarih)) / 864e5);
   return {
     durum: durum, tekrar: tekrar, cumleler: [
       durum === 'geçici' ? 'Öğretmen değerlendirmesi tamamlanınca hazırlık durumu güncellenecek.'
-        : durum === 'altında' ? 'Son denemede sınırın altında kalan: ' + altta.map(sinirMetni_).join(', ') + '.'
-        : durum === 'sınırda' ? 'Son denemede bütün sınırlar geçildi ama pay az: ' + sinirMetni_(enYakin) + '.'
-          : durum === 'yolunda' ? 'Son denemede bütün sınırlar rahat geçildi. Bir yeterli deneme daha gerekir.' : 'Son iki denemede de bütün sınırlar geçildi, sonuncusunda rahat.',
+        : durum === 'yetersiz' ? 'Üç farklı tam deneme için süre, yardımsız çalışma ve öğretmen onayı gerekiyor.'
+        : durum === 'altında' ? 'Son iki denemeden en az birinde geçme koşulları sağlanmadı.'
+        : !sure ? 'Son üç denemede sınav süresi aşıldı. Puanlama hariç en fazla ' + limit + ' dakika ayırın.'
+        : durum === 'sınırda' ? 'Son üç denemenin ortalaması geçme sınırının en az 10 yüzde puan üzerinde olmalı.'
+        : 'Son üç denemede süre ve ortalama, son iki denemede geçme koşulları sağlandı.',
       gidis.length > 1 && 'Toplam puan ' + (fark >= 5 ? 'yükseliyor' : fark <= -5 ? 'düşüyor' : 'aynı düzeyde') + ': ' + gidis.map(x => '%' + x).join(', ') + '.',
       tekrar.length ? 'Son iki denemede de zayıf kalan: ' + tekrar.join(', ') + '.' : enEksik.puan < 0.8 * enEksik.enCok && altta.indexOf(enEksik) === -1 && 'En çok puan kaybedilen bölüm: ' + sinirMetni_(enEksik) + '.',
       gecen > 28 && 'Son deneme ' + gecen + ' gün önce çözüldü, yeni bir deneme daha doğru gösterir.',
@@ -1690,7 +1713,7 @@ function denemeBilgileri(eski, yazilan) {
     alan: o('fieldset', { className: 'deneme-beyan' }, o('legend', {}, 'Deneme bilgileri (isteğe bağlı)'),
       o('p', { className: 'ipucu' }, 'Bilmediğiniz alanları boş bırakabilirsiniz. Sürüm için kitapçıktaki kodu kullanın.'),
       (eski?.dakika != null || eski?.bagimsiz != null || eski?.surum) && o('p', { className: 'ipucu' }, 'Düzeltme sırasında boş bıraktığınız alanlarda önceki bilgiler korunur.'),
-      o('div', { className: 'puanlar' }, o('label', {}, 'Süre (dakika)', sure), o('label', {}, 'Yardım aldınız mı?', yardim),
+      o('div', { className: 'puanlar' }, o('label', {}, 'Puanlama hariç süre (dakika)', sure), o('label', {}, 'Yardım aldınız mı?', yardim),
         o('label', {}, 'Sürüm kodu', surum)), hata),
     oku(istek) {
       const dk = sure.value.trim(), kod = surum.value.trim();
