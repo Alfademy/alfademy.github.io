@@ -526,6 +526,9 @@ function kayitSirasi() {
   };
 }
 
+// Eski telefonlarda randomUUID yoktur. İşaret düğmesi orada da çalışmalı.
+const kimlik = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+
 // Her işlem ayrı saklanır. PIN, bağlantı, not ve yanıt metinleri kuyruğa yazılmaz.
 function ilerlemeSirasi(depo, program) {
   const kok = 'lp-gun-1-' + encodeURIComponent(program) + '/';
@@ -545,7 +548,7 @@ function ilerlemeSirasi(depo, program) {
   const liste = () => [...bekleyen.values()].sort((a, b) => a.sira - b.sira);
   function ekle(veri) {
     const once = liste().filter(x => x.hafta === veri.hafta && x.gun === veri.gun).pop();
-    const x = { ...veri, program, islem: veri.islem || crypto.randomUUID(), sira: Math.max(Date.now(), (once?.sira || 0) + 1), ardindan: once?.islem };
+    const x = { ...veri, program, islem: veri.islem || kimlik(), sira: Math.max(Date.now(), (once?.sira || 0) + 1), ardindan: once?.islem };
     if (x.ayrinti) x.ayrinti = { ...x.ayrinti, not: '' };
     try { depo.setItem(kok + x.islem, JSON.stringify(x)); } catch { kalici = false; }
     bekleyen.set(x.islem, x);
@@ -558,7 +561,10 @@ function ilerlemeSirasi(depo, program) {
   return { liste, ekle, sil, kalici: () => kalici };
 }
 
-let ilerleme, esitlemeSuruyor = false;
+let ilerleme, esitlemeSuruyor = false, esitlemeSaati, esitlemeDenemesi = 0;
+/** Geçici hatada beklenen süreler (ms). Telefon bağlı görünürken de istek düşebilir, "online" olayı o zaman gelmez. */
+const ESITLEME_ARALIGI = [15000, 30000, 60000, 120000, 300000];
+const bekleyenGun = (hafta, gun) => !!ilerleme?.liste().some(x => x.hafta === hafta && x.gun === gun);
 function ilerlemeAc() {
   let depo;
   try { depo = localStorage; } catch { /* Sadece açık sayfada tutulur. */ }
@@ -585,16 +591,17 @@ function ilerlemeEkle(veri) {
   if (!ilerleme) return;
   ilerleme.ekle(veri);
   esitlemeYaz();
-  if (!navigator.onLine && typeof ciz === 'function') queueMicrotask(ciz);
+  if (typeof ciz === 'function') Promise.resolve().then(ciz);
   esitle();
 }
 
 async function esitle(oku = false) {
   if (!ilerleme || !pin || esitlemeSuruyor) return;
   const kuyruk = ilerleme;
+  clearTimeout(esitlemeSaati);
   esitlemeSuruyor = true;
   esitlemeYaz('Eşitleniyor…');
-  let mesaj = '', sorun, degisti = false, haftaBitti = false;
+  let mesaj = '', sorun, gecici = false, degisti = false, haftaBitti = false;
   try {
     await sira.sirayla(async () => {
       const engelli = new Set();
@@ -616,6 +623,7 @@ async function esitle(oku = false) {
             oku = false;
             continue;
           }
+          gecici = !!y.bekle;
           return;
         }
         if (y.durum.program?.no !== durum.program.no) {
@@ -648,10 +656,15 @@ async function esitle(oku = false) {
         oku = false;
       }
     });
-  } catch { mesaj = 'Bağlantı kurulamadı. Bağlanınca yeniden deneyin.'; }
+  } catch { gecici = true; mesaj = 'Bağlantı kurulamadı.'; }
   finally {
     esitlemeSuruyor = false;
     if (kuyruk === ilerleme) {
+      if (degisti) esitlemeDenemesi = 0;
+      if (gecici && kuyruk.liste().length) {
+        mesaj += ' Sayfa açık kaldıkça kendiliğinden yeniden denenecek.';
+        esitlemeSaati = setTimeout(esitle, ESITLEME_ARALIGI[Math.min(esitlemeDenemesi++, ESITLEME_ARALIGI.length - 1)]);
+      }
       if (degisti) ciz();
       if (haftaBitti && !sorun) kutla();
       esitlemeYaz(mesaj || (kuyruk.liste().length ? 'Sunucu onayı bekleniyor.' : 'İlerleme eşitlendi.'), sorun);
@@ -785,7 +798,11 @@ function gunBildir(h, i, kagit = false) {
   tarih.addEventListener('invalid', () => { zaman.open = true; });
   pencere.append(form);
   document.body.prepend(pencere);
-  pencere.showModal();
+  if (pencere.showModal) return pencere.showModal();
+  // Eski telefonda pencere öğesi yoktur, form sayfanın üstünde açılır.
+  pencere.close = () => pencere.remove();
+  pencere.setAttribute('open', '');
+  Object.assign(pencere.style, { display: 'block', position: 'fixed', top: 0, left: 0, right: 0, maxHeight: '100%', margin: '0 auto', zIndex: 50, background: 'var(--kart)' });
 }
 
 // Yanıt ve destek beyanı yalnız çevrimiçi gönderilir. Değerlendirme sunucudadır.
@@ -819,7 +836,7 @@ function kontrolKarti(k) {
       return;
     }
     const veri = { program: durum.program.no, hafta: k.hafta, gun: k.gun, durum: 'tamamladım',
-      islem: crypto.randomUUID(), surum: k.surum, kisa: { kod: k.kod, no: k.no,
+      islem: kimlik(), surum: k.surum, kisa: { kod: k.kod, no: k.no,
         yanit: yanit.value.trim(), destek: form.elements.destek.value === 'evet' } };
     if (await kaydet('gunKaydet', veri, 'Kontrol kaydedildi.', gonder)) {
       sonKontrol = k.kod;
@@ -1082,7 +1099,7 @@ const egriTablosu = (anahtar, seriler) => acilir('tablo-' + anahtar, 'Tablo olar
 const egriler = l => o('div', { className: 'egriler' }, l.map(egri));
 
 function gelisimOzeti(p, kontroller, gun) {
-  const test = p.yol !== 'genel' && denemeSonuclari_(p).filter(t => t.onayli === true && t.tarih && t.tarih <= gun).at(-1);
+  const test = p.yol !== 'genel' && denemeSonuclari_(p).filter(t => t.onayli === true && t.tarih && t.tarih <= gun).pop();
   const alanlar = test ? testBecerileri_(test).filter(x => x.enCok > 0 && x.puan >= 0 && x.puan <= x.enCok)
     .map(x => ({ ad:x.ad, puan:puanMetni_(x), oran:yuzde_(x), durum:zayifMi_(x) ? 'Öncelikli çalışma' : x.puan >= .75*x.enCok ? 'Güçlü yön' : 'Gelişiyor' }))
     .sort((a,b) => a.oran-b.oran) : [];
@@ -1556,7 +1573,6 @@ const WHATSAPP = "https://wa.me/905411530777", MODULLER = [1,2,3,4,5,6,7,8];
 const KAYIT_SINIRI = 5 * 60; // saniye
 
 const bul = id => document.getElementById(id);
-const kimlik = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
 const sayi = n => n.toLocaleString('tr-TR');
 const tarih = (t, yil) => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: yil ? 'numeric' : undefined, timeZone: 'UTC' });
 const bugun = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
@@ -1607,6 +1623,8 @@ const BAGLANTI_HATASI = 'Kaydedilemedi. İnternet bağlantınızı kontrol edip 
 
 /** PIN artık geçerli değil: sırada bekleyen işaretler gönderilmez, PIN yeniden sorulur */
 window.addEventListener('online', () => { if (ilerleme?.liste().length) esitle(); });
+// Telefon ekranı kapalıyken sayaç durur. Öğrenci sayfaya dönünce hemen denenir.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ilerleme?.liste().length) esitle(); });
 function cikis(mesaj) {
   ilerleme = null;
   bul('esitleme').replaceChildren();
@@ -1647,7 +1665,7 @@ async function isaretle(h, gun, yeniDurum, zorluk) {
   const g = h.gunler[gun - 1];
   if (g.durum === yeniDurum && g.zorluk === zorluk && !ilerleme?.liste().some(x => x.hafta === h.no && x.gun === gun)) return;
   const veri = { program: durum.program.no, hafta: h.no, gun, durum: yeniDurum, zorluk,
-    surum: g.ayrinti?.surum || 0, islem: crypto.randomUUID() };
+    surum: g.ayrinti?.surum || 0, islem: kimlik() };
   if (yeniDurum === 'tamamladım' && !g.ayrinti?.tamamlandi) veri.calismaGunu = bugun();
   if (!navigator.onLine || ilerleme?.liste().length) return ilerlemeEkle(veri);
   const kayit = sira.isaretle(veri, x => {
@@ -1969,7 +1987,7 @@ function gunSatiri(h, g, i) {
   return acilir('gun-' + h.no + '-' + gun, [
     o('span', { className: 'nokta' + (tamam ? ' ok' : yarim ? ' yarim' : ''), 'aria-hidden': 'true' }, tamam ? resim(simge('tik')) : String(gun)),
     o('span', { className: 'yazi' }, o('b', {}, 'Gün ' + gun), tamam && o('span', { className: 'gizli' }, ', tamamlandı'), o('br'), o('span', { className: 'soluk' }, g.ad + (g.aktarildi ? ', ' + g.aktarildi + '. haftaya geçti' : yarim ? ', yarım kaldı' : ''))),
-    tamam && g.testler.some(t => !t.sonuc) && o('span', { className: 'etiket eksik' }, 'Puan eksik'),
+    bekleyenGun(h.no, gun) ? o('span', { className: 'etiket eksik' }, 'Bekliyor') : tamam && g.testler.some(t => !t.sonuc) && o('span', { className: 'etiket eksik' }, 'Puan eksik'),
   ],
   g.isler.length > 1 ? o('ul', {}, isAdlari_(g).map(x => o('li', {}, isYazisi(x)))) : o('p', {}, g.isler[0]),
   g.dk > 0 && o('p', { className: 'soluk kucuk' }, 'yaklaşık ' + g.dk + ' dakika'),
@@ -2143,7 +2161,7 @@ const YOL_ADLARI = {"sinav":"Yalnız sınav","tam":"Sınav ağırlıklı","kisa"
 function denemeGelisimi(denemeler) {
   const son = denemeler.slice(-3);
   if (son.length < 2) return [];
-  return son.at(-1).alanlar.flatMap(alan => {
+  return son[son.length - 1].alanlar.flatMap(alan => {
     const satirlar = son.map(t => t.sonuc.satirlar.find(s => s.ad === alan.ad));
     if (satirlar.some(s => !s || !Number.isFinite(s.puan) || !(s.enCok > 0))) return [];
     return [{
@@ -2284,7 +2302,7 @@ function videoIpucu(x, program) {
   if (!odak) return '';
   const dersler = x.ad.split(' · ').map(ad=>ad.split(' + ')[0].replace(/ \([\d/, ]+\)$/, ''));
   const ipucu = dersler.flatMap(ad=>ad==='Kasus, Part 1 ve 2' ? ['Kasus, Part 1','Kasus, Part 2'] : [ad])
-    .filter(ad=>Object.hasOwn(odak,ad)).map(ad=>odak[ad]);
+    .filter(ad=>Object.prototype.hasOwnProperty.call(odak,ad)).map(ad=>odak[ad]);
   if (!ipucu.length) return '';
   return 'Videoyu izlerken şu örneğe bakın. '+ipucu.join(' ') +
     ' Ayrıca kural yazmanız gerekmiyor. Kitapçıkta bu adım için tablo veya alıştırma varsa onu da tamamlayın.';
@@ -2483,8 +2501,10 @@ function ciz() {
 
   odak(bul('sayfa').classList.contains('odak') && !!bul('odakla')); // kart değişince çıkış düğmesi kaybolmasın
   panelYaz(p, acik, simdi, h, yer);
-  bolum('gunler', h && [p.no, h, h === simdi && !!(yer && !biten)], () => h && [
+  const gecikti = !!h && !p.mola && !p.yakin && h.gunler.some(g => g.durum !== 'tamamladım' && !g.aktarildi) && (h.son < bugun() || h.ilk < bugun() && !h.gunler.some(g => g.durum));
+  bolum('gunler', h && [p.no, h, gecikti, h.gunler.map((_, i) => bekleyenGun(h.no, i + 1)), h === simdi && !!(yer && !biten)], () => h && [
     o('h3', {}, h.sira + '. haftanın günleri'), o('p', { className: 'soluk' }, 'Planlanan: ' + tarih(h.ilk) + ' ile ' + tarih(h.son) + ' arası'),
+    gecikti && o('p', { className: 'not' }, 'Planlanan tarih geçtiyse geçen günleri üst üste yapmanız gerekmez. Sıradaki günden devam edin. Tamamladığınız günler korunur.'),
     h.yuk && o('p', { className: 'not' }, h.yuk),
     [kitapcik(h.kitapcik, h.sira + '. haftanın kitapçığını aç', 'yan'), numaraNotu(h)],
     h.gunler.map((g, i) => gunSatiri(h, g, i))]);
@@ -2497,7 +2517,7 @@ function ciz() {
   gorunumBolumu();
   const cevap = sonCevap(acik, durum.sorular);
   bolum('geri', cevap, () => cevap && [o('h3', {}, 'Öğretmeninizin son cevabı'), o('p', { className: 'soluk' }, cevap.ad), o('p', { className: 'kutu cevap yazi' }, cevap.cevap)]);
-  const deneme = p && denemeSonuclari_(p).at(-1);
+  const deneme = p && denemeSonuclari_(p).slice(-1)[0];
   bolum('sonuc', deneme, () => deneme && [o('h3', {}, deneme.hafta ? deneme.ad + ' sonucunuz' : 'Başlangıç denemenizin sonucu'), puanCubuklari(deneme)]);
   bolum('bilgi', [p && p.haftalik && [p.gun, p.calismaGunleri, p.yol]], () => [
     acilir('kullanim', [resim(simge('kitap')), o('span', { className: 'yazi' }, o('b', {}, 'Kitapçığı nasıl kullanacaksınız?'))], kullanim(p && p.yol === 'genel')),
