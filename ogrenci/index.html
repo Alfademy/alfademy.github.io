@@ -350,7 +350,10 @@
     .gun-bildir { margin:auto auto 0; border-radius:22px 22px 0 0; padding-bottom:env(safe-area-inset-bottom); }
     .gun-bildir form { padding:18px 16px; }
   }
-  .odak #kontroller { display:none; }
+  .odak :is(#kontroller, #dersler) { display:none; }
+  #dersler h4 { margin: 14px 0 0; font-size: 1rem; }
+  #dersler ul { margin: 0; padding: 0; list-style: none; }
+  #dersler li { padding: 8px 0; overflow-wrap: anywhere; }
   #kontroller { border-top:4px solid var(--vurgu); overflow-wrap:anywhere; }
   #kontroller h2 { margin:0 0 12px; }
   #kontroller h3 { margin:3px 0 10px; }
@@ -401,6 +404,7 @@
     </div>
     <section id="kontroller" class="kart" hidden tabindex="-1" aria-label="Kısa kontrol"></section>
     <div class="gunluk"><div id="siradaki"></div><aside class="kart" id="kisa" hidden></aside></div>
+    <section class="kart" id="dersler" hidden></section>
     <section class="kart" id="geri" hidden></section>
     <section class="kart" id="rehber" hidden></section>
     <section id="devam" class="kart" hidden></section>
@@ -2132,6 +2136,20 @@ const kurallar = p => o('ul', {},
     'Çalışamayacağınız günleri bana önceden yazın, programınıza mola ekleyeyim. Haftalık günleriniz ya da programınızın ağırlığı değişsin isterseniz onu da yazın.',
     'Haber vermeden bir hafta hiç çalışmayan öğrenci programdan çıkarılır. Geri dönmek isterse bana haber verip yeniden başvurması gerekir.'].filter(Boolean).map(x => o('li', {}, x)));
 
+/** Haftanın uygun canlı dersleri. Saati geçen ders, sayfa eski veriyle açık kalsa da görünmez. */
+const kalanDersler = () => {
+  const simdi = bugun() + new Date().toLocaleTimeString('de-DE', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }).replace(':', '.');
+  return (durum.dersler || []).filter(x => x.tarih + x.saat > simdi);
+};
+const derslerBolumu = l => [
+  o('h3', {}, l.length > 1 ? 'Bu hafta size uygun canlı dersler' : 'Bu hafta size uygun canlı ders'),
+  o('p', { className: 'soluk' }, (l.length > 1 ? 'İstediğinize katılın, haftada en az bir ders yeter. ' : '') + 'Dersten önce konunun videosunu izleyin.'),
+  l.map(x => x.tarih).filter((t, i, h) => h.indexOf(t) === i).map(t => [
+    o('h4', {}, (t === bugun() ? 'Bugün' : gunAdi_(t)) + ', ' + tarih(t)),
+    o('ul', {}, l.filter(x => x.tarih === t).map(x => o('li', {}, o('b', {}, x.saat), o('span', { className: 'soluk' }, ' (' + x.almanya + ') '), x.ad, x.neden && o('div', { className: 'soluk kucuk' }, x.neden))))]).flat(),
+  o('p', { className: 'soluk' }, 'Dersin saati ya da konusu değişebilir. Katılmadan önce canlı ders programına bakın. Katılamazsanız kayıt erişimini öğretmeninize sorun.'),
+  o('p', {}, o('a', { href: 'https://edu.alfademy.com/school/alfa-almanca/live/table', target: '_blank', rel: 'noopener' }, 'Canlı ders programı'))];
+
 const cizilen = {};
 /** Bölümü yalnız gösterdiği veri değiştiyse yeniden kurar: arkada gelen cevap yazılan metni, açık satırı ve imleci bozmasın. kur boş dönerse bölüm gizlenir. */
 function bolum(id, veri, kur) {
@@ -2516,6 +2534,8 @@ function ciz() {
   gelisimSirasi(acik, yer);
   gorunumBolumu();
   const cevap = sonCevap(acik, durum.sorular);
+  const dersler = kalanDersler();
+  bolum('dersler', [bugun(), dersler], () => dersler.length > 0 && derslerBolumu(dersler));
   bolum('geri', cevap, () => cevap && [o('h3', {}, 'Öğretmeninizin son cevabı'), o('p', { className: 'soluk' }, cevap.ad), o('p', { className: 'kutu cevap yazi' }, cevap.cevap)]);
   const deneme = p && denemeSonuclari_(p).slice(-1)[0];
   bolum('sonuc', deneme, () => deneme && [o('h3', {}, deneme.hafta ? deneme.ad + ' sonucunuz' : 'Başlangıç denemenizin sonucu'), puanCubuklari(deneme)]);
