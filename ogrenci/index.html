@@ -535,8 +535,11 @@ function ilerlemeSirasi(depo, program) {
     for (let i = 0; i < depo.length; i++) {
       const k = depo.key(i);
       if (!k?.startsWith(kok)) continue;
-      const x = JSON.parse(depo.getItem(k));
-      if (x.program === program && kok + x.islem === k) bekleyen.set(x.islem, x);
+      try {
+        const x = JSON.parse(depo.getItem(k));
+        if (x?.program === program && kok + x.islem === k) bekleyen.set(x.islem, x);
+        else kalici = false;
+      } catch { kalici = false; }
     }
   } catch { kalici = false; }
   const liste = () => [...bekleyen.values()].sort((a, b) => a.sira - b.sira);
@@ -566,6 +569,7 @@ function ilerlemeAc() {
 function esitlemeYaz(mesaj = '', sorun) {
   if (!ilerleme) return;
   const adet = ilerleme.liste().length;
+  if (!ilerleme.kalici()) mesaj += ' Cihazdaki kayıt alanı tam okunamadı veya yazılamadı. Kayıtları kontrol edin.';
   const bilgi = adet ? adet + ' kayıt bekliyor. ' + (ilerleme.kalici() ? 'Bu cihazda saklandı.' : 'Sayfayı kapatmayın.') : '';
   if (sorun) mesaj = sorun.hafta + '. hafta, gün ' + sorun.gun + '. ' + mesaj;
   bul('esitleme').replaceChildren(o('span', { role: 'status' }, [mesaj, bilgi].filter(Boolean).join(' ')),
@@ -650,7 +654,7 @@ async function esitle(oku = false) {
     if (kuyruk === ilerleme) {
       if (degisti) ciz();
       if (haftaBitti && !sorun) kutla();
-      esitlemeYaz(mesaj || 'İlerleme eşitlendi.', sorun);
+      esitlemeYaz(mesaj || (kuyruk.liste().length ? 'Sunucu onayı bekleniyor.' : 'İlerleme eşitlendi.'), sorun);
     }
   }
 }
@@ -1654,20 +1658,28 @@ async function isaretle(h, gun, yeniDurum, zorluk) {
   });
   const hafta = () => sira.uygula(durum.program).haftalar.find(x => x.no === h.no), bitti = !h.tamam && hafta().tamam;
   ciz();
-  if (bitti) kutla();
   const sonuc = await kayit;
   if (!sonuc) return;
   const { cevap, yenisiVar } = sonuc;
   if (cevap && cevap.giris) return cikis(cevap.mesaj);
   if (cevap && cevap.durum) {
+    const pYeni = cevap.durum.program;
+    const gYeni = pYeni?.haftalar?.find(x => x.no === h.no)?.gunler?.[gun - 1];
+    if (pYeni?.no !== veri.program || !gYeni || (durum.ilerlemeSurumu === 1 && !gYeni.ayrinti?.islemler?.includes(veri.islem))) {
+      ciz();
+      if (!yenisiVar && pYeni?.no === veri.program && ilerleme) return ilerlemeEkle(veri);
+      return bildir('Kayıt doğrulanamadı. İlerlemeyi eşitleyin.', true);
+    }
     const once = acikSayisi();
     durum = cevap.durum;
     ciz();
     if (sira.bekleyen()) return;
+    if (gYeni.durum !== yeniDurum) return bildir('Günün kaydı değişmiş. Güncel durumu kontrol edin.', true);
+    if (bitti && pYeni.haftalar.find(x => x.no === h.no)?.tamam) kutla();
     const p = durum.program, sonraki = bitti && p && p.haftalar[h.sira];
     if (once && acikSayisi() > once) bildir('Hafta tamam. Sıradaki haftanız açıldı.');
     else if (sonraki) bildir(sonraki.acik ? 'Hafta tamam. Sıradaki haftanız açık.' : 'Hafta tamam. Sıradaki kitapçığınızı hazırlayacağım.');
-    else if (yeniDurum === 'tamamladım') bildir('Kaydedildi.');
+    else bildir(h.sira + '. hafta, gün ' + gun + ' kaydedildi.');
   } else if (!yenisiVar) {
     if (!cevap || cevap.bekle) { ciz(); return ilerlemeEkle(veri); }
     ciz();
@@ -1861,7 +1873,15 @@ function puanFormu(test, hafta, gun, bitince) {
 const buyuk = s => s[0].toLocaleUpperCase('tr') + s.slice(1);
 const isYazisi = x => x.tur && x.tur !== 'Test' ? x.tur + ': ' + x.ad : x.ad;
 const isSimgesi = x => /Hören/.test(x.ad) ? 'kulak' : /Schreiben/.test(x.ad) ? 'kalem' : /Sprechen/.test(x.ad) ? 'mikrofon' : { 'Test': 'test', 'Tekrar': 'tekrar', 'Sınav çalışması': 'hedef' }[x.tur] || 'kitap';
-const kitapcik = (url, yazi, sinif) => url ? o('a', { className: sinif || 'dugme', href: url, target: '_blank', rel: 'noopener' }, resim(simge('kitap')), yazi) : o('p', { className: 'kutu' }, 'Kitapçığınız hazırlanıyor. Hazır olunca burada açılır.');
+const kitapcik = (url, yazi, sinif) => {
+  let adres;
+  try { adres = new URL(url); } catch { /* Bağlantı henüz yok veya eksik. */ }
+  if (adres?.protocol !== 'https:' || adres.username || adres.password)
+    return o('p', {className:'kutu', role:'status'}, url
+      ? 'Kitapçık bağlantısı geçersiz. Öğretmeninize hafta numarasını bildirin.'
+      : 'Bu kitapçığın bağlantısı henüz görünmüyor. Sayfayı yenileyin. Hala açılmıyorsa öğretmeninize hafta numarasını bildirin.');
+  return o('a', {className:sinif || 'dugme', href:adres.href, target:'_blank', rel:'noopener noreferrer'}, resim(simge('kitap')), yazi);
+};
 const numaraNotu = h => h.sira !== h.no && o('p', { className: 'soluk kucuk' }, 'Kitapçığınızda bu hafta "Hafta ' + h.no + '" adıyla geçer.');
 
 /** Üstteki kart değişince görünür kalsın, ekran okuyucu da yeni kartı okusun */
@@ -1880,6 +1900,24 @@ function gunKarti(h, i, plan) {
     o('h2', {}, baslik),
     o('p', {className:'ipucu'}, 'Alıştırmalarınızı cevap anahtarıyla kontrol edin. Her hafta en az bir yazı ve bir konuşma kaydı gönderin. ',
       o('button',{type:'button',className:'duz',onclick:()=>sekmeAc(2)},'Çalışmalarım bölümünde gün ve bölümü görün')),
+    o('details', {}, o('summary', {}, 'Kitapçık ve dersler nasıl kullanılır?'),
+      o('p', {}, 'Haftalık dosyada Hafta ' + h.sira + ' · Gün ' + gun + ' başlığını bulun. Bir sonraki gün veya cevaplar başladığında durun. Videoda yalnız belirtilen dakikaları izleyin.'),
+      o('p', {}, durum.program.yol === 'sinav'
+        ? 'Bu planda sınav görevlerini izleyin. Ayrıca modül ilerletmeniz beklenmez.'
+        : 'Gün listesinde belirtilen modül ve beceri görevlerini yapın. Video için kursunuzdaki ders adını bulun. Kitapçık dışında ek kelime tekrarı isteğe bağlıdır.'),
+      o('p', {}, 'Canlı ders için ders takviminizi kontrol edin. Katılamazsanız kayıt erişimini öğretmeninize sorun. Eksik çalıştığınız seviye hedefinizi değiştirmez.'),
+      o('p', {}, 'Dosya açılmıyorsa veya izin isteniyorsa hafta numarasını ve hata metnini öğretmeninize bildirin. PIN paylaşmayın.')),
+    o('details', {}, o('summary', {}, 'Takılırsam nasıl çalışayım?'),
+      o('p', {}, 'Önce örneği kullanın. İpucu veya sözlük kullandıysanız bunu not edin. Sonra örneği kapatıp yeni bir cümle kurun. Küçük bir hata için bütün günü tekrarlamanız gerekmez.'),
+      o('p', {}, 'Yazı için önce kime yazdığınızı ve amacınızı belirleyin. Örneğin randevu değişikliğinde selam, neden, yeni saat ve kapanış yazın.'),
+      o('p', {lang:'de'}, durum.program.program?.endsWith('-a1') ? 'Hallo Mia, ich habe heute keine Zeit. Geht es morgen um zehn? Viele Grüße, Alex' : 'Liebe Mia, ich kann heute nicht kommen, weil ich arbeiten muss. Können wir uns morgen um zehn treffen? Viele Grüße, Alex'),
+      o('p', {}, 'Şimdi nedeni ve saati değiştirip yeniden yazın. Asıl görevde yönergede istenen her noktaya değinin. Cevap anahtarıyla kontrol edin. Gönderilecek yazı ve konuşmayı Çalışmalarım bölümünde bulun.'),
+      o('p', {}, 'Videoda zorlanırsanız durdurun. Anlamadığınız dakikayı ve bir örneği not edin. Tekrar izledikten sonra aynı kalıpla bir cümle söyleyin.'),
+      o('p', {}, 'Kelimeyi artikeliyle çalışın. Örnek olarak der Tisch, die Lampe, das Buch. Şimdi listeyi kapatın ve eksik kelimeyi artikeliyle söyleyin. Hier ist … (kitap).'),
+      o('details', {}, o('summary', {}, 'Kelime yanıtını göster'), o('p', {lang:'de'}, 'Hier ist das Buch.')),
+      o('p', {}, 'Modül sonunda zorlandığınız bir kalıbı seçin. Örneğin arkadaşınıza "Hast du Zeit?", öğretmeninize "Haben Sie Zeit?" diye sorun. Örneği kapatıp yarın için iki soru kurun. Yeni modüle geçişi öğretmeninizle değerlendirin.'),
+      durum.program.program === 'osd-a1' && o('p', {}, 'Resim anlatma için kitapçığınızda Sprechen 2 görevini arayın. Görsel varsa önce kişiyi, sonra yeri ve eylemi söyleyin. Örnek "Ein Mann sitzt im Park."'),
+      durum.program.program === 'osd-a2' && o('p', {}, 'Konuşma görevinde konu ve rol kartını takip edin. Resim anlatımını her hafta beklemeyin. Size uygun ek çalışmayı öğretmeninize sorun.')),
     plan && gunlukKart07(plan, durum.program?.yol==='sinav'),
     h.odak?.length ? o('p', { className: 'not' }, h.odak[i % h.odak.length]) : null,
     // Süreler yaklaşıktır, birkaç dakikalık fark öğrenciye söylenmez
