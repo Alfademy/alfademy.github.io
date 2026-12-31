@@ -776,7 +776,7 @@ function gunBildir(h, i, kagit = false) {
     o('h2', { id: 'bildirim-baslik' }, 'Günlük bildirim')),
     o('button', { type: 'button', className: 'kapat', 'aria-label': 'Kapat', onclick: () => pencere.close() }, '×')),
   zaman, grup('Ne kadarını bitirdiniz?', satir(tam, yarim)), isler,
-  grup('Kaç dakika çalıştınız?', satir(sureler, dakika)), beceri, zorlukGrubu,
+  grup('Bugün kitapçık için kaç dakika çalıştınız?', o('p',{className:'soluk'},'Yalnız planınızdaki işleri sayın. Örneğin 60 dakika canlı ders ve 30 dakika kitapçık çalıştıysanız 30 seçin.'), satir(sureler, dakika)), beceri, zorlukGrubu,
   o('footer', {}, aciklama, kaydet));
   tarih.addEventListener('invalid', () => { zaman.open = true; });
   pencere.append(form);
@@ -958,7 +958,7 @@ function gunlukKart07(plan) {
   const form = o('form', { onsubmit:e => {
     e.preventDefault();
     uygula({ ilk:plan.bugun, son:gunEkle_(plan.bugun,Number(aralik.value)-1), dk:sure.valueAsNumber });
-  } }, o('label',{},'Günlük dakika',sure), o('label',{},'Bugünden itibaren',aralik),
+  } }, o('label',{},'Kitapçığa kalan dakika',sure), o('label',{},'Bugünden itibaren',aralik),
     o('button',{type:'submit',className:'dugme'},'Planı güncelle'),
     etkin && o('button',{type:'button',className:'yan',onclick:()=>uygula(null)},'Normal süreye dön'));
   return o('div',{className:'takvim07'},
@@ -973,7 +973,8 @@ function gunlukKart07(plan) {
     sorun && o('p',{className:'not'},sorun),
     risk && o('p',{className:'not'},'Açık çalışmalarınız sınava yetişmeyebilir. Öğretmeninizle görüşün.'),
     o('details',{},o('summary',{},'Süremi ayarla ve planı gör'),
-      o('p',{className:'soluk'},'Bu cihazda geçerlidir. Çalışamayacağınız günler için 0 yazın.'),form,
+      o('p',{className:'soluk'},'Dersler ve kitapçık dışındaki videolar bittikten sonra kalan süreyi yazın. Örneğin 4 saatin 2 saati derse ve videoya gidiyorsa 120 yazın. Kitapçıkta istenen videoları tekrar çıkarmayın.'),
+      o('p',{className:'soluk'},'Bu ayar yalnız bu cihazda geçerlidir. Çalışamayacağınız günler için 0 yazın. Kalıcı değişiklik için Program bilgileriniz bölümünden bana yazın.'),form,
       o('p',{},'Açık kitapçıklarınız için tahmini takvim' + (plan.hiz !== 1 ? ' · Çalışma hızınıza göre uyarlandı' : '')),
       plan.tahmin && o('p',{},'Kalan süreyi işaretlediğiniz işler ve bildirdiğiniz süreye göre tahmin ettik.'),
       o('ol',{},satirlar.map(s=>o('li',{},o('b',{},tarih(s.tarih) + ' · ' + s.dk + ' dk'),o('br'),s.ad + ' · ' + s.konu,
@@ -1887,7 +1888,8 @@ function gunKarti(h, i, plan) {
       kitapcik(h.kitapcik, 'Kitapçığı aç', 'yan'),
       o('button', { type: 'button', className: 'dugme', onclick: () => gunBildir(h, i) }, 'Günü bildir')),
     o('button', { type: 'button', className: 'duz kagit-yolu', onclick: () => gunBildir(h, i, true) }, 'Kağıtta çalıştım'),
-    (isler.length > 1 || isYazisi(isler[0]) !== baslik) && gorevKartlari(h, i),
+    (isler.length > 1 || isYazisi(isler[0]) !== baslik) ? gorevKartlari(h, i) :
+      videoIpucu(isler[0],durum.program?.program) && o('p',{className:'ipucu'},videoIpucu(isler[0],durum.program?.program)),
     o('div', { className: 'dugmeler' },
       g.testler.length > 0 && o('p', { className: 'soluk kucuk' }, 'Testi süre tutarak çözün. Bitirince puanınızı da soracağım.'),
       o('button', { type: 'button', className: 'duz', id: 'odakla', 'aria-pressed': 'false', onclick: () => odak(!bul('sayfa').classList.contains('odak')) }, 'Odaklan'),
@@ -2229,10 +2231,25 @@ function panelYaz(p,acik,simdi,h,yer) {
   bolum('profil',[durum.hitap,p?.ad,p?.gun,p?.dakika,p?.calismaGunleri,p?.sinav,p?.yol],()=>[
     o('h3',{},'Program bilgileriniz'),satirYaz('Hitap',durum.hitap),
     p && [satirYaz('Program',p.ad),satirYaz('Çalışma türü',YOL_ADLARI[p.yol]),
-      satirYaz('Haftalık',p.gun+' gün'),p.dakika>0 && satirYaz('Günlük',p.dakika+' dakika'),
+      satirYaz('Haftalık',p.gun+' gün'),p.dakika>0 && [satirYaz('Günlük kitapçık',p.dakika+' dakika'),
+      o('p',{},'Bu süreye canlı ders, ders kaydı veya kitapçık dışında izlediğiniz videolar dahil değildir.'),
+      o('p',{},'Örneğin 4 saatin 1 saati derse, 1 saati videoya gidiyorsa kitapçık için 120 dakika kalır. Toplam süreyi seçtiyseniz aşağıdan bana yazın. Yalnızca kitapçığa ayırabileceğiniz süreyi belirtin.')],
       p.calismaGunleri.length>0 && satirYaz('Günler',p.calismaGunleri.join(', ')),p.sinav && satirYaz('Sınav',tarih(p.sinav,true))],
     whatsapp('Değişiklik için bana yazın')
   ]);
+}
+
+const VIDEO_ODAK = {"a1":{"Das Alphabet":"Adınızı heceleyen birini dinlediğinizi düşünün. Örneğin Ali için A, L ve I harflerinin adlarını duyarsınız. Yazı göndermeniz gerekmiyor.","Die Zahlen und Jahreszahlen":"13 (dreizehn) ve 30 (dreißig) örneğindeki gibi sayıların sonlarını dinleyin. Hangisi -zig ile bitiyor?","Sözlük kullanımı":"Sözlükte Tisch sözcüğünü bulun. Yanındaki der, sözcüğün artikelidir.","nicht ve kein":"Ich habe kein Auto ve Ich komme nicht örneklerini karşılaştırın. Auto sözcüğünden önce hangisi geliyor?","Personalpronomen":"Anna kommt ve Sie kommt cümlelerinde Anna yerine hangi sözcüğün kullanıldığını bulun.","Das Verb und Konjugation":"Kişi değişince fiilin sonunu dinleyin. Örneğin ich spiele ve du spielst arasındaki farkı bulun.","Das Nomen":"Bir ismin tekil ve çoğul biçimini karşılaştırın. Örneğin der Tisch ve die Tische arasında ne değişti?","Der Artikel":"Bir isim duyduğunuzda önündeki sözcüğü de dinleyin. Örneğin die Tasche ifadesinde artikel die.","Der einfache Satz":"Heute lerne ich Deutsch örneğinde ikinci sırada lerne var. Videoda benzer bir cümlede fiili bulun.","Modalverben":"Ich kann schwimmen örneğinde kann ikinci sırada, schwimmen sonda. Bir örnekte iki fiilin yerini bulun.","Kasus, Part 1":"Der Mann kommt örneğindeki der sözcüğünü tablonun Nominativ satırında bulun.","Kasus, Part 2":"Ich sehe den Mann örneğindeki den sözcüğünü tablonun Akkusativ satırında bulun.","Präfixverben":"Ich stehe um sieben Uhr auf örneğinde auf sona gidiyor. Videoda ayrılan bir ön eki dinleyin.","Perfekt und Partizip 2":"Ich habe gelernt örneğinde habe ile gelernt birlikte geçmişi anlatıyor. Benzer bir örnekte iki parçayı bulun.","Mail nasıl yazılır?":"Bir arkadaşınıza yazarken Hallo Lena, bir öğretmene yazarken Sehr geehrte Frau Weber diyebilirsiniz. Hitabı kime göre seçtiğinizi düşünün.","Imperativ":"Komm bitte ve Kommen Sie bitte örneklerini karşılaştırın. Hangisinde Sie kullanılıyor?","Futur 1":"Ich werde morgen arbeiten örneğinde werde ve arbeiten nerede? Bir örnekte iki fiili bulun."},"a2":{"Sözlük kullanımı":"Bank sözcüğü banka veya oturma sırası anlamına gelebilir. Örnek cümlede para mı yoksa oturmak mı anlatılıyor?","Wechselpräpositionen":"Im Park (parkta) ile in den Park (parka) ifadelerini karşılaştırın. Hangisi nereye sorusunu yanıtlıyor?","Mail nasıl yazılır?":"Bir davete verilen yanıtta önce teşekkür, sonra kabul veya ret cümlesini bulun.","Präpositionen mit Akkusativ":"Für den Kurs örneğinde für sonrasında den geliyor. Videoda für ile kullanılan bir isim bulun.","Präpositionen mit Dativ":"Mit dem Bus örneğinde mit sonrasında dem geliyor. Videoda mit ile kullanılan bir isim bulun.","Adjektive":"Ein roter Pullover ile eine rote Jacke örneklerinde sıfatın sonunu karşılaştırın.","Verben mit Präpositionen":"Ich warte auf den Bus örneğinde warten ile auf birlikte kullanılıyor. Bir fiili edatıyla birlikte dinleyin.","Reflexive Verben":"Ich freue mich ve du freust dich örneklerinde mich yerine hangi sözcüğün geldiğini bulun.","Kasus, Part 1":"Der Mann hilft dem Kind örneğinde kim yardım ediyor, kime yardım ediliyor? İki ismin önündeki artikellere bakın.","Kasus, Part 2":"Ich sehe den Mann ve ich helfe dem Mann örneklerinde den ile dem arasındaki farkı bulun.","Ergänzungssätze":"Yan cümlede fiili bulun. Ich glaube, dass er kommt örneğinde kommt en sonda.","N-Deklination, Part 1":"Der Student ile den Studenten örneklerini karşılaştırın. İkinci örnekteki -en ekini bulun.","N-Deklination, Part 2":"Der Junge ve mit dem Jungen örneklerinde Junge sözcüğünün ne zaman ek aldığına bakın.","Genitiv":"Das Fahrrad meiner Schwester örneğinde aitlik bildiren sözcükleri bulun. Bisiklet kimin?","Präteritum":"Ich bin müde ve ich war müde örneklerinden hangisi geçmiş zaman bildiriyor? Fiili dinleyin.","Relativsätze":"İlgi zamirinin hangi ismi anlattığını bulun. Das ist die Frau, die hier wohnt örneğinde ikinci die, Frau sözcüğüne bağlanır."}};
+function videoIpucu(x, program) {
+  if (x.tur !== 'Modül adımı') return '';
+  const odak = VIDEO_ODAK[String(program || '').toLowerCase().split('-').pop()];
+  if (!odak) return '';
+  const dersler = x.ad.split(' · ').map(ad=>ad.split(' + ')[0].replace(/ \([\d/, ]+\)$/, ''));
+  const ipucu = dersler.flatMap(ad=>ad==='Kasus, Part 1 ve 2' ? ['Kasus, Part 1','Kasus, Part 2'] : [ad])
+    .filter(ad=>Object.hasOwn(odak,ad)).map(ad=>odak[ad]);
+  if (!ipucu.length) return '';
+  return 'Videoyu izlerken şu örneğe bakın. '+ipucu.join(' ') +
+    ' Ayrıca kural yazmanız gerekmiyor. Kitapçıkta bu adım için tablo veya alıştırma varsa onu da tamamlayın.';
 }
 
 // Günlük görev kartları, bekleyen haftanın nedeni, öğretmen cevabı ve gelişim ekranının somut bölümleri. Yeni kayıt açmaz, yalnız sayfadaki veriyi kullanır.
@@ -2255,7 +2272,7 @@ function gorevKartlari(h, i) {
         [...liste.querySelectorAll('input')][isler.indexOf(x)].focus();
       } });
       return o('li', { className: bitti ? 'bitti' : x === sirada ? 'sirada' : '' }, o('label', {}, kutu, resim(simge(isSimgesi(x))),
-        o('span', {}, x === sirada && o('span', { className: 'ustetiket' }, 'Sıradaki iş'), o('span', { className: 'is' }, ad), !bitti && AMACLAR[x.tur] && o('span', { className: 'ipucu' }, 'Amacı: ' + AMACLAR[x.tur]))),
+        o('span', {}, x === sirada && o('span', { className: 'ustetiket' }, 'Sıradaki iş'), o('span', { className: 'is' }, ad), !bitti && AMACLAR[x.tur] && o('span', { className: 'ipucu' }, videoIpucu(x, durum.program?.program || durum.program?.ad) || 'Amacı: ' + AMACLAR[x.tur]))),
         !bitti && o('button', { type: 'button', className: 'duz', 'aria-label': 'Yardım isteyin: ' + ad, onclick: () => soruyaGit(h, h.sira + '. hafta, Gün ' + (i + 1) + ', ' + ad + ': ') }, 'Yardım isteyin'));
     }));
     const biten = isler.filter((_, n) => bittiMi(n));
