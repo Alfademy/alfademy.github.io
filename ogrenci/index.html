@@ -776,7 +776,7 @@ function gunBildir(h, i, kagit = false) {
     o('h2', { id: 'bildirim-baslik' }, 'Günlük bildirim')),
     o('button', { type: 'button', className: 'kapat', 'aria-label': 'Kapat', onclick: () => pencere.close() }, '×')),
   zaman, grup('Ne kadarını bitirdiniz?', satir(tam, yarim)), isler,
-  grup('Bugün kitapçık için kaç dakika çalıştınız?', o('p',{className:'soluk'},'Yalnız planınızdaki işleri sayın. Örneğin 60 dakika canlı ders ve 30 dakika kitapçık çalıştıysanız 30 seçin.'), satir(sureler, dakika)), beceri, zorlukGrubu,
+  grup(durum.program?.yol==='sinav'?'Bugün sınav hazırlığı için kaç dakika çalıştınız?':'Bugün kitapçık için kaç dakika çalıştınız?', o('p',{className:'soluk'},durum.program?.yol==='sinav'?'Sadece bugünkü sınav görevlerine ayırdığınız süreyi yazın.':'Yalnız planınızdaki işleri sayın. Örneğin 60 dakika canlı ders ve 30 dakika kitapçık çalıştıysanız 30 seçin.'), satir(sureler, dakika)), beceri, zorlukGrubu,
   o('footer', {}, aciklama, kaydet));
   tarih.addEventListener('invalid', () => { zaman.open = true; });
   pencere.append(form);
@@ -934,7 +934,7 @@ function ayarOku07(no) {
   try { return JSON.parse(localStorage.getItem('lp-sure-1-' + no)); } catch { return null; }
 }
 
-function gunlukKart07(plan) {
+function gunlukKart07(plan, sinav=false) {
   const { no, normal, etkin, satirlar, harcanan, sorun, risk } = plan;
   const bugunku = satirlar.filter(s => s.tarih === plan.bugun);
   const toplam = bugunku.reduce((n,s) => n + s.dk, 0);
@@ -958,7 +958,7 @@ function gunlukKart07(plan) {
   const form = o('form', { onsubmit:e => {
     e.preventDefault();
     uygula({ ilk:plan.bugun, son:gunEkle_(plan.bugun,Number(aralik.value)-1), dk:sure.valueAsNumber });
-  } }, o('label',{},'Kitapçığa kalan dakika',sure), o('label',{},'Bugünden itibaren',aralik),
+  } }, o('label',{},sinav?'Sınav hazırlığı (dk)':'Kitapçığa kalan dakika',sure), o('label',{},'Bugünden itibaren',aralik),
     o('button',{type:'submit',className:'dugme'},'Planı güncelle'),
     etkin && o('button',{type:'button',className:'yan',onclick:()=>uygula(null)},'Normal süreye dön'));
   return o('div',{className:'takvim07'},
@@ -973,7 +973,7 @@ function gunlukKart07(plan) {
     sorun && o('p',{className:'not'},sorun),
     risk && o('p',{className:'not'},'Açık çalışmalarınız sınava yetişmeyebilir. Öğretmeninizle görüşün.'),
     o('details',{},o('summary',{},'Süremi ayarla ve planı gör'),
-      o('p',{className:'soluk'},'Dersler ve kitapçık dışındaki videolar bittikten sonra kalan süreyi yazın. Örneğin 4 saatin 2 saati derse ve videoya gidiyorsa 120 yazın. Kitapçıkta istenen videoları tekrar çıkarmayın.'),
+      o('p',{className:'soluk'},sinav?'Yalnızca sınav çalışmaları için ayıracağınız dakikayı yazın.':'Dersler ve kitapçık dışındaki videolar bittikten sonra kalan süreyi yazın. Örneğin 4 saatin 2 saati derse ve videoya gidiyorsa 120 yazın. Kitapçıkta istenen videoları tekrar çıkarmayın.'),
       o('p',{className:'soluk'},'Bu ayar yalnız bu cihazda geçerlidir. Çalışamayacağınız günler için 0 yazın. Kalıcı değişiklik için Program bilgileriniz bölümünden bana yazın.'),form,
       o('p',{},'Açık kitapçıklarınız için tahmini takvim' + (plan.hiz !== 1 ? ' · Çalışma hızınıza göre uyarlandı' : '')),
       plan.tahmin && o('p',{},'Kalan süreyi işaretlediğiniz işler ve bildirdiğiniz süreye göre tahmin ettik.'),
@@ -1880,7 +1880,7 @@ function gunKarti(h, i, plan) {
     o('h2', {}, baslik),
     o('p', {className:'ipucu'}, 'Alıştırmalarınızı cevap anahtarıyla kontrol edin. Her hafta en az bir yazı ve bir konuşma kaydı gönderin. ',
       o('button',{type:'button',className:'duz',onclick:()=>sekmeAc(2)},'Çalışmalarım bölümünde gün ve bölümü görün')),
-    plan && gunlukKart07(plan),
+    plan && gunlukKart07(plan, durum.program?.yol==='sinav'),
     h.odak?.length ? o('p', { className: 'not' }, h.odak[i % h.odak.length]) : null,
     // Süreler yaklaşıktır, birkaç dakikalık fark öğrenciye söylenmez
     !plan && butce && g.dk - butce >= 10 ? o('p', { className: 'not' }, 'Bugünkü çalışma bu haftanın günlük planını ' + (g.dk - butce) + ' dakika aşıyor. ' + (g.testler.length ? 'Testi tek oturumda çözebilmek için bu süreyi önceden ayırın.' : 'Programım bölümünden bitirdiğiniz işleri ayrı ayrı kaydedebilirsiniz.')) : null,
@@ -2231,9 +2231,9 @@ function panelYaz(p,acik,simdi,h,yer) {
   bolum('profil',[durum.hitap,p?.ad,p?.gun,p?.dakika,p?.calismaGunleri,p?.sinav,p?.yol],()=>[
     o('h3',{},'Program bilgileriniz'),satirYaz('Hitap',durum.hitap),
     p && [satirYaz('Program',p.ad),satirYaz('Çalışma türü',YOL_ADLARI[p.yol]),
-      satirYaz('Haftalık',p.gun+' gün'),p.dakika>0 && [satirYaz('Günlük kitapçık',p.dakika+' dakika'),
+      satirYaz('Haftalık',p.gun+' gün'),p.dakika>0 && (p.yol==='sinav' ? [satirYaz('Günlük sınav hazırlığı',p.dakika+' dakika'),o('p',{},'Bu süre yalnız sınav çalışmaları içindir. Sürenizi kalıcı olarak değiştirmek için bana yazın.')] : [satirYaz('Günlük kitapçık',p.dakika+' dakika'),
       o('p',{},'Bu süreye canlı ders, ders kaydı veya kitapçık dışında izlediğiniz videolar dahil değildir.'),
-      o('p',{},'Örneğin 4 saatin 1 saati derse, 1 saati videoya gidiyorsa kitapçık için 120 dakika kalır. Toplam süreyi seçtiyseniz aşağıdan bana yazın. Yalnızca kitapçığa ayırabileceğiniz süreyi belirtin.')],
+      o('p',{},'Örneğin 4 saatin 1 saati derse, 1 saati videoya gidiyorsa kitapçık için 120 dakika kalır. Toplam süreyi seçtiyseniz aşağıdan bana yazın. Yalnızca kitapçığa ayırabileceğiniz süreyi belirtin.')]),
       p.calismaGunleri.length>0 && satirYaz('Günler',p.calismaGunleri.join(', ')),p.sinav && satirYaz('Sınav',tarih(p.sinav,true))],
     whatsapp('Değişiklik için bana yazın')
   ]);

@@ -251,7 +251,9 @@
 
     <section data-adim="3" class="gir" hidden>
       <h1 tabindex="-1">Zamanınız</h1>
-      <fieldset data-alan="dakika"><legend>Derslerden sonra kitapçığa ne kadar zamanınız kalıyor?</legend>
+      <fieldset data-alan="dakika"><legend id="sureSorusu">Derslerden sonra kitapçığa ne kadar zamanınız kalıyor?</legend>
+        <p id="sinavAciklama" hidden>Bu programda modül ilerlemesi yok. Yalnızca sınav görevleri ve denemeler için ayıracağınız süreyi seçin. Örneğin 3 saatinizin 1 saati başka bir derse gidiyorsa 2 saat seçin.</p>
+        <div id="modulHesabi">
         <p>Bir çalışma gününüzü düşünün. Önce toplam zamanınızı seçin. Sonra bu sürenin içinde kalan dersleri ve videoları çıkaralım.</p>
         <p><b>Örnek</b> · 4 saat toplam − 1 saat modül videosu − 1 saat ders = <b>2 saat kitapçık</b></p>
         <p class="soluk kucuk">Kitapçığın içinde görev olarak verilen videolar zaten plana dahildir. Bunları tekrar çıkarmayın. Bir dersi yalnız bir kez sayın.</p>
@@ -259,10 +261,10 @@
           <label>1. Dersler dahil toplam Almanca süreniz<select id="toplamSure" style="display:block;width:100%;padding:10px;font:inherit"></select></label>
           <label>2. Bunun ne kadarı kitapçık dışındaki modül videolarına gidiyor?<select id="videoSure" style="display:block;width:100%;padding:10px;font:inherit"></select></label>
           <label>3. Bunun ne kadarı canlı veya kayıttan derslere gidiyor?<select id="dersSure" style="display:block;width:100%;padding:10px;font:inherit"></select></label>
-          <strong id="kalanSure" aria-live="polite"></strong>
-        </div>
+        </div></div>
+        <strong id="kalanSure" aria-live="polite"></strong>
         <div id="planSecimi" hidden>
-          <p><b>4. Günlük kitapçık süreniz</b> · İsterseniz daha kısa bir süre seçin.</p>
+          <p id="modulBaslik"><b>4. Günlük kitapçık süreniz</b> · İsterseniz daha kısa bir süre seçin.</p>
           <div class="secenekler"></div>
           <label style="display:flex;gap:10px;align-items:start;padding:14px;border:2px solid var(--vurgu);border-radius:12px">
             <input type="checkbox" id="netOnay" autocomplete="off" style="width:22px;height:22px;flex:none">
@@ -619,7 +621,7 @@ function sureYaz() {
   if (imza === sureImzasi) return;
   sureImzasi = imza;
   if (!s) return kutu.replaceChildren();
-  const tempo = 'Haftada ' + b.gun + ' gün, kitapçık için günde ' + saat(b.dakika), ikiKur = s.destek ? 'A1 destekli A2 sınav hazırlığınız' : s.ikiKur ? 'A1 ve A2 programı birlikte' : 'Programınız', ic = [];
+  const tempo = 'Haftada ' + b.gun + (sinavSuresi()?' gün, sınav hazırlığı için günde ':' gün, kitapçık için günde ') + saat(b.dakika), ikiKur = s.destek ? 'A1 destekli A2 sınav hazırlığınız' : s.ikiKur ? 'A1 ve A2 programı birlikte' : 'Programınız', ic = [];
   if (s.yeter) {
     ic.push(kalin(s.kalan === null ? ikiKur + ' yaklaşık ' + s.hafta + ' hafta sürer.' : s.sikisik ? 'Sınavınıza yetişir, ama zaman dar.' : 'Sınavınıza rahat yetişir. ' + ikiKur + ' yaklaşık ' + s.hafta + ' hafta sürer.'));
     if (s.sikisik) ic.push('Sınavınıza ' + s.kalan + ' tam hafta var. Bütün çalışmalar, denemeler ve tekrarlar için ' + s.hafta + ' hafta gerekir, bu yüzden bir bölümünü çıkarırım. Daha çok zaman ayırabilirseniz bunlar da programa girer.');
@@ -747,7 +749,7 @@ function kontrolYaz() {
   bul('kontrol').replaceChildren(adres,
     bol(1, 'Kişisel bilgiler', {'Ad soyad':b.ad, Hitap:b.hitap, 'E-posta':b.eposta, WhatsApp:b.whatsapp}),
     bol(2, 'Kurs ve hedef', {Kur:b.kur+' · Modül '+b.modul, Hedef:b.hedef, Program:b.hazirlik, Sınav:b.kurum, Tarih:b.tarih && uzunTarih(b.tarih)}),
-    bol(3, 'Çalışma düzeni', {'Dersler dahil toplam':sureMetni(+bul('toplamSure').value), 'Video ve ders':sureMetni(+bul('videoSure').value + +bul('dersSure').value), 'Günlük kitapçık':sureMetni(b.dakika), Günler:b.gunler.join(', ') || 'Değişiyor', 'Haftalık kitapçık':b.gun+' gün · '+Math.floor(dk/60)+' saat'+(dk%60?' '+dk%60+' dakika':''), 'Canlı ders':b.canli.join(', '), ...tahminOzeti(b, sureHesapla(b, SURELER, bugun()))}),
+    bol(3, 'Çalışma düzeni', {...(sinavSuresi()?{'Günlük sınav hazırlığı':sureMetni(b.dakika)}:{'Dersler dahil toplam':sureMetni(+bul('toplamSure').value), 'Video ve ders':sureMetni(+bul('videoSure').value + +bul('dersSure').value), 'Günlük kitapçık':sureMetni(b.dakika)}), Günler:b.gunler.join(', ') || 'Değişiyor', [sinavSuresi()?'Haftalık sınav hazırlığı':'Haftalık kitapçık']:b.gun+' gün · '+Math.floor(dk/60)+' saat'+(dk%60?' '+dk%60+' dakika':''), 'Canlı ders':b.canli.join(', '), ...tahminOzeti(b, sureHesapla(b, SURELER, bugun()))}),
     bol(4, 'Zorlandığınız konular', {Konular:b.zor.join(', ') || 'Seçilmedi', Not:b.not}));
 }
 function gitDugmesi(n, yazi, duzenle) {
@@ -781,7 +783,7 @@ function hatalariGoster(hatalar) {
 function denetle() {
   const hatalar = Object.entries(hatalariBul(oku(), SECENEKLER, KONULAR, bugun())).filter(([ad]) => denenen.has(Number(alan(ad).closest('[data-adim]').dataset.adim)));
   if (denenen.has(3) && !hatalar.some(([ad])=>ad==='dakika') && !bul('netOnay').checked)
-    hatalar.push(['dakika','Dersler dışında kitapçığa ayırabileceğiniz süreyi onaylayın.']);
+    hatalar.push(['dakika',sinavSuresi()?'Sınav hazırlığına ayırdığınız süreyi onaylayın.':'Dersler dışında kitapçığa ayırabileceğiniz süreyi onaylayın.']);
   hatalariGoster(Object.fromEntries(hatalar));
   return hatalar.length;
 }
@@ -815,7 +817,7 @@ function ilkHatayaGit() {
   const n = Number(kutu.closest('[data-adim]').dataset.adim);
   if (n !== adim) adimaGit(n);
   kutu.scrollIntoView({ block: 'center' });
-  const odak = kutu.dataset.alan==='dakika' ? (zamanAlanlari.map(bul).find(x=>!x.value) || (bul('planSecimi').hidden ? bul('toplamSure') : bul('netOnay'))) : kutu.querySelector('input, textarea');
+  const odak = kutu.dataset.alan==='dakika' ? (sinavSuresi() ? (secilen('dakika').length ? bul('netOnay') : kutu.querySelector('input[name=dakika]')) : zamanAlanlari.map(bul).find(x=>!x.value) || (bul('planSecimi').hidden ? bul('toplamSure') : bul('netOnay'))) : kutu.querySelector('input, textarea');
   odak.focus({ preventScroll: true });
 }
 
@@ -850,24 +852,39 @@ function payMetni(dk) {
   const mola = 5*Math.round(dk/60), pay = dk===60 ? 5 : 5*Math.round(dk/40);
   return ' Normal bir günde '+(dk-mola-pay)+' dk görev, '+pay+' dk zorlanma ve düzeltme, '+mola+' dk mola. Tam denemeler için daha uzun bir oturum gerekebilir.';
 }
+const sinavSuresi = () => secilen('hazirlik')[0] === 'Yalnız sınav';
 function netHesap(yeni) {
+  const sinav = sinavSuresi(), alanSure=bul('modulHesabi');
+  const degisti=alanSure.hidden!==sinav;
+  alanSure.hidden=sinav;
+  bul('sinavAciklama').hidden=!sinav;
+  bul('modulBaslik').hidden=sinav;
+  bul('sureSorusu').textContent=sinav?'Bir çalışma gününde sınav hazırlığına ne kadar zaman ayırabilirsiniz?':'Derslerden sonra kitapçığa ne kadar zamanınız kalıyor?';
+
   const [toplam,video,ders] = zamanAlanlari.map(ad=>bul(ad).value);
   const eksik = [toplam,video,ders].includes('');
   const net = eksik ? 0 : Number(toplam)-Number(video)-Number(ders);
   const uygun = Math.max(0,...SECENEKLER.dakika.filter(n=>n<=net));
   const kutular = [...document.querySelectorAll('input[name=dakika]')];
-  const sec = yeni || !kutular.some(k=>k.checked && Number(k.value)<=net);
+  const sec = degisti || yeni || !kutular.some(k=>k.checked && Number(k.value)<=net);
   for(const k of kutular){
-    k.disabled=Number(k.value)>net;
+    k.disabled=!sinav && Number(k.value)>net;
+    if(sinav){ if(degisti) k.checked=false; continue; }
     if(sec) k.checked=Number(k.value)===uygun;
   }
   const dk = Number(secilen('dakika')[0] || 0);
-  const imza = [toplam,video,ders,dk].join('/');
+  const imza = [sinav,toplam,video,ders,dk].join('/');
   const onay = bul('netOnay');
   if(onay.dataset.secim!==imza) onay.checked=false;
   onay.dataset.secim=imza;
-  bul('planSecimi').hidden=!uygun;
+  bul('planSecimi').hidden=!sinav && !uygun;
   for(const k of kutular) k.closest('label').hidden=k.disabled;
+  onay.closest('label').hidden=!dk;
+  if(sinav){
+    bul('netOnayYazi').textContent='Her çalışma gününde sınav hazırlığına '+sureMetni(dk)+' ayırabilirim.';
+    bul('kalanSure').textContent=dk?'Sınav çalışması için '+sureMetni(dk)+'.'+payMetni(dk):'';
+    return;
+  }
   bul('netOnayYazi').textContent = 'Dersler ve ayrıca izlediğim videolar bittikten sonra kitapçık için her çalışma gününde '+sureMetni(dk)+' ayırabilirim.';
   bul('kalanSure').textContent = eksik ? 'Üç süreyi de seçin. Dersiniz olmayan günler için "Yok" seçebilirsiniz.' :
     net<0 ? 'Video ve ders süreleri toplam sürenizi aşıyor. Seçimlerinizi kontrol edin.' :
