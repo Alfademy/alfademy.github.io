@@ -2970,7 +2970,7 @@ function gunKarti(h, i, plan) {
       o('p', {}, durum.program.yol === 'sinav'
         ? 'Bu planda sınav görevlerini izleyin. Ayrıca modül ilerletmeniz beklenmez.'
         : 'Gün listesinde belirtilen modül ve beceri görevlerini yapın. Video için kursunuzdaki ders adını bulun. Kitapçık dışında ek kelime tekrarı isteğe bağlıdır.'),
-      o('p', {}, 'Canlı ders için ders takviminizi kontrol edin. Katılamazsanız kayıt erişimini öğretmeninize sorun. Eksik çalıştığınız seviye hedefinizi değiştirmez.'),
+      o('p', {}, 'Canlı ders için ders takviminizi kontrol edin. Katılamazsanız dersin kaydını kurs hesabınızla izleyebilirsiniz. Eksik çalıştığınız seviye hedefinizi değiştirmez.'),
       o('p', {}, 'Dosya açılmıyorsa veya izin isteniyorsa hafta numarasını ve hata metnini öğretmeninize bildirin. PIN paylaşmayın.')),
     destekBolumu(h, i),
     plan && gunlukKart07(plan, durum.program?.yol==='sinav'),
@@ -3318,15 +3318,30 @@ const kurallar = p => o('ul', {},
 /** Haftanın uygun canlı dersleri. Saati geçen ders, sayfa eski veriyle açık kalsa da görünmez. */
 const kalanDersler = () => {
   const simdi = bugun() + new Date().toLocaleTimeString('de-DE', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }).replace(':', '.');
-  return (durum.dersler || []).filter(x => x.tarih + x.saat > simdi);
+  return (durum.dersler || []).filter(x => !x.kayit && x.tarih + x.saat > simdi);
+};
+/** Günlere ayrılmış ders listesi */
+const dersGunleri = l => l.map(x => x.tarih).filter((t, i, h) => h.indexOf(t) === i).map(t => [
+  o('h4', {}, (t === bugun() ? 'Bugün' : gunAdi_(t)) + ', ' + tarih(t)),
+  o('ul', {}, l.filter(x => x.tarih === t).map(x => o('li', {}, o('b', {}, x.saat), o('span', { className: 'soluk' }, ' (' + x.almanya + ') '), x.ad, x.neden && o('div', { className: 'soluk kucuk' }, x.neden))))]).flat();
+/** Haftanın geçmiş dersleri. Kayıtlar kurs sitesinde öğrencinin kendi hesabıyla açılır. Önceki haftadan açık kalan sayfada geçen haftanınkiler düşer. */
+const dersKayitlari = () => {
+  const g = bugun(), pazartesi = new Date(Date.parse(g) - (new Date(g).getUTCDay() + 6) % 7 * 864e5).toISOString().slice(0, 10);
+  return (durum.dersler || []).filter(x => x.kayit && x.tarih >= pazartesi);
+};
+const kayitlarBolumu = l => {
+  const ic = [
+    o('p', { className: 'soluk' }, 'Kaçırdığınız dersin kaydını kurs hesabınızla izleyin. Kayıtlar sayfasında önce kursunuzu ve öğretmeni seçin, sonra dersi tarihinden ve adından bulun.'),
+    ...dersGunleri(l),
+    o('p', { className: 'soluk' }, 'Dersin kaydı henüz listede yoksa daha sonra yeniden bakın.'),
+    o('p', {}, o('a', { href: 'https://edu.alfademy.com/school/alfa-almanca/recordings', target: '_blank', rel: 'noopener' }, 'Ders kayıtlarını aç'))];
+  return acilir('ders-kayitlari', o('b', {}, 'Bu haftanın ders kayıtları (' + l.length + ')'), ic);
 };
 const derslerBolumu = l => [
   o('h3', {}, l.length > 1 ? 'Bu hafta size uygun canlı dersler' : 'Bu hafta size uygun canlı ders'),
   o('p', { className: 'soluk' }, (l.length > 1 ? 'İstediğinize katılın, haftada en az bir ders yeter. ' : '') + 'Dersten önce konunun videosunu izleyin.'),
-  l.map(x => x.tarih).filter((t, i, h) => h.indexOf(t) === i).map(t => [
-    o('h4', {}, (t === bugun() ? 'Bugün' : gunAdi_(t)) + ', ' + tarih(t)),
-    o('ul', {}, l.filter(x => x.tarih === t).map(x => o('li', {}, o('b', {}, x.saat), o('span', { className: 'soluk' }, ' (' + x.almanya + ') '), x.ad, x.neden && o('div', { className: 'soluk kucuk' }, x.neden))))]).flat(),
-  o('p', { className: 'soluk' }, 'Dersin saati ya da konusu değişebilir. Katılmadan önce canlı ders programına bakın. Katılamazsanız kayıt erişimini öğretmeninize sorun.'),
+  dersGunleri(l),
+  o('p', { className: 'soluk' }, 'Dersin saati ya da konusu değişebilir. Katılmadan önce canlı ders programına bakın. Katılamazsanız dersin kaydını sonra bu bölümde bulabilirsiniz.'),
   o('p', {}, o('a', { href: 'https://edu.alfademy.com/school/alfa-almanca/live/table', target: '_blank', rel: 'noopener' }, 'Canlı ders programı'))];
 
 const cizilen = {};
@@ -3714,8 +3729,8 @@ function ciz() {
   gelisimSirasi(acik, yer);
   gorunumBolumu();
   const cevap = sonCevap(acik, durum.sorular);
-  const dersler = kalanDersler();
-  bolum('dersler', [bugun(), dersler], () => dersler.length > 0 && derslerBolumu(dersler));
+  const dersler = kalanDersler(), kayitlar = dersKayitlari();
+  bolum('dersler', [bugun(), dersler, kayitlar], () => [dersler.length > 0 && derslerBolumu(dersler), kayitlar.length > 0 && kayitlarBolumu(kayitlar)]);
   bolum('geri', cevap, () => cevap && [o('h3', {}, 'Öğretmeninizin son cevabı'), o('p', { className: 'soluk' }, cevap.ad), o('p', { className: 'kutu cevap yazi' }, cevap.cevap)]);
   const deneme = p && denemeSonuclari_(p).slice(-1)[0];
   bolum('sonuc', deneme, () => deneme && [o('h3', {}, deneme.hafta ? deneme.ad + ' sonucunuz' : 'Başlangıç denemenizin sonucu'), puanCubuklari(deneme)]);
