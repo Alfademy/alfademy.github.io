@@ -354,6 +354,14 @@
   #dersler h4 { margin: 14px 0 0; font-size: 1rem; }
   #dersler ul { margin: 0; padding: 0; list-style: none; }
   #dersler li { padding: 8px 0; overflow-wrap: anywhere; }
+  .ic .kayitlar { margin: 8px 0 0; padding: 0; list-style: none; }
+  .kayitlar li { padding: 12px 0; border-top: 1px solid var(--ince); overflow-wrap: anywhere; }
+  .kayitlar audio { display: block; width: 100%; margin-top: 8px; }
+  .destekler, .destekler p { overflow-wrap: anywhere; }
+  .destekler details { margin-top: 8px; border-top: 1px solid var(--ince); }
+  .destekler h4 { margin: 14px 0 2px; font-size: 1rem; }
+  .destekler .metin { white-space: pre-line; }
+  .destekler p[lang] { padding: 10px 14px; border-radius: 12px; background: var(--acik); }
   #kontroller { border-top:4px solid var(--vurgu); overflow-wrap:anywhere; }
   #kontroller h2 { margin:0 0 12px; }
   #kontroller h3 { margin:3px 0 10px; }
@@ -1390,6 +1398,1019 @@ function rehberYaz(p, acik) {
   ]);
 }
 
+/**
+ * A1 öğrencisinin takıldığı yerde gördüğü destek. Sıra: kural, örnek, destekli deneme (soru, cevap), yardımsız deneme (yeni).
+ * konular anahtarları moduller-*.json ve Konular.gs adlarıdır. yazi, konusma, okuma ve dinleme listelerinde öğrencinin modülüne uyan son kayıt gösterilir.
+ */
+const DESTEK_A1 = {
+  konular: {
+    'Das Alphabet': {
+      modul: 1,
+      kural: 'Bir adı hecelerken her harfin Almanca adını söylersiniz. V harfinin adı "Vau", W harfinin adı "We", Z harfinin adı "Zett" olur.',
+      ornek: 'Wie heißen Sie? Ich heiße Weber: We, E, Be, E, Er.',
+      soru: 'Telefonda bir soyadı heceleniyor: "Vau, O, Ge, E, El." Soyadını yazın: ___',
+      cevap: 'Vogel',
+      yeni: 'Örneği kapatın. Kendi soyadınızı ve yaşadığınız şehrin adını Almanca harf adlarıyla sesli heceleyin.'
+    },
+    'Die Zahlen und Jahreszahlen': {
+      modul: 1,
+      kural: '21 ile 99 arasında önce birler, sonra und, en son onlar söylenir. 1999 yılına kadar yıllar yüzlükle okunur.',
+      ornek: '47: siebenundvierzig. 1986: neunzehnhundertsechsundachtzig. 2014: zweitausendvierzehn.',
+      soru: 'Yılı yazıyla tamamlayın (1978): "Das Foto ist von ___."',
+      cevap: 'Das Foto ist von neunzehnhundertachtundsiebzig.',
+      yeni: 'Örneği kapatın. 68, 86 ve 2009 sayılarını yazıyla yazın, sonra sesli okuyun.'
+    },
+    'Sözlük kullanımı': {
+      modul: 1,
+      kural: 'Sözlükte fiiller mastar biçimiyle durur ve çoğu -en ile biter. Cümlede gördüğünüz fiilin önce bu biçimini bulun.',
+      ornek: 'er wohnt: wohnen. du arbeitest: arbeiten. sie liest: lesen.',
+      soru: '"Mein Bruder spricht Deutsch" cümlesindeki fiili sözlükte hangi biçimiyle ararsınız? ___',
+      cevap: 'sprechen',
+      yeni: 'Örneği kapatın. "Er schläft", "du fährst" ve "Lena tanzt" örneklerindeki fiillerin sözlük biçimini yazın, sonra sözlükten kontrol edin.'
+    },
+    'nicht ve kein': {
+      modul: 1,
+      kural: 'Önünde ein olan ya da artikelsiz duran ismi kein ile olumsuz yaparsınız. Fiil, sıfat ve yer bilgisi için nicht kullanırsınız.',
+      ornek: 'Das ist kein Hotel. Ich wohne nicht in Köln. Das Hotel ist nicht teuer.',
+      soru: 'nicht ya da kein yazın: "Ich habe ___ Telefon. Ich arbeite ___ in Bonn."',
+      cevap: 'Ich habe kein Telefon. Ich arbeite nicht in Bonn.',
+      yeni: 'Örneği kapatın. "Das ist ein Problem", "Ich bin müde" ve "Er wohnt in Wien" cümlelerini olumsuz yapın.'
+    },
+    'Personalpronomen': {
+      modul: 1,
+      kural: 'Küçük harfli sie "o" (kadın) ya da "onlar", büyük harfli Sie resmi "siz" demektir. Cümle başında ikisi de büyük yazılır, farkı fiilden ve bağlamdan anlarsınız.',
+      ornek: 'Frau Klein ist Ärztin. Sie wohnt in Wien. Das sind Eva und Tom. Sie wohnen in Graz. Frau Klein, wohnen Sie in Wien?',
+      soru: 'Doğru zamirleri yazın: "Maria und Ben sind hier. ___ kommen aus Linz. Ben ist Arzt. ___ arbeitet in Linz."',
+      cevap: 'Maria und Ben sind hier. Sie kommen aus Linz. Ben ist Arzt. Er arbeitet in Linz.',
+      yeni: 'Örneği kapatın. Üç cümle yazın: bir kadından söz edin, iki kişiden söz edin, Herr Wolf adlı birine resmi bir soru sorun. Hepsinde sie ya da Sie kullanın.'
+    },
+    'Das Verb und Konjugation': {
+      modul: 1,
+      kural: 'Düzenli fiilde ekler ich -e, du -st, er -t olur. sein ve haben düzensizdir, yaş söylerken sein kullanılır.',
+      ornek: 'Ich bin müde und ich habe Hunger. Du bist jung und du hast Zeit. Er ist zwanzig und er hat ein Auto.',
+      soru: 'sein ya da haben fiilini çekerek yazın: "Tom ___ 30 Jahre alt. Er ___ zwei Kinder."',
+      cevap: 'Tom ist 30 Jahre alt. Er hat zwei Kinder.',
+      yeni: 'Örneği kapatın. wir ve ihr ile "müde" ve "Zeit" sözcüklerini kullanarak dört cümle yazın. Her cümlede sein mı haben mi gerektiğini kendiniz seçin.'
+    },
+    'Ünlüsü değişen fiiller': {
+      modul: 1,
+      kural: 'Bazı fiillerde ünlü yalnız du ve er, sie, es ile değişir. ich, wir ve ihr biçimlerinde değişmez.',
+      ornek: 'Ich esse Brot, du isst Reis. Ihr lest viel, Mia liest wenig.',
+      soru: 'fahren fiilini çekerek yazın: "Ich ___ Auto. Paul ___ Rad."',
+      cevap: 'Ich fahre Auto. Paul fährt Rad.',
+      yeni: 'Örneği kapatın. sprechen ve schlafen fiilleriyle ich, du ve ihr için birer cümle yazın.'
+    },
+    'Sıfatlar 1: sehr groß, zu klein': {
+      modul: 1,
+      kural: 'sein fiilinden sonra sıfat ek almaz. sehr "çok", zu ise "gereğinden fazla" demektir.',
+      ornek: 'Das Zimmer ist sehr groß. Das ist gut. Das Hotel ist zu teuer. Das ist ein Problem.',
+      soru: 'sehr ve zu sözcüklerini birer kez kullanın: "Das Buch ist ___ gut. Der Tee ist ___ heiß, ich trinke noch nicht."',
+      cevap: 'Das Buch ist sehr gut. Der Tee ist zu heiß, ich trinke noch nicht.',
+      yeni: 'Örneği kapatın. Beğendiğiniz bir şeyi sehr ile, size uymayan bir şeyi zu ile anlatan iki cümle yazın.'
+    },
+    'Das Nomen': {
+      modul: 2,
+      kural: 'Almancada her isim büyük harfle yazılır. Çoğulda artikel die olur, ismin kendisi de çoğu zaman değişir.',
+      ornek: 'das Kind, die Kinder. die Lampe, die Lampen. der Apfel, die Äpfel.',
+      soru: 'das Buch ismini doğru biçimde yazın: "Das Buch hier ist neu. Die zwei ___ dort sind alt."',
+      cevap: 'Das Buch hier ist neu. Die zwei Bücher dort sind alt.',
+      yeni: 'Örneği kapatın. das Bild, die Uhr ve der Stuhl isimlerinin çoğulunu yazın, her çoğulla kısa bir cümle kurun. Sözlükten kontrol edin.'
+    },
+    'Der Artikel': {
+      modul: 2,
+      kural: 'Bir şeyi ilk kez anarken ein ya da eine, bilinen şey için der, die, das kullanırsınız. -ung ile biten isimler die, -chen ile bitenler das alır.',
+      ornek: 'Das ist eine Wohnung. Die Wohnung ist hell. Das ist ein Mädchen. Das Mädchen heißt Ida.',
+      soru: 'İlk boşluğa ein ya da eine, ikinciye der, die ya da das yazın: "Das ist ___ Zeitung. ___ Zeitung ist von heute."',
+      cevap: 'Das ist eine Zeitung. Die Zeitung ist von heute.',
+      yeni: 'Örneği kapatın. Brötchen, Rechnung ve Löffel isimlerinin artikelini önce tahmin edin, sonra sözlükten bakın. Her isimle örnekteki gibi iki cümle yazın.'
+    },
+    'İyelik: sein, ihr, unser, meinen': {
+      modul: 2,
+      kural: 'Sahip erkekse sein, kadınsa ihr, bizsek unser kullanırsınız. Sonra gelen isim die alıyorsa sona -e eklenir.',
+      ornek: 'Das ist Paul. Seine Schwester heißt Nina und sein Hund heißt Rex. Das ist Eva. Ihre Tochter heißt Lea.',
+      soru: 'İlk boşluk Sabine için, ikincisi Jan için iyelik sözcüğü: "Sabine ist verheiratet. ___ Mann heißt Jan. Jan ist Koch. ___ Arbeit ist interessant."',
+      cevap: 'Sabine ist verheiratet. Ihr Mann heißt Jan. Jan ist Koch. Seine Arbeit ist interessant.',
+      yeni: 'Örneği kapatın. Bir kadın ve bir erkek tanıdığınızın annesini ve babasını tanıtan dört cümle yazın.'
+    },
+    'Yer edatları: in, auf, an, unter, neben': {
+      modul: 2,
+      kural: 'Bir şeyin nerede olduğunu söylerken der ve das yerine dem, die yerine der gelir. in dem kısalarak im, an dem kısalarak am olur.',
+      ornek: 'Die Katze ist unter dem Bett. Das Bild ist im Wohnzimmer. Die Lampe ist neben der Tür.',
+      soru: 'Anahtar masanın üstünde (der Tisch). Edatı ve artikeli yazın: "Der Schlüssel ist nicht in der Tasche. Er ist ___ ___ Tisch."',
+      cevap: 'Der Schlüssel ist nicht in der Tasche. Er ist auf dem Tisch.',
+      yeni: 'Örneği kapatın. Odanızdaki üç eşyanın yerini in, neben ve unter ile yazın.'
+    },
+    'Der einfache Satz': {
+      modul: 3,
+      kural: 'Düz cümlede ve wo, wann gibi bir sözcükle başlayan soruda fiil ikinci sıradadır. Evet ya da hayır diye cevaplanan soruda fiil en başa gelir.',
+      ornek: 'Am Montag arbeite ich. Wo arbeitest du am Montag? Arbeitest du auch am Dienstag?',
+      soru: 'Maria ve wohnen sözcükleriyle soruyu tamamlayın: "___ ___ in Köln?" Cevap: "Nein, Maria wohnt in Bremen."',
+      cevap: 'Wohnt Maria in Köln?',
+      yeni: 'Örneği kapatın. "Leon spielt am Freitag Fußball" cümlesi için bir evet hayır sorusu, bir de wann ile soru yazın. Sonra cümleyi "Am Freitag" ile başlatın.'
+    },
+    'Modalverben': {
+      modul: 3,
+      kural: 'können, müssen, wollen gibi fiiller çekilir ve ikinci sırada durur. Asıl fiil mastar olarak en sona gider.',
+      ornek: 'Ich muss heute lange arbeiten. Mein Bruder kann gut kochen. Wollt ihr am Abend tanzen?',
+      soru: 'müssen ve bleiben fiillerini yerleştirin: "Herr Otto ist krank. Er ___ heute zu Hause ___."',
+      cevap: 'Herr Otto ist krank. Er muss heute zu Hause bleiben.',
+      yeni: 'Örneği kapatın. İki cümle yazın: kız kardeşiniz piyano çalabiliyor (Klavier spielen), burada sigara içemezsiniz (rauchen, dürfen).'
+    },
+    'Bağlaçlar: und, aber, oder, denn': {
+      modul: 3,
+      kural: 'Bu bağlaçlardan sonra cümle sırası değişmez: önce özne, sonra fiil gelir. denn neden, aber karşıtlık bildirir.',
+      ornek: 'Ich bleibe zu Hause, denn ich bin krank. Mia ist müde, aber sie arbeitet.',
+      soru: 'aber ve denn bağlaçlarını birer kez kullanın: "Leo kommt heute nicht, ___ er muss lernen. Sein Zimmer ist klein, ___ es ist schön."',
+      cevap: 'Leo kommt heute nicht, denn er muss lernen. Sein Zimmer ist klein, aber es ist schön.',
+      yeni: 'Örneği kapatın. Bugün yapmadığınız bir işi ve nedenini denn ile yazın. Sonra aynı konuya aber ile bir cümle ekleyin.'
+    },
+    'Kasus, Part 1': {
+      modul: 4,
+      kural: 'İşi yapan Nominativ durumundadır, wer sorusuna cevap verir. Özne cümlenin başında olmayabilir, artikele bakın.',
+      ornek: 'Der Kellner bringt den Kaffee. Wer bringt den Kaffee? Der Kellner. Was bringt der Kellner? Den Kaffee.',
+      soru: '"Den Brief schreibt der Chef" cümlesini özneyle başlatın: "___ ___ schreibt ___ Brief."',
+      cevap: 'Der Chef schreibt den Brief.',
+      yeni: 'Örneği kapatın. "Den Film sieht mein Bruder" ve "Den Tisch kauft der Lehrer" cümlelerinde özneyi bulun, sonra iki cümleyi özneyle başlatarak yeniden yazın.'
+    },
+    'Kasus, Part 2': {
+      modul: 4,
+      kural: 'Akkusativ durumunda yalnız der değişir ve den olur, ein de einen olur. Dativ durumunda der ve das yerine dem, die yerine der gelir.',
+      ornek: 'Ich kaufe einen Mantel und eine Jacke. Ich helfe der Lehrerin. Ich danke dem Arzt.',
+      soru: 'der, die, das artikellerini doğru durumda yazın: "Ich suche ___ Ausweis. Ich finde nur ___ Tasche."',
+      cevap: 'Ich suche den Ausweis. Ich finde nur die Tasche.',
+      yeni: 'Örneği kapatın. der Verkäufer ismiyle iki cümle yazın: birinde ona soruyorsunuz (fragen, Akkusativ), diğerinde teşekkür ediyorsunuz (danken, Dativ).'
+    },
+    'Präfixverben': {
+      modul: 4,
+      kural: 'an-, auf-, ein-, mit- gibi ön ekler ayrılır ve cümlenin sonuna gider. be-, er-, ver-, ent- hiçbir zaman ayrılmaz.',
+      ornek: 'Der Kurs fängt um neun Uhr an. Ich rufe dich später an. Ich verstehe das Wort nicht.',
+      soru: 'Sırayla einkaufen ve bezahlen fiillerini yazın, bütün boşluklar dolsun: "Lea ___ im Supermarkt ___. Sie ___ mit Karte."',
+      cevap: 'Lea kauft im Supermarkt ein. Sie bezahlt mit Karte.',
+      yeni: 'Örneği kapatın. aufräumen, besuchen ve mitkommen fiilleriyle hafta sonunuz için üç cümle yazın.'
+    },
+    'Perfekt und Partizip 2': {
+      modul: 4,
+      kural: 'haben ya da sein ikinci sırada, Partizip en sonda durur. Bir yerden bir yere gitmeyi (fahren) ya da durum değişikliğini (aufstehen) anlatan fiiller sein alır.',
+      ornek: 'Ich habe gestern Suppe gekocht. Wir sind nach Hamburg gefahren. Hast du gut geschlafen?',
+      soru: 'Sırayla fliegen ve besuchen fiillerini Perfekt yapın: "Am Sonntag ___ Nina nach Wien ___. Dort ___ sie ihre Oma ___."',
+      cevap: 'Am Sonntag ist Nina nach Wien geflogen. Dort hat sie ihre Oma besucht.',
+      yeni: 'Örneği kapatın. Dün yaptıklarınızı gehen, lesen ve aufstehen fiilleriyle Perfekt olarak üç cümlede yazın.'
+    },
+    'Mail nasıl yazılır?': {
+      modul: 4,
+      kural: 'Önce kime yazdığınızı belirleyin: arkadaşa du, tanımadığınız yetişkine Sie. Sonra hitap, neden yazdığınız, sorunuz ve kapanış gelir.',
+      ornek: 'Sehr geehrter Herr Baumann, ich kann morgen nicht kommen, denn ich bin krank. Kann ich die Hausaufgaben per E-Mail bekommen? Mit freundlichen Grüßen Selin Kaya',
+      soru: 'Arkadaşınız Jonas için haben fiiliyle soruyu tamamlayın: "Lieber Jonas, am Freitag kann ich nicht kommen. ___ ___ am Samstag Zeit?"',
+      cevap: 'Lieber Jonas, am Freitag kann ich nicht kommen. Hast du am Samstag Zeit?',
+      yeni: 'Örneği kapatın. Öğretmeniniz Frau Lorenz için kısa bir e-posta yazın: derse geç geleceksiniz, nedenini söyleyin, bir soru sorun.'
+    },
+    'Zamirler: mich, dich, ihn': {
+      modul: 4,
+      kural: 'Akkusativ durumunda ich mich, du dich, er ihn olur. Artikeli der olan eşya için de ihn kullanırsınız.',
+      ornek: 'Der Film ist gut. Ich sehe ihn oft. Wo bist du? Ich höre dich nicht.',
+      soru: 'İsimlerin yerine zamir yazın: "Der Koffer ist schwer. Kannst du ___ tragen? Die Tasche ist leicht. Ich trage ___."',
+      cevap: 'Der Koffer ist schwer. Kannst du ihn tragen? Die Tasche ist leicht. Ich trage sie.',
+      yeni: 'Örneği kapatın. der Schlüssel, die Brille ve das Handy için "Wo ist ...? Ich suche ..." kalıbıyla üç çift cümle yazın, ikinci cümlede zamir kullanın.'
+    },
+    'mit, nach, aus, von, zu, bei, für, ohne': {
+      modul: 4,
+      kural: 'mit, nach, aus, von, zu ve bei Dativ ister. für ve ohne Akkusativ ister.',
+      ornek: 'Ich fahre mit dem Zug zu meiner Tante. Ich kaufe Blumen für meinen Vater.',
+      soru: 'der, die, das artikellerini doğru durumda yazın: "Das Geschenk ist für ___ Chef. Ich komme mit ___ Kollegin."',
+      cevap: 'Das Geschenk ist für den Chef. Ich komme mit der Kollegin.',
+      yeni: 'Örneği kapatın. Üç cümle yazın: otobüsle geliyorsunuz (der Bus), ablanızda kalıyorsunuz (bei, die Schwester), çantasız gidiyorsunuz (ohne, die Tasche).'
+    },
+    'Imperativ': {
+      modul: 5,
+      kural: 'du için fiilin -st eki düşer ve du yazılmaz, ihr için fiil aynı kalır ve ihr yazılmaz. Resmi biçimde fiil başa gelir, Sie yazılır.',
+      ornek: 'Mach bitte das Fenster zu, Ina! Wartet hier, Kinder! Nehmen Sie bitte Platz, Frau Roth!',
+      soru: 'sprechen fiilini kişiye göre yazın: "___ bitte langsam, Tim! ___ ___ bitte langsam, Herr Kern!"',
+      cevap: 'Sprich bitte langsam, Tim! Sprechen Sie bitte langsam, Herr Kern!',
+      yeni: 'Örneği kapatın. "Bana kalemi vermek" (mir den Stift geben) işini önce Mia, sonra çocuklar, sonra Frau Vogt için emir cümlesi olarak yazın.'
+    },
+    'Futur 1': {
+      modul: 5,
+      kural: 'werden çekilir ve ikinci sırada durur, asıl fiil mastar olarak en sona gider. du wirst ve er wird düzensizdir.',
+      ornek: 'Im Sommer werden wir nach Italien reisen. Du wirst die Prüfung bestehen.',
+      soru: 'Sırayla regnen ve umziehen fiillerini Futur 1 yapın: "Morgen ___ es ___. Meine Eltern ___ im Mai ___."',
+      cevap: 'Morgen wird es regnen. Meine Eltern werden im Mai umziehen.',
+      yeni: 'Örneği kapatın. Gelecek yıl için kendinizden, bir arkadaşınızdan ve ailenizden birer planı Futur 1 ile yazın.'
+    },
+    'Tarih: am ersten Mai': {
+      modul: 5,
+      kural: 'Bugünün tarihi "Heute ist der ...te", ne zaman sorusunun cevabı "am ...ten" olur. 20 ve sonrasında ekler -ste ve -sten olur. erste, dritte ve siebte düzensizdir.',
+      ornek: 'Heute ist der vierte Juni. Ich komme am achten Juni. Das Fest ist am zweiundzwanzigsten Juni.',
+      soru: 'Tarihleri yazıyla tamamlayın (3 Mart, 30 Nisan): "Der Kurs beginnt am ___ März. Er endet am ___ April."',
+      cevap: 'Der Kurs beginnt am dritten März. Er endet am dreißigsten April.',
+      yeni: 'Örneği kapatın. Bugünün tarihini, doğum gününüzü ve 7 Kasım günündeki bir randevuyu yazıyla birer cümlede yazın.'
+    },
+    'Sıfatlar 2: gern, lieber, größer als': {
+      modul: 6,
+      kural: 'İki şey farklıysa sıfat -er alır ve als gelir, eşitse so ... wie kullanılır. Bazı kısa sıfatlarda ünlü de değişir: groß, größer. gern sözcüğünün karşılaştırması lieber olur.',
+      ornek: 'Ich trinke gern Tee, aber ich trinke lieber Kaffee. Der Zug ist schneller als der Bus. Mia ist so alt wie Tom.',
+      soru: 'billig sıfatıyla tamamlayın: "Das Hemd kostet 20 Euro, die Hose kostet 35 Euro. Das Hemd ist ___ ___ die Hose."',
+      cevap: 'Das Hemd kostet 20 Euro, die Hose kostet 35 Euro. Das Hemd ist billiger als die Hose.',
+      yeni: 'Örneği kapatın. Lara 25, Finn 25, Ole 30 yaşında. alt sıfatıyla Lara ve Finn için bir, Ole ve Finn için bir karşılaştırma yazın.'
+    }
+  },
+  yazi: [
+    {
+      modul: 1,
+      kural: 'İlk mektubu küçük adımlarla yazın: selam, kendiniz hakkında üç kısa cümle, bir soru, veda. Her cümlede tek bilgi verin.',
+      ornek: 'Hallo Emma, ich heiße Deniz. Ich bin 28 Jahre alt. Ich komme aus Izmir. Ich wohne in Bonn. Ich spreche Türkisch und Englisch. Und du? Viele Grüße Deniz',
+      soru: 'Sırayla sein, kommen ve wohnen fiillerini çekerek yazın: "Hallo Lisa, ich heiße Murat. Ich ___ 35 Jahre alt. Ich ___ aus Ankara. Ich ___ in Kassel."',
+      cevap: 'Hallo Lisa, ich heiße Murat. Ich bin 35 Jahre alt. Ich komme aus Ankara. Ich wohne in Kassel.',
+      yeni: 'Örneği kapatın. Paul adlı birine kendinizi tanıtın: selam, adınız, yaşınız, geldiğiniz ve yaşadığınız yer, bir soru, veda. Sonra her cümlede fiili kontrol edin.'
+    },
+    {
+      modul: 2,
+      kural: 'Önce kişiyi adıyla tanıtın, sonraki cümlede er ya da sie ile devam edin. Kadının yakınları için ihr, erkeğin yakınları için sein kullanın.',
+      ornek: 'Lieber Max, meine Familie ist klein. Mein Mann heißt Emre. Er ist 40 Jahre alt. Unsere Tochter heißt Ela. Sie ist fünf. Ihre Katze heißt Mimi. Wie heißt deine Schwester? Viele Grüße Sibel',
+      soru: 'Zamir ve iyelik sözcüklerini yazın: "Meine Schwester heißt Derya. ___ ist Köchin. ___ Mann heißt Kai. ___ kommt aus Kiel."',
+      cevap: 'Meine Schwester heißt Derya. Sie ist Köchin. Ihr Mann heißt Kai. Er kommt aus Kiel.',
+      yeni: 'Örneği kapatın. Ailenizden iki kişiyi tanıtan altı cümlelik bir mektup yazın. İkinci cümleden sonra kişi adını tekrar etmeyin.'
+    },
+    {
+      modul: 3,
+      kural: 'Bir daveti geri çevirirken sırayla teşekkür edin, gelemeyeceğinizi söyleyin, nedenini denn ile yazın, yeni bir gün önerin.',
+      ornek: 'Liebe Nora, danke für die Einladung! Ich kann am Samstag leider nicht kommen, denn ich muss arbeiten. Bist du am Sonntag zu Hause? Dann können wir Kaffee trinken. Liebe Grüße Filiz',
+      soru: 'können ve kommen fiillerini, bir de neden bildiren bağlacı yazın: "Lieber Kai, ich ___ heute nicht ___, ___ meine Tochter ist krank."',
+      cevap: 'Lieber Kai, ich kann heute nicht kommen, denn meine Tochter ist krank.',
+      yeni: 'Örneği kapatın. Bir arkadaşınız sizi cuma akşamı yemeğe çağırdı. Teşekkür, ret, neden ve yeni gün önerisi içeren bir cevap yazın.'
+    },
+    {
+      modul: 4,
+      kural: 'Görevdeki her madde için en az bir cümle yazın ve yazdığınız maddeyi işaretleyin. Olup biteni Perfekt ile anlatın.',
+      ornek: 'Hallo Timo, ich bin in Rom. Gestern habe ich ein Museum besucht. Danach bin ich durch die Stadt gelaufen. Das Essen schmeckt sehr gut. Wann hast du Urlaub? Viele Grüße Aylin',
+      soru: 'Sırayla treffen ve gehen fiillerini Perfekt yapın: "Gestern ___ wir Freunde ___. Am Abend ___ wir ins Kino ___."',
+      cevap: 'Gestern haben wir Freunde getroffen. Am Abend sind wir ins Kino gegangen.',
+      yeni: 'Örneği kapatın. Tatilden bir arkadaşınıza yazın: neredesiniz, dün ne yaptınız, yemekler nasıl. Bir soruyla bitirin.'
+    },
+    {
+      modul: 5,
+      kural: 'Cevap mektubunda önce gelen mektuptaki soruların altını çizin, her soruya ayrı bir cümleyle cevap verin. Resmi mektupta Sie, Ihnen ve Ihr büyük yazılır.',
+      ornek: 'Sehr geehrte Frau Lindner, vielen Dank für Ihre E-Mail. Ich komme am 12. Mai um zehn Uhr. Ich werde mit dem Auto kommen. Gibt es bei Ihnen einen Parkplatz? Mit freundlichen Grüßen Onur Demir',
+      soru: 'Frau Lindner soruyor: "Wann kommen Sie? Wie viele Personen sind Sie?" Notunuz: Dienstag, 3 kişi. Sırayla edatı, yazıyla sayıyı ve resmi zamiri yazın: "Ich komme ___ Dienstag. Wir sind ___ Personen. Kann man bei ___ mit Karte bezahlen?"',
+      cevap: 'Ich komme am Dienstag. Wir sind drei Personen. Kann man bei Ihnen mit Karte bezahlen?',
+      yeni: 'Örneği kapatın. Herr Maurer soruyor: "Wann möchten Sie den Kurs beginnen? Welche Sprachen sprechen Sie?" İki soruya cevap veren, sonunda sizin de bir soru sorduğunuz resmi bir mektup yazın.'
+    }
+  ],
+  konusma: [
+    {
+      modul: 1,
+      kural: 'Önce soruya tam cümleyle cevap verin, sonra karşınızdakine bir soru sorun. Arkadaşa du, tanımadığınız yetişkine Sie deyin.',
+      ornek: 'Guten Tag, wie heißen Sie? Ich heiße Ada Polat. Und Sie? Woher kommen Sie? Ich komme aus Bursa.',
+      soru: 'Cevaba uyan resmi soruyu tamamlayın: "Guten Tag, Frau Berger. Wo ___ ___?" Cevap: "Ich arbeite in Jena."',
+      cevap: 'Guten Tag, Frau Berger. Wo arbeiten Sie?',
+      yeni: 'Örneği kapatın. Yeni bir komşuyla tanışıyorsunuz. Adını, geldiği yeri ve konuştuğu dilleri önce du ile, sonra Sie ile sesli sorun.'
+    },
+    {
+      modul: 3,
+      kural: 'Tek sözcükle cevap vermeyin. Bir ayrıntı ekleyin ve cümleleri und, aber ya da denn ile bağlayın.',
+      ornek: 'Wie ist deine Wohnung? Meine Wohnung hat drei Zimmer. Sie ist hell, aber sie ist zu laut. Und wo wohnst du?',
+      soru: 'Karşıtlık bağlacını ve haben fiilini yazın: "Mein Zimmer ist klein, ___ es ist billig. ___ du auch ein Zimmer hier?"',
+      cevap: 'Mein Zimmer ist klein, aber es ist billig. Hast du auch ein Zimmer hier?',
+      yeni: 'Örneği kapatın. Yaşadığınız yeri dört cümleyle sesli anlatın. Bir iyi, bir kötü yanını söyleyin ve bir soruyla bitirin.'
+    },
+    {
+      modul: 4,
+      kural: 'Olayları zuerst, dann, am Ende sırasıyla anlatın. Cümle bu sözcüklerden biriyle başlarsa haben ya da sein hemen ardından gelir.',
+      ornek: 'Zuerst bin ich um sieben Uhr aufgestanden. Dann habe ich einen Kaffee getrunken. Am Ende habe ich den Bus verpasst.',
+      soru: 'ich ve gehen sözcükleriyle Perfekt olarak tamamlayın: "Zuerst habe ich Brot gekauft. Dann ___ ___ nach Hause ___."',
+      cevap: 'Zuerst habe ich Brot gekauft. Dann bin ich nach Hause gegangen.',
+      yeni: 'Örneği kapatın. Geçen hafta sonunuzu zuerst, dann ve am Ende ile bir dakika boyunca sesli anlatın.'
+    },
+    {
+      modul: 6,
+      kural: 'Önce tercihinizi, sonra denn ile nedenini söyleyin, en son bir öneri yapın.',
+      ornek: 'Ich fahre lieber mit dem Zug als mit dem Auto, denn im Zug kann ich lesen. Wollen wir am Freitag zusammen fahren?',
+      soru: 'Sırayla gern ve ruhig sözcüklerini karşılaştırma biçiminde yazın: "Ich gehe gern ins Kino, aber ich bleibe ___ zu Hause, denn zu Hause ist es ___ ___ im Kino."',
+      cevap: 'Ich gehe gern ins Kino, aber ich bleibe lieber zu Hause, denn zu Hause ist es ruhiger als im Kino.',
+      yeni: 'Örneği kapatın. Yazın deniz mi dağ mı istersiniz? Tercihinizi, nedenini ve bir önerinizi sesli söyleyin.'
+    }
+  ],
+  okuma: [
+    {
+      modul: 1,
+      kural: 'Önce soruyu okuyun, metinde yalnız o bilgiyi arayın. Aynı şehir ya da sayı iki kişi için geçebilir, kime ait olduğuna bakın.',
+      ornek: 'Lukas wohnt in Bremen. Er arbeitet nicht in Bremen. Er arbeitet in Oldenburg.',
+      soru: 'Metin: "Ina kommt aus Linz. Sie wohnt in Passau. Clara kommt aus Passau. Sie wohnt in Linz." Linz şehrinde yaşayan kim? ___',
+      cevap: 'Clara',
+      yeni: 'Örneği kapatın. Metin: "Omar ist 34 und wohnt in Ulm. Pia ist 43. Sie wohnt nicht in Ulm, sie arbeitet dort." 43 yaşındaki kişi Ulm şehrinde ne yapıyor? Cevabı veren cümleyi bulun.'
+    },
+    {
+      modul: 4,
+      kural: 'nur, ab, bis ve kein gibi küçük sözcükler anlamı değiştirir. Cevabı seçmeden önce diğer seçenekleri neden elediğinizi söyleyin.',
+      ornek: 'Das Geschäft ist am Montag geschlossen. Von Dienstag bis Freitag ist es ab neun Uhr offen, am Samstag nur bis zwölf Uhr.',
+      soru: 'Yalnız öğleden sonra gidebiliyorsunuz. Metin: "Am Mittwoch ist die Praxis nur am Vormittag offen. Am Donnerstag können Sie ab 14 Uhr kommen. Am Freitag haben wir keine Termine." Tamamlayın: "Ich gehe am ___ zum Arzt."',
+      cevap: 'Ich gehe am Donnerstag zum Arzt.',
+      yeni: 'Örneği kapatın. Metin: "Das Schwimmbad ist bis 20 Uhr offen, am Sonntag nur bis 17 Uhr. Am Dienstag können nur Schulen kommen." Pazar 18.00 ve salı 10.00 için ailece gidip gidemeyeceğinizi metinden kanıtlayın.'
+    },
+    {
+      modul: 6,
+      kural: 'Fiyat sorusunda önce kimlerin ve hangi günün sorulduğunu not edin. Sonra o güne ait istisnayı arayıp hesaplayın.',
+      ornek: 'Eine Karte kostet 12 Euro. Kinder unter sechs Jahren bezahlen nichts. Am Abend ist die Karte billiger, sie kostet nur 9 Euro.',
+      soru: 'Metin: "Der Eintritt kostet acht Euro, für Kinder fünf Euro. Am Mittwoch bezahlen Kinder nichts." İki yetişkin ve bir çocuk çarşamba günü geliyor. Rakamla yazın: "Sie bezahlen zusammen ___ Euro."',
+      cevap: 'Sie bezahlen zusammen 16 Euro.',
+      yeni: 'Örneği kapatın. Metin: "Ein Fahrrad kostet zehn Euro pro Tag. Ab drei Tagen bezahlen Sie nur acht Euro pro Tag. Der Helm kostet einmal vier Euro." Bir kişi dört gün için bisiklet ve kask alıyor. Ne kadar öder?'
+    }
+  ],
+  dinleme: [
+    {
+      modul: 1,
+      kural: 'İlk dinleyişte yalnız adı ve sayıyı not edin, ikincide kontrol edin. İki basamaklı sayıda birler önce söylenir, onu sağa yazın.',
+      ornek: 'Meine Nummer ist vierundzwanzig, einundachtzig. Das ist 24 81.',
+      soru: 'Metni bir kez sesli okuyun, sonra bakmadan cevaplayın: "Hallo, hier ist Vera. Meine Nummer ist nicht fünfundsiebzig, dreiundsechzig. Sie ist siebenundfünfzig, dreiundsechzig." Rakamla yazın: "Die Nummer ist ___."',
+      cevap: 'Die Nummer ist 57 63.',
+      yeni: 'Örneği kapatın. Üç tane iki basamaklı sayıyı Almanca yazıyla yazın. Bir saat sonra yazdıklarınızı sesli okuyup sayıları rakamla yazın. Kayıtlı bir dinlemede de önce yalnız sayıları not edin.'
+    },
+    {
+      modul: 4,
+      kural: 'Konuşan kişi ilk söylediğini düzeltebilir. nicht sözcüğünü ve ondan sonra gelen bilgiyi dikkatle dinleyin.',
+      ornek: 'Der Zug nach Fulda fährt heute nicht von Gleis drei ab. Er fährt von Gleis acht ab.',
+      soru: 'Metni bir kez sesli okuyun, sonra bakmadan cevaplayın: "Hallo Jan, hier ist Tom. Ich komme morgen früh nicht um sieben Uhr an. Der Zug ist schon um halb sieben da." Rakamla yazın: "Tom kommt um ___ Uhr an."',
+      cevap: 'Tom kommt um 6.30 Uhr an.',
+      yeni: 'Örneği kapatın. Bugünkü dinlemede ilk söylenen ama geçerli olmayan bir bilgi arayın. Bulduğunuz yanlış ve doğru bilgiyi yan yana yazın. Yoksa sorulan bilginin geçtiği cümleyi yazın.'
+    },
+    {
+      modul: 6,
+      kural: 'İki kişi plan yaparken her öneriden sonra gelen cevabı bekleyin. Doğru cevap ikisinin de kabul ettiği öneridir.',
+      ornek: 'Gehen wir schwimmen? Nein, das Wasser ist zu kalt. Dann gehen wir lieber ins Café. Ja, gern!',
+      soru: 'Metni bir kez sesli okuyun, sonra bakmadan cevaplayın: "Fahren wir mit dem Auto? Nein, das Parken ist zu teuer. Und mit dem Fahrrad? Es regnet. Nehmen wir lieber die U-Bahn! Gut, das machen wir." Artikeliyle yazın: "Sie nehmen ___ ___."',
+      cevap: 'Sie nehmen die U-Bahn.',
+      yeni: 'Örneği kapatın. Bugünkü dinlemede geçen seçenekleri not edin. Seçilmeyenlerin yanına neden elendiklerini tek sözcükle yazın.'
+    }
+  ]
+};
+
+/**
+ * A2 öğrencisinin takıldığı yerde gördüğü destek. Sıra: kural, örnek, destekli deneme (soru, cevap), yardımsız deneme (yeni).
+ * konular anahtarları moduller-*.json ve Konular.gs adlarıdır. yazi, konusma, okuma ve dinleme listelerinde öğrencinin modülüne uyan son kayıt gösterilir.
+ */
+const DESTEK_A2 = {
+  konular: {
+    'Sözlük kullanımı': {
+      modul: 1,
+      kural: 'Birleşik isimde artikeli ve temel anlamı son parça belirler. Bir sözcüğün birden çok anlamı varsa cümleye uyanı seçin.',
+      ornek: 'die Haustür und der Schlüssel: der Haustürschlüssel. Das Schloss an der Tür ist kaputt. Der König wohnt im Schloss.',
+      soru: 'die Stadt ve der Plan isimlerini biliyorsunuz. Artikeli yazın: "Wo ist ___ Stadtplan?"',
+      cevap: 'Wo ist der Stadtplan?',
+      yeni: 'Örneği kapatın. Küchentisch, Zimmernummer ve Wörterbuch isimlerinin artikelini son parçadan bulun. Sonra sözlükte Birne sözcüğünün iki anlamına bakıp her biriyle bir cümle yazın.'
+    },
+    'Wechselpräpositionen': {
+      modul: 1,
+      kural: 'Nerede sorusunun cevabı Dativ, nereye sorusunun cevabı Akkusativ alır. liegen ve stehen yeri, legen ve stellen yer değiştirmeyi anlatır.',
+      ornek: 'Das Heft liegt auf dem Regal. Ich lege das Heft auf das Regal. Wir sitzen in der Küche. Wir gehen in die Küche.',
+      soru: 'der, die, das artikellerini doğru durumda yazın: "Die Katze schläft unter ___ Tisch. Ich stelle den Stuhl neben ___ Schrank."',
+      cevap: 'Die Katze schläft unter dem Tisch. Ich stelle den Stuhl neben den Schrank.',
+      yeni: 'Örneği kapatın. die Wand ismiyle iki cümle yazın: resim duvarda asılı (hängen), resmi duvara asıyorsunuz (hängen).'
+    },
+    'Mail nasıl yazılır?': {
+      modul: 1,
+      kural: 'Hitabı seçtikten sonra du ya da Sie biçimini mektubun sonuna kadar koruyun. Her madde için bir cümle yazın ve cümle başlarını değiştirin.',
+      ornek: 'Hallo Katrin, vielen Dank für deine Einladung. Am Samstag kann ich leider nicht kommen, denn ich muss nach Kassel fahren. Am Sonntag habe ich Zeit. Soll ich einen Kuchen mitbringen? Liebe Grüße Melis',
+      soru: 'Resmi hitabı koruyarak tamamlayın, son boşluk iyelik sözcüğü: "Sehr geehrter Herr Franke, ich kann am Montag nicht kommen. Können ___ mir die Aufgaben per E-Mail schicken? Vielen Dank für ___ Hilfe."',
+      cevap: 'Sehr geehrter Herr Franke, ich kann am Montag nicht kommen. Können Sie mir die Aufgaben per E-Mail schicken? Vielen Dank für Ihre Hilfe.',
+      yeni: 'Örneği kapatın. Aynı konuyu iki kez yazın: randevunuzu değiştirmek istiyorsunuz. Önce arkadaşınız Lukas, sonra Frau Dr. Winter için üçer cümle kurun.'
+    },
+    'Präpositionen mit Akkusativ': {
+      modul: 2,
+      kural: 'durch, für, gegen, ohne ve um her zaman Akkusativ ister. Yalnız der ve ein değişir: den, einen.',
+      ornek: 'Der Hund läuft durch den Garten. Ohne meine Brille sehe ich nichts. Um das Haus stehen viele Bäume.',
+      soru: 'der, die, das artikellerini doğru durumda yazın: "Ich bin gegen ___ Plan, denn er kostet zu viel. Ohne ___ Auto kommen wir zu spät."',
+      cevap: 'Ich bin gegen den Plan, denn er kostet zu viel. Ohne das Auto kommen wir zu spät.',
+      yeni: 'Örneği kapatın. durch, für ve um ile birer cümle yazın. İsimler: der Park, mein Bruder, der See.'
+    },
+    'Präpositionen mit Dativ': {
+      modul: 2,
+      kural: 'aus, bei, mit, nach, seit, von ve zu her zaman Dativ ister. zu dem kısalarak zum, zu der kısalarak zur olur.',
+      ornek: 'Seit einem Monat wohne ich bei meiner Tante. Nach der Arbeit gehe ich zum Sport.',
+      soru: 'İlk boşluğa artikel, ikinciye zu ile artikelin kısa biçimini yazın: "Ich fahre mit ___ Straßenbahn ___ Bahnhof."',
+      cevap: 'Ich fahre mit der Straßenbahn zum Bahnhof.',
+      yeni: 'Örneği kapatın. Üç cümle yazın: bir yıldır burada çalışıyorsunuz (seit, das Jahr), doktordan geliyorsunuz (von, der Arzt), okula gidiyorsunuz (zu, die Schule).'
+    },
+    'Adjektive': {
+      modul: 2,
+      kural: 'Sıfat fiilden sonra ek almaz, isimden önce ek alır. ein sonrasında ek ismin artikelini gösterir: der için -er, das için -es. eine sonrasında -e gelir.',
+      ornek: 'Der Schal ist lang. Das ist ein langer Schal. Das ist ein helles Zimmer. Das ist eine helle Wohnung.',
+      soru: 'schnell sıfatını iki yerde de doğru biçimde yazın: "Mein Fahrrad ist ___. Das ist ein ___ Fahrrad."',
+      cevap: 'Mein Fahrrad ist schnell. Das ist ein schnelles Fahrrad.',
+      yeni: 'Örneği kapatın. der Koffer, die Lampe ve das Sofa için "Das ist ein ..." ya da "Das ist eine ..." ile sıfatlı birer cümle yazın.'
+    },
+    'Deklination der Adjektive': {
+      modul: 2,
+      kural: 'Tekil öznede der, die, das sonrasında sıfat -e alır, die ve das nesnede de aynı kalır. Artikel den ya da dem olduysa sıfat -en alır.',
+      ornek: 'Der alte Schrank steht im Flur. Ich verkaufe den alten Schrank. Ich fahre mit dem neuen Rad.',
+      soru: 'Sırayla blau ve grau sıfatlarını yazın: "Ich nehme nicht den ___ Mantel. Ich nehme die ___ Jacke."',
+      cevap: 'Ich nehme nicht den blauen Mantel. Ich nehme die graue Jacke.',
+      yeni: 'Örneği kapatın. klein sıfatı ve der Tisch ismiyle üç cümle yazın: masa ucuz, masayı satın alıyorsunuz, lamba masanın üstünde duruyor.'
+    },
+    'Karşılaştırma: größer als, am größten': {
+      modul: 2,
+      kural: 'İki şeyi -er ve als ile karşılaştırırsınız, en üst derece am ...sten olur. Kısa sıfatlarda ünlü değişebilir, gut ise besser ve am besten olur.',
+      ornek: 'Der Rhein ist länger als die Elbe. Im Juli ist es hier am wärmsten. Dein Kuchen schmeckt besser als mein Kuchen.',
+      soru: 'teuer sıfatıyla tamamlayın. Hotel A 60 Euro, Hotel B 80 Euro, Hotel C 110 Euro: "Hotel B ist ___ ___ Hotel A. Hotel C ist ___ ___."',
+      cevap: 'Hotel B ist teurer als Hotel A. Hotel C ist am teuersten.',
+      yeni: 'Örneği kapatın. Otobüs 50, tren 30, uçak 20 dakika sürüyor. schnell sıfatıyla otobüs ile treni karşılaştırın, sonra en hızlısını yazın.'
+    },
+    'Verben mit Präpositionen': {
+      modul: 3,
+      kural: 'Fiili edatıyla birlikte öğrenin. Eşya için wo(r)- ile edat (woran, wovon), kişi için edat ile wen ya da wem sorulur.',
+      ornek: 'Woran denkst du? Ich denke an die Prüfung. An wen schreibst du? Ich schreibe an meine Tante.',
+      soru: 'Cevaplara bakıp sprechen über ile soruları tamamlayın: "___ ___ sprecht ihr?" Cevap: "Über den Chef." "Und ___ sprechen die Kinder?" Cevap: "Über das Spiel."',
+      cevap: 'Über wen sprecht ihr? Und worüber sprechen die Kinder?',
+      yeni: 'Örneği kapatın. träumen von ve telefonieren mit için birer soru ve cevap yazın. Birinde eşya, diğerinde kişi olsun.'
+    },
+    'Reflexive Verben': {
+      modul: 4,
+      kural: 'Zamir özneye uyar: ich mich, du dich, er sich, wir uns. Cümlede Akkusativ bir nesne daha varsa mich yerine mir, dich yerine dir gelir.',
+      ornek: 'Ich ziehe mich an. Ich ziehe mir eine Jacke an. Wir treffen uns um acht Uhr.',
+      soru: 'dir ve dich zamirlerini doğru yere yazın: "Wasch ___ bitte die Hände, Tim! Danach kannst du ___ ausruhen."',
+      cevap: 'Wasch dir bitte die Hände, Tim! Danach kannst du dich ausruhen.',
+      yeni: 'Örneği kapatın. Sabahınızı üç cümleyle anlatın: sich duschen, sich die Zähne putzen, sich beeilen.'
+    },
+    'Kasus, Part 1': {
+      modul: 5,
+      kural: 'geben, schenken, bringen gibi fiillerde alan kişi Dativ, verilen şey Akkusativ olur. Sıraya değil artikele bakın.',
+      ornek: 'Der Vater schenkt der Tochter einen Roller. Wem schenkt er den Roller? Der Tochter. Was schenkt er der Tochter? Einen Roller.',
+      soru: '"Dem Gast bringt die Kellnerin die Rechnung" cümlesini özneyle başlatın: "Die Kellnerin bringt ___ ___ die Rechnung."',
+      cevap: 'Die Kellnerin bringt dem Gast die Rechnung.',
+      yeni: 'Örneği kapatın. "Der Freundin zeigt der Mann den Garten" cümlesinde özneyi, kişiyi ve nesneyi ayırın. Sonra cümleyi özneyle başlatarak yeniden yazın.'
+    },
+    'Kasus, Part 2': {
+      modul: 5,
+      kural: 'helfen, danken, gefallen, gehören ve antworten Dativ ister. sehen, kennen, fragen ve besuchen Akkusativ ister.',
+      ornek: 'Der Mantel gefällt mir. Das Handy gehört ihm. Ich frage die Lehrerin und sie antwortet mir.',
+      soru: 'der, die, das artikellerini doğru durumda yazın: "Ich kenne ___ Mann, aber das Auto gehört ___ Frau."',
+      cevap: 'Ich kenne den Mann, aber das Auto gehört der Frau.',
+      yeni: 'Örneği kapatın. der Arzt ismiyle üç cümle yazın: ona soruyorsunuz (fragen), o size yardım ediyor (helfen), ona teşekkür ediyorsunuz (danken).'
+    },
+    'Ergänzungssätze': {
+      modul: 6,
+      kural: 'dass, ob ya da wann gibi bir soru sözcüğüyle başlayan yan cümlede çekimli fiil en sona gider. Evet hayır sorusu ob ile bağlanır.',
+      ornek: 'Ich weiß, dass du heute arbeitest. Weißt du, ob der Laden offen ist? Sie fragt, wann der Film beginnt.',
+      soru: '"Hat Frau Ebert Zeit?" sorusunu yan cümle yapın: "Ich weiß nicht, ___ Frau Ebert Zeit ___."',
+      cevap: 'Ich weiß nicht, ob Frau Ebert Zeit hat.',
+      yeni: 'Örneği kapatın. "Wo wohnt er?", "Kann sie kommen?" ve "Der Kurs ist teuer" cümlelerini "Ich glaube" ya da "Ich weiß nicht" ile yan cümleye çevirin.'
+    },
+    'N-Deklination, Part 1': {
+      modul: 8,
+      kural: 'Bazı der isimleri özne olmadığında -n ya da -en alır. -e ile biten erkek kişi bildiren isimler (Kunde, Kollege) ve -ist, -ent ile bitenler böyledir.',
+      ornek: 'Der Kunde wartet. Ich rufe den Kunden an. Der Polizist hilft dem Touristen.',
+      soru: 'Kollege ismini iki yerde de doğru biçimde yazın: "Der neue ___ kommt aus Polen. Kennst du den ___ schon?"',
+      cevap: 'Der neue Kollege kommt aus Polen. Kennst du den Kollegen schon?',
+      yeni: 'Örneği kapatın. der Patient ismiyle üç cümle yazın: hasta bekliyor, doktor hastayı arıyor (suchen), doktor hastayla konuşuyor (sprechen mit).'
+    },
+    'N-Deklination, Part 2': {
+      modul: 8,
+      kural: 'Herr, Nachbar ve Mensch de özne olmadığında ek alır: Herrn, Nachbarn, Menschen. Lehrer, Vater, Freund gibi isimler tekilde bu eki almaz.',
+      ornek: 'Das ist Herr Vogel. Ich spreche mit Herrn Vogel. Der Mensch braucht Ruhe. Lärm macht den Menschen krank.',
+      soru: 'Sırayla Lehrer ve Nachbar isimlerini tekil yazın: "Ich frage den ___. Ich danke dem ___."',
+      cevap: 'Ich frage den Lehrer. Ich danke dem Nachbarn.',
+      yeni: 'Örneği kapatın. Herr Brandt, der Freund ve der Nachbar için "Ich habe mit ... telefoniert" kalıbıyla üç cümle yazın. Hangisi ek almıyor?'
+    },
+    'Genitiv': {
+      modul: 8,
+      kural: 'Kimin sorusunun cevabında der ve das yerine des gelir, isim de -s ya da -es alır. die yerine der gelir ve isim değişmez.',
+      ornek: 'Die Tür des Hauses ist offen. Der Name der Straße ist lang. Das Büro meines Chefs ist oben.',
+      soru: 'der, die, das artikellerini Genitiv olarak yazın: "Die Größe ___ Zimmers gefällt mir, aber der Preis ___ Wohnung ist zu hoch."',
+      cevap: 'Die Größe des Zimmers gefällt mir, aber der Preis der Wohnung ist zu hoch.',
+      yeni: 'Örneği kapatın. Üç ifade yazın: kursun başlangıcı (der Anfang, der Kurs), annemin adresi (die Adresse, die Mutter), filmin sonu (das Ende, der Film). Sonra biriyle cümle kurun.'
+    },
+    'Präteritum': {
+      modul: 8,
+      kural: 'Düzenli fiil -te alır: wohnte. Modal fiilde umlaut da düşer: dürfen, durfte. Düzensiz fiilin kökü değişir: ging, war. ich ve er biçimleri her zaman aynıdır.',
+      ornek: 'Früher wohnte Eva in Trier. Sie hatte keinen Garten, aber sie war zufrieden. Jeden Tag ging sie zu Fuß zur Schule.',
+      soru: 'Sırayla sein ve können fiillerini Präteritum yapın: "Mein Opa ___ letztes Jahr lange krank und ___ nicht reisen."',
+      cevap: 'Mein Opa war letztes Jahr lange krank und konnte nicht reisen.',
+      yeni: 'Örneği kapatın. Çocukluğunuzu anlatan dört cümle yazın. haben, müssen, spielen ve kommen fiillerini Präteritum olarak kullanın.'
+    },
+    'Relativsätze': {
+      modul: 8,
+      kural: 'İlgi zamirinin cinsini önceki isim, durumunu yan cümledeki görevi belirler. Çekimli fiil yan cümlenin sonunda durur.',
+      ornek: 'Das ist der Arzt, der mir geholfen hat. Das ist der Arzt, den ich angerufen habe. Das ist der Arzt, mit dem ich gesprochen habe.',
+      soru: 'İlgi zamirlerini yazın: "Das ist der Pullover, ___ ich gestern gekauft habe. Das ist die Freundin, ___ ich den Pullover schenke."',
+      cevap: 'Das ist der Pullover, den ich gestern gekauft habe. Das ist die Freundin, der ich den Pullover schenke.',
+      yeni: 'Örneği kapatın. die Nachbarin ismini üç yan cümleyle anlatın: üst katta oturuyor, onu sık görüyorsunuz, onunla kahve içiyorsunuz.'
+    }
+  },
+  yazi: [
+    {
+      modul: 1,
+      kural: 'Yazmadan önce maddeleri numaralayın, her maddeye bir ya da iki cümle ayırın. Önerinizi yer ve saatle somutlaştırın, sonunda soru sorun.',
+      ornek: 'Hallo Birgit, ich möchte am Sonntag etwas unternehmen. Wir können in den Zoo gehen. Ich kann dich um elf Uhr mit dem Auto abholen. Hast du Lust? Liebe Grüße Hakan',
+      soru: 'Yer, saat ve kişi bilgisini birer sözcükle tamamlayın (das Kino, saat 7, benimle): "Lieber Sven, am Freitag gehe ich ___ Kino. Der Bus fährt ___ sieben Uhr ab. Möchtest du mit ___ kommen?"',
+      cevap: 'Lieber Sven, am Freitag gehe ich ins Kino. Der Bus fährt um sieben Uhr ab. Möchtest du mit mir kommen?',
+      yeni: 'Örneği kapatın. Bir kurs arkadaşınıza yazın: birlikte ders çalışmak istiyorsunuz. Nedenini, yeri ve saati söyleyin, ne getirmesi gerektiğini yazın.'
+    },
+    {
+      modul: 3,
+      kural: 'Bir işi iptal ederken ne olduğunu Perfekt ile, nedenini denn ile açıklayın. Yalnız özür dilemeyin, yeni bir gün önerin.',
+      ornek: 'Liebe Petra, ich kann heute leider nicht mit dir joggen, denn mein Knie tut weh. Gestern bin ich gefallen. Ich warte auf einen Termin beim Arzt. Können wir am Freitag telefonieren? Bis bald Esra',
+      soru: 'Sırayla danken fiilinin edatını, neden bağlacını ve können fiilini yazın: "Ich danke dir ___ deine Nachricht. Ich komme heute nicht, ___ ich habe Fieber. Vielleicht ___ wir am Samstag spazieren gehen."',
+      cevap: 'Ich danke dir für deine Nachricht. Ich komme heute nicht, denn ich habe Fieber. Vielleicht können wir am Samstag spazieren gehen.',
+      yeni: 'Örneği kapatın. Arkadaşınızla yemek pişirecektiniz ama gelemiyorsunuz. Ne olduğunu, nedenini ve yeni önerinizi yazın, ona bir soru sorun.'
+    },
+    {
+      modul: 5,
+      kural: 'Resmi şikayette dört bilgi verin: sorun, ne zamandan beri sürdüğü, isteğiniz ve size ne zaman ulaşılabileceği. Sie biçimini sonuna kadar koruyun.',
+      ornek: 'Sehr geehrte Frau Seidel, seit drei Tagen haben wir in der Wohnung kein warmes Wasser. Mein Sohn ist erst ein Jahr alt. Bitte schicken Sie uns einen Techniker. Am Nachmittag bin ich immer zu Hause. Mit freundlichen Grüßen Burak Aydin',
+      soru: 'Sırayla eine ve iki kez wir sözcüğünü doğru durumda yazın: "Seit ___ Woche ist der Aufzug kaputt. Bitte helfen Sie ___ und rufen Sie ___ bald an."',
+      cevap: 'Seit einer Woche ist der Aufzug kaputt. Bitte helfen Sie uns und rufen Sie uns bald an.',
+      yeni: 'Örneği kapatın. Mutfak pencereniz iki haftadır kapanmıyor. Herr Neumann adlı ev sahibine sorunu, süresini, isteğinizi ve evde olduğunuz saatleri yazın.'
+    },
+    {
+      modul: 6,
+      kural: 'Bir şey rica ederken durumu, isteğinizi ve karşılığında ne yapacağınızı yazın. dass ve ob ile kurduğunuz cümlelerde fiilin sonda olduğunu kontrol edin.',
+      ornek: 'Lieber Robert, ich habe eine Bitte. Am 14. Mai ziehe ich um und ich weiß nicht, ob ich alles allein schaffe. Kannst du mir beim Tragen helfen? Ich hoffe, dass du Zeit hast. Danach lade ich dich zum Essen ein. Viele Grüße Gizem',
+      soru: '"Wann beginnt der Kurs?" ve "Es gibt noch Plätze" cümlelerini bağlayın: "Ich möchte wissen, ___ der Kurs ___. Ich hoffe, ___ es noch Plätze ___."',
+      cevap: 'Ich möchte wissen, wann der Kurs beginnt. Ich hoffe, dass es noch Plätze gibt.',
+      yeni: 'Örneği kapatın. Tatildeyken komşunuz çiçeklerinize baksın istiyorsunuz. Ricanızı, tarihleri ve teşekkürünüzü yazın. Bir dass ve bir ob cümlesi kullanın.'
+    },
+    {
+      modul: 8,
+      kural: 'Geçmiş bir geziyi anlatırken durumlar için war ve hatte kullanın. Kısa cümleleri ilgi cümlesiyle bağlayın, sonunda görüşünüzü yazın.',
+      ornek: 'Hallo Dilara, im Sommer war ich eine Woche in Leipzig. Das Hotel, in dem ich wohnte, lag im Zentrum. Das Wetter war schlecht, aber die Museen, die ich besucht habe, waren toll. Warst du schon einmal dort? Viele Grüße Cem',
+      soru: 'Sırayla ilgi zamirini, sein ve haben fiillerinin Präteritum biçimini yazın: "Das Restaurant, ___ neben dem Hotel lag, ___ sehr gut, aber wir ___ nur wenig Zeit."',
+      cevap: 'Das Restaurant, das neben dem Hotel lag, war sehr gut, aber wir hatten nur wenig Zeit.',
+      yeni: 'Örneği kapatın. Gördüğünüz bir şehri anlatan bir mektup yazın: ne zaman gittiniz, nerede kaldınız, neyi beğenmediniz. En az bir ilgi cümlesi kullanın.'
+    }
+  ],
+  konusma: [
+    {
+      modul: 1,
+      kural: 'Her cevaba zaman ve yer ekleyin, sonra karşınızdakine soru sorun. Wo nerede, wohin nereye demektir.',
+      ornek: 'Was machst du am Wochenende? Am Samstag arbeite ich im Restaurant. Am Sonntag fahre ich oft ans Meer. Und wohin fährst du gern?',
+      soru: 'Edatı ve artikeli, sonra soru sözcüğünü yazın (der Garten): "Nach der Arbeit gehe ich ___ ___ Garten. Und ___ gehst du?" Cevap: "Ich gehe nach Hause."',
+      cevap: 'Nach der Arbeit gehe ich in den Garten. Und wohin gehst du?',
+      yeni: 'Örneği kapatın. İşinizi ya da kursunuzu, yolunuzu ve boş zamanınızı bir dakika sesli anlatın. Her cümlede zaman ya da yer bilgisi olsun.'
+    },
+    {
+      modul: 3,
+      kural: 'Sorunu söyleyin, öneriyi emir cümlesiyle verin. Öneriyi kabul etmiyorsanız denn ile nedenini söyleyin.',
+      ornek: 'Ich habe seit gestern Kopfschmerzen. Trink viel Wasser und geh früh ins Bett! Das geht leider nicht, denn ich muss noch arbeiten.',
+      soru: 'Arkadaşınıza du ile öneri verin, sırayla essen ve nehmen fiilleri: "Mein Bauch tut weh. Dann ___ heute keine Pizza! ___ lieber eine Suppe!"',
+      cevap: 'Mein Bauch tut weh. Dann iss heute keine Pizza! Nimm lieber eine Suppe!',
+      yeni: 'Örneği kapatın. Arkadaşınız geceleri uyuyamıyor. Ona sesli olarak üç öneri verin, sonra onun yerine geçip birini nedeniyle geri çevirin.'
+    },
+    {
+      modul: 5,
+      kural: 'Birlikte plan yaparken öneri yapın, itirazınıza neden ekleyin ve ortak kararı söyleyin. Kişiler için ihm, ihr, ihnen kullanın.',
+      ornek: 'Was schenken wir Martin? Wie findest du ein Buch? Nein, er liest nicht gern. Eine Konzertkarte gefällt ihm sicher besser. Gut, dann kaufen wir ihm eine Karte.',
+      soru: 'Zamirleri yazın, ilk ikisi Julia için, üçüncüsü die Tasse için: "Schals gefallen ___ nicht. Wir können ___ eine Tasse kaufen. Gut, und wer bezahlt ___?"',
+      cevap: 'Schals gefallen ihr nicht. Wir können ihr eine Tasse kaufen. Gut, und wer bezahlt sie?',
+      yeni: 'Örneği kapatın. İki arkadaşınız evleniyor. Hediye için iki öneri, bir itiraz ve bir ortak karar içeren konuşmayı iki rolde sesli yapın.'
+    },
+    {
+      modul: 6,
+      kural: 'Görüşünüzü "Ich finde, dass ..." ile söyleyin, ardından somut bir örnek verin ve karşınızdakinin görüşünü sorun.',
+      ornek: 'Ich finde, dass man in der Stadt kein Auto braucht. Der Bus fährt alle zehn Minuten und ist billiger. Was denkst du?',
+      soru: '"Man kann hier gut leben" cümlesini görüşe çevirin: "Ich denke, ___ man hier gut leben ___."',
+      cevap: 'Ich denke, dass man hier gut leben kann.',
+      yeni: 'Örneği kapatın. İnternetten alışveriş iyi mi? Görüşünüzü dass ile, bir örnek ve bir karşı görüşle bir dakika sesli anlatın.'
+    }
+  ],
+  okuma: [
+    {
+      modul: 1,
+      kural: 'Metin önce genel kuralı, sonra istisnayı verir. nur, aber ve geschlossen gibi sözcüklerin geçtiği cümleyi ayrıca okuyun.',
+      ornek: 'Der Kurs findet am Dienstag und am Donnerstag statt. In den Ferien gibt es aber nur am Dienstag Unterricht.',
+      soru: 'Metin: "Die Bibliothek ist von Montag bis Samstag geöffnet, am Sonntag ist sie immer geschlossen. Im August bleibt sie auch am Samstag geschlossen." Sayıyı yazıyla yazın: "Im August ist die Bibliothek ___ Tage pro Woche geöffnet."',
+      cevap: 'Im August ist die Bibliothek fünf Tage pro Woche geöffnet.',
+      yeni: 'Örneği kapatın. Metin: "Hunde dürfen in den Park, aber nicht auf den Spielplatz. Am Wochenende müssen sie an der Leine gehen." Salı günü köpeğinizi parkta tasmasız gezdirebilir misiniz? Kanıt cümlesini bulun.'
+    },
+    {
+      modul: 4,
+      kural: 'Hesap gereken soruda önce koşulu bulun: kaç gece, kaç kişi, hangi yaş. Soruda istenmeyen ücreti hesaba katmayın.',
+      ornek: 'Eine Fahrkarte kostet am Schalter 14 Euro. Im Internet bezahlt man zwei Euro weniger. Kinder bis zwölf Jahre fahren kostenlos.',
+      soru: 'Metin: "Ein Zimmer kostet 70 Euro pro Nacht. Ab drei Nächten bezahlen Sie pro Nacht zehn Euro weniger. Das Frühstück kostet extra." Herr Brandt bir odada üç gece kalıyor, kahvaltı almıyor. Rakamla yazın: "Er bezahlt ___ Euro."',
+      cevap: 'Er bezahlt 180 Euro.',
+      yeni: 'Örneği kapatın. Metin: "Der Kurs kostet 90 Euro. Studenten bezahlen 20 Euro weniger, aber nur mit Ausweis. Das Buch kostet zwölf Euro." Kimliğini evde unutan bir öğrenci kurs ve kitap için ne öder?'
+    },
+    {
+      modul: 6,
+      kural: 'Metin birinin ne düşündüğünü anlatıyorsa olumlu ve olumsuz görüşleri ayırın. aber ve nur çoğu zaman görüşün döndüğü yeri gösterir.',
+      ornek: 'Nina sagt, dass der Kurs gut ist. Sie weiß aber nicht, ob sie im Herbst weitermacht. Das Geld ist das Problem, nicht die Zeit.',
+      soru: 'Metin: "Herr Lang schreibt, dass ihm die neue Wohnung gefällt. Sie ist kleiner als die alte, aber er braucht nicht mehr Platz. Nur die Nachbarn sind ihm zu laut." Memnun olmadığı şeyi artikeliyle yazın: "Er ist nicht zufrieden, denn ___ ___ sind zu laut."',
+      cevap: 'Er ist nicht zufrieden, denn die Nachbarn sind zu laut.',
+      yeni: 'Örneği kapatın. Metin: "Olga erzählt, dass die Arbeit schwer ist. Die Kollegen helfen ihr aber oft. Sie möchte bleiben, nur der Weg ist ihr zu lang." Olga işten ayrılmak istiyor mu? Kanıtlayın ve onu rahatsız eden iki şeyi bulun.'
+    }
+  ],
+  dinleme: [
+    {
+      modul: 1,
+      kural: 'Anonsta ve telefon mesajında eski bilgi ile yeni bilgi birlikte geçer. İkisini de not edin, sonra geçerli olanı işaretleyin.',
+      ornek: 'Achtung am Gleis fünf! Der Zug nach Erfurt hat zwanzig Minuten Verspätung. Er fährt heute von Gleis sieben ab.',
+      soru: 'Metni bir kez sesli okuyun, sonra bakmadan cevaplayın: "Guten Tag, hier ist die Praxis Nowak. Sie haben am Mittwoch um neun Uhr einen Termin. Die Ärztin kommt aber später. Bitte kommen Sie eine halbe Stunde später." Rakamla yazın: "Der Termin ist jetzt um ___ Uhr."',
+      cevap: 'Der Termin ist jetzt um 9.30 Uhr.',
+      yeni: 'Örneği kapatın. Bugünkü dinlemede bütün saat, gün ve yer bilgilerini not edin. Sorunun cevabı olmayanların üstünü çizin ve nedenini yazın.'
+    },
+    {
+      modul: 4,
+      kural: 'Cevap her zaman doğrudan söylenmez. "Am Tag danach" gibi ifadelerde önceki bilgiyi aklınızda tutup sonucu kendiniz çıkarın.',
+      ornek: 'Der Kurs beginnt am Montag. Den Test schreiben wir zwei Tage später. Der Test ist also am Mittwoch.',
+      soru: 'Metni bir kez sesli okuyun, sonra bakmadan cevaplayın: "Treffen wir uns am Freitag? Da muss ich arbeiten. Am Samstag geht es auch nicht, da besuche ich meine Eltern. Und am Tag danach? Ja, gern!" Günü yazın: "Sie treffen sich am ___."',
+      cevap: 'Sie treffen sich am Sonntag.',
+      yeni: 'Örneği kapatın. Bugünkü dinlemede konuşanların reddettiği her öneriyi ve nedenini not edin. Sonra kabul edilen bilgiyi tek cümleyle yazın.'
+    },
+    {
+      modul: 6,
+      kural: 'Bir kişi başkasının sözünü aktarabilir ya da düzeltebilir. Bilginin kimden geldiğini ve doğrulanıp doğrulanmadığını dinleyin.',
+      ornek: 'Ich habe gehört, dass das Konzert nicht stattfindet. Nein, das stimmt nicht. Es beginnt nur eine Stunde später.',
+      soru: 'Metni bir kez sesli okuyun, sonra bakmadan cevaplayın: "Weißt du, ob Karin mit dem Zug kommt? Nein, sie hat gesagt, dass der Zug zu teuer ist. Mit dem Auto will sie auch nicht fahren. Sie nimmt den Bus." Artikeliyle yazın: "Karin kommt mit ___ ___."',
+      cevap: 'Karin kommt mit dem Bus.',
+      yeni: 'Örneği kapatın. Bugünkü dinlemede bir kişinin görüşünü "Er sagt, dass ..." ya da "Sie sagt, dass ..." ile yazın. Kaydı yeniden dinleyip yazdığınızı kontrol edin.'
+    }
+  ]
+};
+
+// Sahibi: Program Motoru ve Altyapı (DESTEK-01).
+/**
+ * Modüllerin dersleri, dizinin ilk öğesi modül 1'dir. Adlar Sunucu/Konular.gs ve Kitapcik/Birlesik/veri/moduller-*.json ile birebir aynıdır.
+ * Aynı ders iki modüldeyse yalnız ilkinde yazar (Deklination der Adjektive).
+ */
+const DESTEK_KONULARI = {
+  A1: [
+    ['Das Alphabet', 'Die Zahlen und Jahreszahlen', 'Sözlük kullanımı', 'nicht ve kein', 'Personalpronomen', 'Das Verb und Konjugation', 'Ünlüsü değişen fiiller', 'Sıfatlar 1: sehr groß, zu klein'],
+    ['Das Nomen', 'Der Artikel', 'İyelik: sein, ihr, unser, meinen', 'Yer edatları: in, auf, an, unter, neben'],
+    ['Der einfache Satz', 'Modalverben', 'Bağlaçlar: und, aber, oder, denn'],
+    ['Kasus, Part 1', 'Kasus, Part 2', 'Präfixverben', 'Perfekt und Partizip 2', 'Mail nasıl yazılır?', 'Zamirler: mich, dich, ihn', 'mit, nach, aus, von, zu, bei, für, ohne'],
+    ['Imperativ', 'Futur 1', 'Tarih: am ersten Mai'],
+    ['Sıfatlar 2: gern, lieber, größer als'],
+    [],
+    []
+  ],
+  A2: [
+    ['Sözlük kullanımı', 'Wechselpräpositionen', 'Mail nasıl yazılır?'],
+    ['Präpositionen mit Akkusativ', 'Präpositionen mit Dativ', 'Adjektive', 'Deklination der Adjektive', 'Karşılaştırma: größer als, am größten'],
+    ['Verben mit Präpositionen'],
+    ['Reflexive Verben'],
+    ['Kasus, Part 1', 'Kasus, Part 2'],
+    ['Ergänzungssätze'],
+    [],
+    ['N-Deklination, Part 1', 'N-Deklination, Part 2', 'Genitiv', 'Präteritum', 'Relativsätze']
+  ]
+};
+/** Konu sayılmayan yazma ve konuşma adımları. Yalnız modülü bulmak içindir: A1 Modül 7 ve 8 ile A2 Modül 7'de başka ders yoktur. */
+const DESTEK_ADIMLARI = {
+  A1: [
+    ['Schreiben: Sich vorstellen', 'Sprechen: Vorstellung'],
+    ['Schreiben: Sich und Familie vorstellen', 'Sprechen: Familie'],
+    ['Schreiben: Einladung absagen', 'Sprechen: Wohnort'],
+    ['Schreiben: Urlaub', 'Sprechen: Abenteuer'],
+    ['Schreiben: Antwortbrief', 'Sprechen: Zukunftspläne'],
+    ['A1 Sınav Koçluğu', 'Schreiben: Tagebuch', 'Sprechen: Alltagserzählungen'],
+    ['Schreiben: Hotel', 'Sprechen: Diskussion und Regeln'],
+    ['Schreiben: Ausflug mit dem Auto', 'Sprechen: Würden']
+  ],
+  A2: [
+    ['Schreiben 1: Etwas unternehmen', 'Schreiben 2: Deutschkurs', 'Sprechen: Von sich erzählen'],
+    ['Schreiben 1: Hochzeit', 'Schreiben 2: Einweihungsparty', 'Sprechen: Geschmack und Vorlieben'],
+    ['Schreiben 1: Arbeiten', 'Schreiben 2: Absage Joggen', 'Sprechen: Körper und Gesundheit'],
+    ['Schreiben 1: Urlaub in Berlin', 'Schreiben 2: Fest in einer Wohnung', 'Sprechen: Feste und Feiern'],
+    ['Schreiben 1: Büro vertreten', 'Schreiben 2: Probleme mit der Heizung', 'Sprechen: Kleidung'],
+    ['A2 Sınav Koçluğu', 'Schreiben 1: Hilfe von Freunden', 'Schreiben 2: Um einen Gefallen bitten', 'Sprechen: Verkehrsmittel'],
+    ['Schreiben 1: Touristinformation Stuttgart', 'Schreiben 2: Hotel abholen', 'Sprechen: Wetter und Klima'],
+    ['Schreiben 1: Mail an Ahmet', 'Schreiben 2: Reise durch Deutschland', 'Sprechen: Sprachen']
+  ]
+};
+
+/** Adın tablodaki modülü, yoksa 0 */
+function destekYeri_(tablo, ad) {
+  for (let i = 0; i < tablo.length; i++) if (tablo[i].indexOf(ad) !== -1) return i + 1;
+  return 0;
+}
+
+/** "goethe-a2", "A2" ya da "a2" -> "A2". Tanınmayan kur A1 sayılır: düzey aşılmaz. */
+const destekKuru_ = kur => /a2$/i.test(String(kur || '')) ? 'A2' : 'A1';
+
+/** "Tekrar: Das Nomen ödevi (1/2) · nicht ve kein" -> ["Das Nomen", "nicht ve kein"]. Tablolarda olmayan parçalar da döner. */
+function destekAdlari_(is) {
+  const adlar = [];
+  String(is || '').replace(/^(Modül adımı|Tekrar): /, '').split(' · ').forEach(parca => {
+    const ad = parca.split(' + ')[0].replace(/ \([\d/, ]+\)$/, '').replace(/ (ödevi|Übung)$/, '').trim();
+    // Kasus Übung iki bölümün ortak alıştırmasıdır
+    if (ad === 'Kasus' || ad === 'Kasus, Part 1 ve 2') adlar.push('Kasus, Part 1', 'Kasus, Part 2');
+    else if (ad) adlar.push(ad);
+  });
+  return adlar;
+}
+
+/**
+ * İş adlarından ("Tekrar: Das Nomen (1/2)") destek konuları: [{ ad, kur: 'A1' | 'A2' }]. A2 programındaki A1 konusu A1 sayılır.
+ * İki kurda da olan ad ("Kasus, Part 1") öğrencinin kendi kurunundur: motor da A2 programına A2'deki dersi koyar.
+ */
+function destekKonulari(isler, kur) {
+  const kendi = destekKuru_(kur), konular = [];
+  (Array.isArray(isler) ? isler : []).forEach(is => destekAdlari_(is).forEach(ad => {
+    const konuKuru = [kendi, 'A1'].filter(k => destekYeri_(DESTEK_KONULARI[k], ad))[0];
+    if (konuKuru && !konular.some(k => k.ad === ad && k.kur === konuKuru)) konular.push({ ad: ad, kur: konuKuru });
+  }));
+  return konular;
+}
+
+/** Öğrencinin programda ulaştığı modül, 1 ile 8 arası: açık haftalarda kendi kurundan gelen en ileri ders. Ders yoksa p.modul, o da yoksa 1. */
+function destekModulu(p) {
+  const kur = destekKuru_(p && p.program);
+  let modul = 0;
+  (p && Array.isArray(p.haftalar) ? p.haftalar : []).forEach(h => {
+    if (!h || !h.acik || !Array.isArray(h.gunler)) return;
+    h.gunler.forEach(g => (g && Array.isArray(g.isler) ? g.isler : []).forEach(is => destekAdlari_(is).forEach(ad => {
+      modul = Math.max(modul, destekYeri_(DESTEK_KONULARI[kur], ad), destekYeri_(DESTEK_ADIMLARI[kur], ad));
+    })));
+  });
+  return modul || Math.min(8, Math.max(1, Math.floor(Number(p && p.modul)) || 1));
+}
+
+// Sahibi: Kişiselleştirme ve Tekrar (DESTEK-01).
+const DESTEK_BECERI = [
+  { tur: 'yazi', dk: 'schreiben', is: /Schreiben|Zayıf alan[^·]*yazma/, ad: 'Yazma', neden: 'Bugün yazma çalışmanız var.' },
+  { tur: 'konusma', dk: 'sprechen', is: /Sprechen/, ad: 'Konuşma', neden: 'Bugün konuşma çalışmanız var.' },
+  { tur: 'okuma', dk: 'lesen', is: /Lesen|Zayıf alan[^·]*okuma/, ad: 'Okuma', neden: 'Bugün okuma çalışmanız var.' },
+  { tur: 'dinleme', dk: 'hoeren', is: /Hören|Zayıf alan[^·]*dinleme/, ad: 'Dinleme', neden: 'Bugün dinleme çalışmanız var.' }
+];
+
+/** Bu günden önce çalışılan son gün. Bütün tarihler belliyse tarihe, değilse programdaki sıraya bakılır. İşaretlenmemiş gün çalışılmış sayılmaz. */
+function oncekiCalisma(p, h, i) {
+  const gunler = [];
+  let yer = -1;
+  for (const x of p.haftalar) {
+    if (!x || !x.acik || !Array.isArray(x.gunler)) continue;
+    x.gunler.forEach((g, j) => {
+      if (x.no === h.no && j === i) yer = gunler.length;
+      else if (g && (g.durum === 'tamamladım' || g.durum === 'tamamlayamadım')) {
+        const a = g.ayrinti || {};
+        gunler.push({ g, tarih: a.calismaGunu || a.tamamlandi || a.tarih || '' });
+      }
+    });
+  }
+  if (gunler.length && gunler.every(x => x.tarih)) return gunler.reduce((son, x) => x.tarih >= son.tarih ? x : son).g;
+  return yer > 0 ? gunler[yer - 1].g : null;
+}
+
+/** Güne uyan en çok üç destek: [{ tur: 'konu' | 'yazi' | 'konusma' | 'okuma' | 'dinleme', ad, neden, kural, ornek, soru, cevap, yeni }] */
+function gunDestegi(p, h, i) {
+  const g = h && Array.isArray(h.gunler) && h.gunler[i], kur = /-(a[12])$/i.exec(p && p.program || '');
+  // Test gününde hiçbir destek yok: çözülmemiş testin cevabını etkileyebilir
+  if (!g || !kur || !p.haftalik || !Array.isArray(p.haftalar) || !Array.isArray(g.isler) || !Array.isArray(g.testler) || g.testler.length) return [];
+  const KUR = kur[1].toUpperCase(), kaynak = { A1: DESTEK_A1, A2: DESTEK_A2 }, modul = destekModulu(p), out = [], gorulen = {};
+  const ekle = (tur, ad, neden, d) => {
+    if (out.length < 3 && d && ['kural', 'ornek', 'soru', 'cevap', 'yeni'].every(k => typeof d[k] === 'string' && d[k].trim()))
+      out.push({ tur, ad, neden, kural: d.kural, ornek: d.ornek, soru: d.soru, cevap: d.cevap, yeni: d.yeni });
+  };
+  /** enCok: bu adımda eklenecek en çok konu. sinirli: öğrencinin ulaşmadığı modülün konusu gösterilmez */
+  const konuEkle = (isler, neden, enCok, sinirli) => {
+    const bas = out.length;
+    for (const k of destekKonulari(isler.filter(x => typeof x === 'string'), KUR) || []) {
+      const konular = k && kaynak[k.kur] && kaynak[k.kur].konular, no = k && k.kur + '|' + k.ad;
+      if (out.length - bas >= enCok || !konular || gorulen[no] || !Object.prototype.hasOwnProperty.call(konular, k.ad)) continue;
+      const d = konular[k.ad];
+      // A2 öğrencisi A1 modüllerini geçmiştir, modül yalnız kendi kurunda karşılaştırılır
+      if (sinirli && (k.kur > KUR || k.kur === KUR && !(d && d.modul <= modul))) continue;
+      const once = out.length;
+      ekle('konu', k.ad, neden, d);
+      if (out.length > once) gorulen[no] = true;
+    }
+  };
+
+  // 1. Zor bulunan ya da yarım kalan son çalışma. En çok iki konu, bugüne de yer kalır.
+  const son = oncekiCalisma(p, h, i);
+  if (son && Array.isArray(son.isler)) {
+    const biten = son.ayrinti && son.ayrinti.biten;
+    if (son.zorluk === 'zordu') konuEkle(son.isler, 'Son çalışmanızı zor bulduğunuzu işaretlediniz.', 2, true);
+    else if (son.durum === 'tamamlayamadım')
+      konuEkle(son.isler.filter((_, n) => !(Array.isArray(biten) && biten[n] === true)), 'Son çalışmanızda bu konu yarım kaldı.', 2, true);
+  }
+  // 2. Bugünün konusu
+  konuEkle(g.isler, 'Bu konu bugünkü çalışmanızda var.', 3, false);
+  // 3. Bugünün becerisi: önce iş adında yazan, sonra süresi en uzun olan. Sınav görevlerinin adında çoğu zaman yalnız tema yazar.
+  const adinda = b => g.isler.some(x => b.is.test(x)), dk = b => Number(g.beceriDk && g.beceriDk[b.dk]) || 0;
+  DESTEK_BECERI.filter(b => adinda(b) || dk(b) > 0).sort((a, b) => adinda(b) - adinda(a) || dk(b) - dk(a)).forEach(b => {
+    const uygun = (kaynak[KUR][b.tur] || []).filter(d => d && d.modul <= modul);
+    if (uygun.length) ekle(b.tur, b.ad, b.neden, uygun.reduce((s, d) => d.modul >= s.modul ? d : s));
+  });
+  return out;
+}
+
+// Sahibi: İletişim (DESTEK-01).
+/** Tür başına: nerede takıldı, öğrencinin tamamlayacağı iki satır. İmleç metnin sonunda durduğu için asıl soru sondadır. */
+const DESTEK_SORU = {
+  konu: ['bu konuda', 'Soru numarası ya da videonun dakikası', 'Anlamadığım yer'],
+  yazi: ['yazıda', 'Yazmak istediğim cümle', 'Takıldığım nokta'],
+  konusma: ['konuşmada', 'Hangi görev', 'Söylemek isteyip söyleyemediğim'],
+  okuma: ['okumada', 'Hangi görev ve soru numarası', 'Metinde anlamadığım cümle'],
+  dinleme: ['dinlemede', 'Hangi görev ve soru numarası', 'Kaydın anlamadığım yeri']
+};
+const DESTEK_SORU_GENEL = ['bu günün çalışmasında', 'Hangi görev, soru ya da videonun dakikası', 'Anlamadığım yer'];
+/** Destek yetmediğinde soru kutusuna yazılan başlangıç metni. d: gunDestegi öğesi ya da null */
+const destekSorusu = (h, i, d) => {
+  const [yer, ilk, son] = (d && DESTEK_SORU[d.tur]) || DESTEK_SORU_GENEL;
+  const gun = h && h.sira ? h.sira + '. hafta, Gün ' + ((i || 0) + 1) : '';
+  const bas = [gun, d && d.ad].filter(Boolean).join(', ');
+  return (bas ? bas + ': ' + yer : yer.charAt(0).toUpperCase() + yer.slice(1)) + ' takıldım, yardımcı olur musunuz?\n' + ilk + ': \n' + son + ': ';
+};
+
+// Sahibi: Program Motoru ve Altyapı (BİLDİRİM-02).
+/** Sunucu/OgrenciSunucu.gs içindeki UZANTILAR listesinin ses kayıtlarına düşen kısmı. Eşitliği Site/test/seskaydi.test.js denetler. */
+const SES_TURLERI = ['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/m4a', 'audio/aac', 'audio/ogg', 'audio/webm', 'audio/wav', 'audio/x-wav', 'audio/amr', 'audio/3gpp', 'video/3gpp', 'video/mp4', 'video/webm', 'video/quicktime'];
+/** Telefonların ve tarayıcıların aynı dosyaya verdiği başka adlar */
+const SES_ES_TURLERI = {
+  'audio/mp3': 'audio/mpeg', 'audio/x-mp3': 'audio/mpeg', 'audio/mpg': 'audio/mpeg', 'audio/x-mpeg': 'audio/mpeg', 'audio/mpeg3': 'audio/mpeg', 'audio/x-mpeg-3': 'audio/mpeg',
+  'audio/x-mp4': 'audio/mp4', 'audio/mp4a-latm': 'audio/mp4',
+  'audio/x-aac': 'audio/aac', 'audio/aacp': 'audio/aac', 'audio/x-hx-aac-adts': 'audio/aac', 'audio/vnd.dlna.adts': 'audio/aac',
+  'audio/opus': 'audio/ogg', 'audio/x-opus+ogg': 'audio/ogg', 'audio/vorbis': 'audio/ogg', 'audio/x-ogg': 'audio/ogg', 'application/ogg': 'audio/ogg', 'application/x-ogg': 'audio/ogg',
+  'audio/wave': 'audio/wav', 'audio/vnd.wave': 'audio/wav', 'audio/x-pn-wav': 'audio/wav',
+  'audio/x-amr': 'audio/amr', 'audio/3gp': 'audio/3gpp', 'video/3gp': 'video/3gpp'
+};
+const SES_UZANTILARI = {
+  mp3: 'audio/mpeg', mpga: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg',
+  webm: 'audio/webm', wav: 'audio/wav', amr: 'audio/amr', '3gp': 'audio/3gpp', mp4: 'video/mp4', mov: 'video/quicktime'
+};
+
+/** Dosyanın sunucunun kabul ettiği türü ya da ''. Önce dosya.type, o tanınmıyorsa addaki uzantı. Fotoğraf ses sayılmaz. */
+function sesTuru(dosya) {
+  const sahip = (nesne, ad) => Object.prototype.hasOwnProperty.call(nesne, ad) ? nesne[ad] : '';
+  const tur = String(dosya && dosya.type || '').split(';')[0].trim().toLowerCase();
+  if (SES_TURLERI.indexOf(tur) >= 0) return tur;
+  if (tur.indexOf('image/') === 0) return '';
+  const uzanti = /\.([a-z0-9]+)\s*$/i.exec(String(dosya && dosya.name || ''));
+  return sahip(SES_ES_TURLERI, tur) || (uzanti ? sahip(SES_UZANTILARI, uzanti[1].toLowerCase()) : '');
+}
+
+// Depoya yazılamayan kayıtlar: öğrenci kodu -> (no -> kayıt). Sayfa her çizimde sesDeposu(kod) çağırsa da kaybolmaz.
+const sesBellegi = new Map();
+let sesBaglantisi = null;
+
+/** Cevap vermeyen tarayıcı deposu sayfayı bekletmesin. */
+function sesSureli(is, ms) {
+  return new Promise((tamam, ret) => {
+    const saat = setTimeout(() => ret(new Error('ses deposu cevap vermedi')), ms);
+    is.then(x => { clearTimeout(saat); tamam(x); }, h => { clearTimeout(saat); ret(h); });
+  });
+}
+
+function sesDeposunuAc() {
+  if (sesBaglantisi) return sesBaglantisi;
+  let vazgecildi = false;
+  const acilis = new Promise((tamam, ret) => {
+    const istek = indexedDB.open('lernplan-ses', 1);
+    istek.onupgradeneeded = () => { istek.result.createObjectStore('kayitlar', { keyPath: 'anahtar' }).createIndex('yer', 'yer'); };
+    istek.onerror = () => ret(istek.error);
+    istek.onsuccess = () => {
+      const db = istek.result;
+      if (vazgecildi) return db.close();
+      db.onversionchange = () => { db.close(); sesBaglantisi = null; };
+      db.onclose = () => { sesBaglantisi = null; };
+      tamam(db);
+    };
+  });
+  // Açılmayan depo bu sayfada yeniden denenmez, sonraki açılışta denenir.
+  sesBaglantisi = sesSureli(acilis, 4000).catch(h => { vazgecildi = true; throw h; });
+  return sesBaglantisi;
+}
+
+/** is(depo) bir IndexedDB isteği döndürür. Sonuç, işlem gerçekten tamamlanınca gelir. */
+async function sesIslemi(kip, is) {
+  let islem;
+  try { islem = (await sesDeposunuAc()).transaction('kayitlar', kip); } catch (h) {
+    // Telefon arka plandaki sayfanın bağlantısını koparmış olabilir. Bir kez yeniden açılır.
+    if (!h || h.name !== 'InvalidStateError') throw h;
+    sesBaglantisi = null;
+    islem = (await sesDeposunuAc()).transaction('kayitlar', kip);
+  }
+  return sesSureli(new Promise((tamam, ret) => {
+    const istek = is(islem.objectStore('kayitlar'));
+    islem.oncomplete = () => tamam(istek.result);
+    islem.onabort = islem.onerror = () => ret(islem.error || istek.error);
+  }), 20000);
+}
+
+/** Dosyanın baytları. Seçilen dosya sonradan taşınır ya da silinirse kayıt yine gönderilebilsin diye dosyanın kendisi değil içeriği saklanır. */
+function sesBaytlari(blob) {
+  if (blob.arrayBuffer) return blob.arrayBuffer();
+  return new Promise((tamam, ret) => {
+    const okuyucu = new FileReader();
+    okuyucu.onload = () => tamam(okuyucu.result);
+    okuyucu.onerror = () => ret(okuyucu.error);
+    okuyucu.readAsArrayBuffer(blob);
+  });
+}
+
+/**
+ * Gönderilmeyi bekleyen ses kayıtları. kayit: { no, program, hafta, tur, ad, blob, zaman }.
+ * ekle true dönerse kayıt telefonda saklandı, false dönerse yalnız bu sayfa açıkken durur. liste eskiden yeniye sıralıdır. Hiçbiri hata vermez.
+ * Öğrenci kodu depoya yazılmaz, özeti yazılır. Özet hesaplanamıyorsa bellekte kalınır.
+ */
+function sesDeposu(kod) {
+  const sahip = String(kod);
+  if (!sesBellegi.has(sahip)) sesBellegi.set(sahip, new Map());
+  const bellek = sesBellegi.get(sahip);
+  let ozet = null;
+  const ozetAl = () => ozet || (ozet = (async () => {
+    const bayt = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('lernplan-ses:' + sahip));
+    return Array.from(new Uint8Array(bayt), b => ('0' + b.toString(16)).slice(-2)).join('');
+  })());
+  const yer = (o, program, hafta) => JSON.stringify([o, String(program), String(hafta)]);
+  const sil = async no => {
+    bellek.delete(no);
+    try {
+      const o = await ozetAl();
+      await sesIslemi('readwrite', d => d.delete(o + ':' + no));
+    } catch { /* Depo kapalı. */ }
+  };
+  return {
+    async ekle(kayit) {
+      // Yazma sürerken liste çağrılırsa kayıt eksik görünmesin
+      bellek.set(kayit.no, kayit);
+      try {
+        const o = await ozetAl(), veri = await sesBaytlari(kayit.blob);
+        if (!bellek.has(kayit.no)) return false; // bu arada silindi
+        await sesIslemi('readwrite', d => d.put({
+          anahtar: o + ':' + kayit.no, yer: yer(o, kayit.program, kayit.hafta), veri,
+          no: kayit.no, program: kayit.program, hafta: kayit.hafta, tur: kayit.tur, ad: kayit.ad, zaman: kayit.zaman
+        }));
+        if (!bellek.has(kayit.no)) { await sil(kayit.no); return false; } // yazılırken silindi
+        if (bellek.get(kayit.no) === kayit) bellek.delete(kayit.no);
+        return true;
+      } catch { return false; }
+    },
+    async liste(program, hafta) {
+      // Önce bellek: depo okunurken yazması biten kayıt iki yerde de görünmez kalmasın
+      const bulunan = new Map(), bellektekiler = Array.from(bellek.values());
+      try {
+        const o = await ozetAl();
+        for (const k of await sesIslemi('readonly', d => d.index('yer').getAll(yer(o, program, hafta)))) {
+          bulunan.set(k.no, { no: k.no, program: k.program, hafta: k.hafta, tur: k.tur, ad: k.ad, blob: new Blob([k.veri], { type: k.tur }), zaman: k.zaman });
+        }
+      } catch { /* Depo kapalı, bellektekiler yeter. */ }
+      bellektekiler.forEach(k => { if (String(k.program) === String(program) && String(k.hafta) === String(hafta)) bulunan.set(k.no, k); });
+      return Array.from(bulunan.values()).sort((a, b) => a.zaman < b.zaman ? -1 : a.zaman > b.zaman ? 1 : 0);
+    },
+    sil
+  };
+}
+
+// Sahibi: İletişim (BİLDİRİM-02). Yalnız metin ve denetim. Mola kaydetmez, istek öğretmene soru olarak gider.
+const MOLA_NOT_SINIRI = 500;
+
+const MOLA_METNI = {
+  baslik: 'Mola isteyin',
+  aciklama: 'Çalışamayacağınız günleri seçin. İsteğiniz bana soru olarak gelir. İstek göndermek onay değildir. Ben onaylayana kadar programınız aynı kalır.',
+  ilk: 'İlk gün',
+  son: 'Son gün',
+  gunIpucu: 'İki gün de molaya dahildir.',
+  not: 'Notunuz',
+  notIpucu: 'İsteğe bağlı. Sağlık, aile ya da benzeri kişisel bilgileri yazmanıza gerek yok.',
+  dugme: 'Mola isteğini gönder',
+  ulasti: 'Mola isteğiniz ulaştı. Henüz onaylanmadı, programınız şimdilik aynı. Cevabımı bu sayfada görürsünüz.',
+  gonderilemedi: 'Mola isteğiniz gönderilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.'
+};
+
+const SES_METNI = {
+  ulasti: 'Kaydınız ulaştı. Günü ayrıca bildirin.',
+  aciklama: 'Kayıt göndermek günü tamamlamaz. Günün çalışmasını bitirdiyseniz ayrıca işaretleyin.',
+  dugme: 'Günü bildir',
+  gonderilemedi: 'Kaydınız gönderilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.',
+  /** n: bu telefonda saklanan, henüz ulaşmamış kayıt sayısı */
+  bekliyor: n => (n === 1 ? 'Bir kaydınız' : n + ' kaydınız') + ' bu telefonda bekliyor, henüz bana ulaşmadı. Göndermek için bu sayfayı aynı telefonda açın.',
+  /** Tarayıcı deposu kapalıysa: kayıt yalnız sayfa açıkken durur */
+  saklanamadi: 'Kaydınız henüz ulaşmadı ve bu telefonda saklanamadı. Gönderilene kadar sayfayı kapatmayın.',
+  yeniden: 'Yeniden gönder',
+  sil: 'Bekleyen kaydı sil',
+  silOnay: 'Bu kayıt bana ulaşmadı. Silerseniz geri alınamaz. Silinsin mi?'
+};
+
+/** "2027-01-05" -> gün numarası. Takvimde olmayan gün ya da başka biçim: null */
+const molaGunNo = t => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t || '')) return null;
+  const ms = Date.parse(t + 'T00:00:00Z');
+  return isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== t ? null : ms / 864e5;
+};
+const molaTarihi = t => new Date(t + 'T00:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** Soru kutusunun 1000 karakter sınırını aşmaz: uzun not kısalır. Önce molaHatasi ile denetlenir. */
+const molaIstegi = ({ ilk, son, not }) => {
+  // Sınırda ikiye bölünen simgenin yarısı kalmasın
+  const ek = String(not || '').trim().slice(0, MOLA_NOT_SINIRI).replace(/[\uD800-\uDBFF]$/, '');
+  return ['Programıma mola eklemenizi rica ediyorum.', 'İlk gün: ' + molaTarihi(ilk), 'Son gün: ' + molaTarihi(son),
+    'Toplam: ' + (molaGunNo(son) - molaGunNo(ilk) + 1) + ' gün', ek && 'Not: ' + ek].filter(Boolean).join('\n');
+};
+
+/** Kısa uyarı, sorun yoksa ''. program: durum.program ya da null */
+const molaHatasi = ({ ilk, son, not }, bugun, program) => {
+  if (molaGunNo(ilk) === null) return 'Molanın ilk gününü seçin.';
+  if (molaGunNo(son) === null) return 'Molanın son gününü seçin.';
+  if (son < ilk) return 'Son gün ilk günden önce olamaz.';
+  if (ilk < bugun) return 'Geçmiş bir gün seçtiniz. Mola en erken bugün başlayabilir.';
+  // Programın ayrı bitiş alanı yok, son haftanın son günüdür. Geciken öğrencide bu gün geçmişte kalabilir, o zaman sınır sayılmaz.
+  const bitis = ((program && program.haftalar) || []).reduce((en, h) => h.son > en ? h.son : en, '');
+  if (bitis && bitis >= bugun && ilk > bitis) return 'Programınız ' + molaTarihi(bitis) + ' tarihinde bitiyor. Daha erken bir ilk gün seçin.';
+  const cakisan = ((program && program.molalar) || []).find(m => m.ilk <= son && ilk <= m.son);
+  if (cakisan) return 'Bu tarihlerde zaten molanız var: ' + (cakisan.ilk === cakisan.son ? molaTarihi(cakisan.ilk) : molaTarihi(cakisan.ilk) + ' ile ' + molaTarihi(cakisan.son) + ' arası') + '. Başka günler seçin.';
+  if (String(not || '').trim().length > MOLA_NOT_SINIRI) return 'Notunuz en çok ' + MOLA_NOT_SINIRI + ' karakter olabilir.';
+  return '';
+};
+
 // Öğrencinin kaldığı yer, günlük e-postayla aynı kuralla bulunur: Sunucu/Takip.gs içindeki işlevler
 function kaldigiYer_(p, sonHareket, bugun) {
   const acik = p.haftalar.filter(h => h.acik);
@@ -1638,7 +2659,7 @@ function cikis(mesaj) {
 }
 
 /** Puanı ya da teslimi kaydeder. Başarısızsa ekrandaki her şey olduğu gibi kalır. Dönen: başarılı mı? */
-async function kaydet(islev, veri, sonuc, dugme) {
+async function kaydet(islev, veri, sonuc, dugme, kopuk = BAGLANTI_HATASI) {
   const yazi = dugme.textContent;
   dugme.disabled = true;
   dugme.textContent = 'Gönderiliyor…';
@@ -1654,7 +2675,7 @@ async function kaydet(islev, veri, sonuc, dugme) {
     bildir(sonuc);
     return true;
   } catch {
-    bildir(BAGLANTI_HATASI, true);
+    bildir(kopuk, true);
     return false;
   } finally {
     dugme.disabled = false;
@@ -1795,7 +2816,7 @@ bul('unuttum').addEventListener('click', async () => {
 const metinAc = metinTaslaklari(() => sessionStorage, kimlik);
 const yazilanlar = new Set();
 addEventListener('beforeunload', olay => {
-  if (sira.suren() || kaydedici || Object.keys(kayitlar).length || [...yazilanlar].some(x => x.veri.metin || x.veri.foto)) olay.preventDefault();
+  if (sira.suren() || kaydedici || Object.values(kayitlar).some(k => k.suren || k.liste.some(x => x.yeni)) || [...yazilanlar].some(x => x.veri.metin || x.veri.foto)) olay.preventDefault();
 });
 
 // Yazılıp gönderilmeyen metin, puan ve fotoğraf, bölüm yeniden çizilince kaybolmasın
@@ -1914,6 +2935,28 @@ function ustKartaGit() {
   k.scrollIntoView({ block: 'nearest', behavior: azHareket.matches ? 'auto' : 'smooth' });
 }
 
+/** Öğretmene giden sorunun başlangıcını yazar, öğrenci göndermeden gitmez. d: gunDestegi öğesi ya da null */
+const destekSor = (h, i, d) => o('button', { type: 'button', className: 'duz', 'aria-label': 'Öğretmenime sorayım' + (d ? ': ' + d.ad : ''), onclick: () => soruyaGit(h, destekSorusu(h, i, d)) }, 'Öğretmenime sorayım');
+
+/** Güne uyan destekler (Destek.js). Denemeler kaydedilmez. Uygun destek yoksa kısa genel yol gösterilir. */
+function destekBolumu(h, i) {
+  const destekler = gunDestegi(durum.program, h, i) || [], program = durum.program.program, anahtar = 'destek-' + h.no + '-' + (i + 1);
+  const bolum = o('div', { className: 'destekler' },
+    destekler.length ? o('p', {}, 'Takıldığınız konuyu açın. Buradaki denemeler puanınızı etkilemez.')
+      : [o('p', {}, 'Önce örneği kullanın. Sonra örneği kapatıp yeni bir cümle kurun. Küçük bir hata için bütün günü tekrarlamanız gerekmez.'),
+        o('p', {}, 'Videoda zorlanırsanız durdurun. Anlamadığınız dakikayı ve bir örneği not edin.'), destekSor(h, i, null)],
+    destekler.map(d => acilir(anahtar + '-' + d.tur + '-' + d.ad, o('span', { className: 'yazi' }, o('b', {}, d.ad), o('br'), o('span', { className: 'soluk kucuk' }, d.neden)),
+      o('h4', {}, 'Kural'), o('p', { className: 'metin' }, d.kural),
+      o('h4', {}, 'Örnek'), o('p', { className: 'metin', lang: 'de' }, d.ornek),
+      o('h4', {}, 'Birlikte deneyin'), o('p', { className: 'metin' }, d.soru),
+      o('details', {}, o('summary', { 'aria-label': 'Cevabı göster: ' + d.ad }, 'Cevabı göster'), o('p', { className: 'metin', lang: 'de' }, d.cevap)),
+      o('h4', {}, 'Şimdi yardımsız deneyin'), o('p', { className: 'metin' }, d.yeni),
+      destekSor(h, i, d))),
+    program === 'osd-a1' && o('p', {}, 'Resim anlatma için kitapçığınızda Sprechen 2 görevini arayın. Görsel varsa önce kişiyi, sonra yeri ve eylemi söyleyin. Örnek "Ein Mann sitzt im Park."'),
+    program === 'osd-a2' && o('p', {}, 'Konuşma görevinde konu ve rol kartını takip edin. Resim anlatımını her hafta beklemeyin. Size uygun ek çalışmayı öğretmeninize sorun.'));
+  return acilir(anahtar, 'Takılırsam nasıl çalışayım?', bolum);
+}
+
 function gunKarti(h, i, plan) {
   const butce = h.butce || durum.program.dakika;
   const g = h.gunler[i], gun = i + 1, yarim = g.durum === 'tamamlayamadım', baslik = g.ad.replace(/ ve \d+ iş daha$/, ''), isler = isAdlari_(g);
@@ -1929,17 +2972,7 @@ function gunKarti(h, i, plan) {
         : 'Gün listesinde belirtilen modül ve beceri görevlerini yapın. Video için kursunuzdaki ders adını bulun. Kitapçık dışında ek kelime tekrarı isteğe bağlıdır.'),
       o('p', {}, 'Canlı ders için ders takviminizi kontrol edin. Katılamazsanız kayıt erişimini öğretmeninize sorun. Eksik çalıştığınız seviye hedefinizi değiştirmez.'),
       o('p', {}, 'Dosya açılmıyorsa veya izin isteniyorsa hafta numarasını ve hata metnini öğretmeninize bildirin. PIN paylaşmayın.')),
-    o('details', {}, o('summary', {}, 'Takılırsam nasıl çalışayım?'),
-      o('p', {}, 'Önce örneği kullanın. İpucu veya sözlük kullandıysanız bunu not edin. Sonra örneği kapatıp yeni bir cümle kurun. Küçük bir hata için bütün günü tekrarlamanız gerekmez.'),
-      o('p', {}, 'Yazı için önce kime yazdığınızı ve amacınızı belirleyin. Örneğin randevu değişikliğinde selam, neden, yeni saat ve kapanış yazın.'),
-      o('p', {lang:'de'}, durum.program.program?.endsWith('-a1') ? 'Hallo Mia, ich habe heute keine Zeit. Geht es morgen um zehn? Viele Grüße, Alex' : 'Liebe Mia, ich kann heute nicht kommen, weil ich arbeiten muss. Können wir uns morgen um zehn treffen? Viele Grüße, Alex'),
-      o('p', {}, 'Şimdi nedeni ve saati değiştirip yeniden yazın. Asıl görevde yönergede istenen her noktaya değinin. Cevap anahtarıyla kontrol edin. Gönderilecek yazı ve konuşmayı Çalışmalarım bölümünde bulun.'),
-      o('p', {}, 'Videoda zorlanırsanız durdurun. Anlamadığınız dakikayı ve bir örneği not edin. Tekrar izledikten sonra aynı kalıpla bir cümle söyleyin.'),
-      o('p', {}, 'Kelimeyi artikeliyle çalışın. Örnek olarak der Tisch, die Lampe, das Buch. Şimdi listeyi kapatın ve eksik kelimeyi artikeliyle söyleyin. Hier ist … (kitap).'),
-      o('details', {}, o('summary', {}, 'Kelime yanıtını göster'), o('p', {lang:'de'}, 'Hier ist das Buch.')),
-      o('p', {}, 'Modül sonunda zorlandığınız bir kalıbı seçin. Örneğin arkadaşınıza "Hast du Zeit?", öğretmeninize "Haben Sie Zeit?" diye sorun. Örneği kapatıp yarın için iki soru kurun. Yeni modüle geçişi öğretmeninizle değerlendirin.'),
-      durum.program.program === 'osd-a1' && o('p', {}, 'Resim anlatma için kitapçığınızda Sprechen 2 görevini arayın. Görsel varsa önce kişiyi, sonra yeri ve eylemi söyleyin. Örnek "Ein Mann sitzt im Park."'),
-      durum.program.program === 'osd-a2' && o('p', {}, 'Konuşma görevinde konu ve rol kartını takip edin. Resim anlatımını her hafta beklemeyin. Size uygun ek çalışmayı öğretmeninize sorun.')),
+    destekBolumu(h, i),
     plan && gunlukKart07(plan, durum.program?.yol==='sinav'),
     h.odak?.length ? o('p', { className: 'not' }, h.odak[i % h.odak.length]) : null,
     // Süreler yaklaşıktır, birkaç dakikalık fark öğrenciye söylenmez
@@ -2067,56 +3100,202 @@ function metinFormu({ anahtar, tur, hafta, gorev = '', etiket, ipucu, satir, sin
   bilgi, hata, dugme);
 }
 
-// Seçilen kayıt da yeniden çizimde korunur: hafta -> { no, blob }
-const kayitlar = {};
+/** Haftanın ulaşmamış kayıtları yeniden çizimde korunur: "program-hafta" -> { liste, suren, hata, ulasti, secilen, cikanlar, goster }. Kayıt: { no, ad, tur, blob, yeni, bekliyor, gidiyor, hata } */
+const kayitlar = {}, sesDepo = sesDeposu(KOD);
+const SES_KABUL = 'audio/*,video/mp4,video/quicktime,video/3gpp,video/webm,.mp3,.m4a,.aac,.ogg,.oga,.opus,.webm,.wav,.amr,.3gp,.mp4,.mov';
 let kaydedici = null;
+
+function sesKutusu(program, hafta) {
+  const anahtar = program + '-' + hafta;
+  if (kayitlar[anahtar]) return kayitlar[anahtar];
+  const k = kayitlar[anahtar] = { liste: [], suren: false, hata: '', ulasti: false, secilen: null, cikanlar: new Set(), goster: () => {} };
+  // Önceki açılışta ulaşmayan kayıtlar
+  sesDepo.liste(program, hafta).then(l => {
+    const eski = l.filter(x => !k.cikanlar.has(x.no) && !k.liste.some(y => y.no === x.no));
+    if (!eski.length) return;
+    k.liste.unshift(...eski.map(x => ({ no: x.no, ad: x.ad, tur: x.tur, blob: x.blob, yeni: false, bekliyor: true, gidiyor: false, hata: '' })));
+    acikler.add('konusma-' + hafta);
+    delete cizilen.gonder;
+    ciz();
+    bildir(SES_METNI.bekliyor(eski.length));
+  }).catch(() => { /* Depo okunamadı, yeni kayıt yine gönderilir. */ });
+  return k;
+}
+
+/** Kayıt görevi hangi günde? "Gün 4, ..." ya da "Deneme 1, Sprechen" yalnız bir güne uyuyorsa o günün sırası, yoksa null */
+function kayitGunu(h) {
+  const yer = String(h.konusma || ''), gun = /^Gün (\d+)(?=,|$)/.exec(yer), ad = yer.split(',')[0].trim();
+  const uyan = h.gunler.map((g, i) => i).filter(i => gun ? i + 1 === Number(gun[1]) : (h.gunler[i].isler || []).includes(ad) || (h.gunler[i].testler || []).some(t => t.ad === ad));
+  return uyan.length === 1 ? uyan[0] : null;
+}
+
+const guncelHafta = no => sira.uygula(durum.program)?.haftalar.find(x => x.no === no && x.acik);
+const gunBekleyenleri = (no, i) => (ilerleme?.liste() || []).filter(x => x.hafta === no && x.gun === i + 1);
+const gunBildirildi = (h, i) => h.gunler[i].durum === 'tamamladım' || !!h.gunler[i].aktarildi || gunBekleyenleri(h.no, i).some(x => x.durum === 'tamamladım');
+
+/** Ulaşan kayıttan sonra bildirilecek günler. Kayıt gün işareti sayılmaz. Gün belli değilse bütün açık günler döner, öğrenci seçer. */
+function hatirlatmaGunleri(no) {
+  const k = kayitlar[durum.program?.no + '-' + no], h = guncelHafta(no);
+  if (!k?.ulasti || !h) return [];
+  const s = k.secilen;
+  if (s && (gunBildirildi(h, s.i) || (h.gunler[s.i].ayrinti?.surum || 0) !== s.surum || gunBekleyenleri(no, s.i).some(x => x.bildirim))) { k.ulasti = false; k.secilen = null; return []; }
+  const belli = kayitGunu(h);
+  return h.gunler.map((g, i) => i).filter(i => !gunBildirildi(h, i) && (belli === null || i === belli));
+}
+
+function gunHatirlatmasi(no) {
+  const gunler = hatirlatmaGunleri(no);
+  if (!gunler.length) return null;
+  const belli = kayitGunu(guncelHafta(no)) !== null;
+  return o('div', { className: 'kutu', role: 'status' }, o('p', {}, o('b', {}, SES_METNI.ulasti)), o('p', {}, SES_METNI.aciklama), !belli && o('p', {}, 'Kaydı hangi gün için yaptınız?'),
+    o('div', { className: 'ikili' }, gunler.map(i => o('button', { type: 'button', className: 'yan', onclick: () => {
+      const h = guncelHafta(no);
+      if (!h) return;
+      kayitlar[durum.program.no + '-' + no].secilen = { i, surum: h.gunler[i].ayrinti?.surum || 0 };
+      gunBildir(h, i);
+    } }, belli ? SES_METNI.dugme + ' (Gün ' + (i + 1) + ')' : 'Gün ' + (i + 1)))));
+}
+
+/** Kayıtları sırayla, ayrı ayrı gönderir. Biri ulaşmazsa ötekiler sürer. Numara değişmediği için cevabı kaybolan kayıt sunucuda ikinci kez açılmaz. */
+async function kayitlariGonder(program, hafta, k) {
+  if (k.suren) return;
+  k.suren = true;
+  k.hata = '';
+  let ulasan = 0, kalan = 0;
+  try {
+    for (const x of [...k.liste]) {
+      x.gidiyor = true;
+      x.hata = '';
+      k.goster();
+      let veri = null;
+      try { veri = await oku64(x.blob); } catch { x.hata = 'Dosya okunamadı. Yeniden seçin.'; }
+      if (veri !== null) {
+        try {
+          const y = await sira.sirayla(() => cagir('teslimEt', pin, { program, no: x.no, tur: 'konuşma', hafta, metin: '', dosyalar: [{ tur: x.tur, veri }] }));
+          if (y.giris) { x.gidiyor = false; x.bekliyor = true; return cikis(y.mesaj); }
+          if (y.durum) durum = y.durum;
+          else x.hata = y.mesaj;
+        } catch { x.hata = SES_METNI.gonderilemedi; }
+      }
+      x.gidiyor = false;
+      if (x.hata) { x.bekliyor = true; kalan++; } else { ulasan++; kaydiCikar(k, x); }
+      k.goster();
+    }
+    if (ulasan) { k.ulasti = true; k.secilen = null; }
+    if (kalan) bildir(ulasan ? ulasan + ' kayıt ulaştı, ' + kalan + ' kayıt bekliyor.' : 'Kaydınız gönderilemedi.', true);
+    else if (ulasan) bildir((ulasan > 1 ? ulasan + ' kaydınız' : 'Kaydınız') + ' gönderildi. Düzeltmesini bu sayfada görürsünüz.');
+  } finally {
+    k.suren = false;
+    ciz();
+    k.goster();
+  }
+}
+
+function kaydiCikar(k, x) {
+  k.liste = k.liste.filter(y => y !== x);
+  k.cikanlar.add(x.no);
+  if (x.url) URL.revokeObjectURL(x.url);
+  // Saklama sürüyorsa bitmesi beklenir, yoksa silinen kayıt geri gelirdi
+  Promise.resolve(x.sakla).then(() => sesDepo.sil(x.no)).catch(() => {});
+}
+
 function kayitFormu(h) {
-  const program = durum.program.no, anahtar = program + '-' + h.no;
-  const hata = o('span', { className: 'hata', role: 'alert' }), yer = o('div');
-  const sec = blob => {
-    hata.textContent = '';
-    if (blob.size > DOSYA_SINIRI) { hata.textContent = 'Dosya çok büyük. En çok 10 MB olabilir.'; return; }
-    kayitlar[anahtar] = { no: kimlik(), blob };
-    goster();
+  const program = durum.program.no, k = sesKutusu(program, h.no);
+  const hata = o('span', { className: 'hata', role: 'alert' }), yer = o('div', { tabIndex: -1 }), hatirlatma = o('div');
+  const sec = secilenler => {
+    const uyari = [];
+    for (const f of secilenler) {
+      const ad = f.name || 'Sayfada yapılan kayıt', tur = sesTuru(f);
+      if (!tur || !f.size) { uyari.push('"' + ad + '" açılamıyor. Başka bir dosya seçin.'); continue; }
+      if (f.size > DOSYA_SINIRI) { uyari.push('"' + ad + '" çok büyük. En çok 10 MB olabilir.'); continue; }
+      // Aynı dosya ikinci kez seçildi
+      if (f.name && k.liste.some(x => x.ad === ad && x.blob.size === f.size && x.blob.lastModified === f.lastModified)) continue;
+      const x = { no: kimlik(), ad, tur, blob: f, yeni: true, bekliyor: false, gidiyor: false, hata: '' };
+      k.liste.push(x);
+      x.sakla = Promise.resolve(sesDepo.ekle({ no: x.no, program, hafta: h.no, tur, ad, blob: f, zaman: new Date().toISOString() }))
+        .then(saklandi => { if (saklandi) x.yeni = false; else { x.saklanamadi = true; k.goster(); } }).catch(() => {});
+    }
+    k.hata = uyari.join(' ');
+    k.goster();
   };
-  const dosya = o('input', { type: 'file', accept: 'audio/*,video/mp4,video/quicktime', onchange: () => { if (dosya.files[0]) sec(dosya.files[0]); } });
+  const dosya = o('input', { type: 'file', accept: SES_KABUL, multiple: true, onchange: () => { const l = [...dosya.files]; dosya.value = ''; sec(l); } });
   const kayitYazisi = o('span', {}, 'Kaydı başlat');
   const kaydet_ = o('button', { type: 'button', className: 'yan', onclick: async () => {
     if (kaydedici) return kaydedici.stop();
-    hata.textContent = '';
+    k.hata = hata.textContent = '';
     let akis;
     try { akis = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch {
       hata.textContent = 'Mikrofon açılamadı. Telefonunuzun ses kaydedicisiyle kaydedip dosyayı aşağıdan seçin.';
       return;
     }
     const parcalar = [], bas = Date.now();
-    const k = kaydedici = new MediaRecorder(akis, { audioBitsPerSecond: 48000 });
+    const m = kaydedici = new MediaRecorder(akis, { audioBitsPerSecond: 48000 });
     elle = h.no; // bu arada haftanın son günü işaretlenirse sayfa kaydın haftasında kalır
-    k.ondataavailable = e => parcalar.push(e.data);
-    const yaz = () => { const s = Math.floor((Date.now() - bas) / 1000); kayitYazisi.textContent = 'Kaydı bitir (' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ')'; if (s >= KAYIT_SINIRI && k.state === 'recording') k.stop(); };
+    m.ondataavailable = e => parcalar.push(e.data);
+    const yaz = () => { const s = Math.floor((Date.now() - bas) / 1000); kayitYazisi.textContent = 'Kaydı bitir (' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ')'; if (s >= KAYIT_SINIRI && m.state === 'recording') m.stop(); };
     const saat = setInterval(yaz, 500);
-    k.onstop = () => { clearInterval(saat); akis.getTracks().forEach(t => t.stop()); kaydedici = null; kayitYazisi.textContent = 'Yeniden kaydet'; sec(new Blob(parcalar, { type: k.mimeType })); ciz(); };
-    k.start();
+    m.onstop = () => { clearInterval(saat); akis.getTracks().forEach(t => t.stop()); kaydedici = null; kayitYazisi.textContent = 'Yeni kayıt başlat'; sec([new Blob(parcalar, { type: m.mimeType })]); ciz(); };
+    m.start();
     yaz();
   } }, resim(simge('mikrofon')), kayitYazisi);
-  const gonder = o('button', { className: 'dugme' }, 'Kaydı gönder');
-  const goster = () => {
-    const k = kayitlar[anahtar];
-    yer.replaceChildren(...(k ? [o('audio', { controls: true, src: URL.createObjectURL(k.blob) })] : []));
-    gonder.hidden = !k;
+  const gonder = o('button', { className: 'dugme' });
+  const goster = k.goster = () => {
+    const n = k.liste.length, bekleyen = k.liste.filter(x => x.bekliyor && !x.gidiyor).length;
+    hata.textContent = k.hata;
+    yer.replaceChildren(...[
+      n > 0 && o('p', { className: 'soluk kucuk' }, k.liste.some(x => x.saklanamadi) ? SES_METNI.saklanamadi : bekleyen ? SES_METNI.bekliyor(bekleyen) : 'Kayıtlarınız seçildi, henüz gönderilmedi.'),
+      n > 0 && o('ul', { className: 'kayitlar', 'aria-label': 'Gönderilecek kayıtlar' }, k.liste.map(x => o('li', {},
+        o('b', {}, x.ad), o('span', { className: 'soluk' }, x.gidiyor ? ' · gönderiliyor' : x.bekliyor ? ' · bekliyor' : ' · hazır'),
+        x.hata && o('span', { className: 'hata' }, x.hata),
+        o('audio', { controls: true, preload: 'metadata', 'aria-label': x.ad, src: x.url || (x.url = URL.createObjectURL(x.blob)) }),
+        !k.suren && o('button', { type: 'button', className: 'duz', 'aria-label': 'Kaydı çıkar: ' + x.ad, onclick: () => {
+          if (!confirm(SES_METNI.silOnay)) return;
+          kaydiCikar(k, x);
+          k.goster();
+          yer.focus();
+        } }, 'Kaydı çıkar'))))].filter(Boolean));
+    hatirlatma.replaceChildren(...[gunHatirlatmasi(h.no)].filter(Boolean));
+    gonder.hidden = !n;
+    gonder.disabled = k.suren;
+    gonder.textContent = k.suren ? 'Gönderiliyor…' : bekleyen === n ? SES_METNI.yeniden : n > 1 ? n + ' kaydı gönder' : 'Kaydı gönder';
   };
   goster();
-  return o('form', { noValidate: true, onsubmit: async olay => {
-    olay.preventDefault();
-    const k = kayitlar[anahtar];
-    if (!k) return;
-    let veri;
-    try { veri = await oku64(k.blob); } catch { hata.textContent = 'Dosya okunamadı. Yeniden seçin.'; return; }
-    if (await kaydet('teslimEt', { program, no: k.no, tur: 'konuşma', hafta: h.no, metin: '', dosyalar: [{ tur: k.blob.type, veri }] }, 'Kaydınız gönderildi. Düzeltmesini bu sayfada görürsünüz.', gonder)) { delete kayitlar[anahtar]; ciz(); }
-  } },
+  return o('form', { noValidate: true, onsubmit: olay => { olay.preventDefault(); if (k.liste.length) kayitlariGonder(program, h.no, k); } },
   navigator.mediaDevices && window.MediaRecorder && kaydet_,
-  o('label', { className: 'soru' }, o('span', { className: 'ipucu' }, 'Ya da telefonunuzdaki kaydı seçin:'), dosya),
-  hata, yer, gonder);
+  o('label', { className: 'soru' }, o('span', { className: 'ipucu' }, 'Ya da telefonunuzdaki kayıtları seçin. Birden çok kayıt seçebilirsiniz.'), dosya),
+  hata, yer, gonder, hatirlatma);
+}
+
+/** Mola isteği öğretmene soru olarak gider, program değişmez. Metin ve denetim: MolaIstegi.js */
+let molaUlasti = false;
+function molaFormu() {
+  const program = durum.program.no, kayit = metinAc(KOD, program, 'mola');
+  yazilanlar.add(kayit);
+  let eski = {};
+  try { eski = JSON.parse(kayit.veri.metin) || {}; } catch { /* Taslak yok. */ }
+  const ilk = o('input', { type: 'date', min: bugun(), value: eski.ilk || '' }), son = o('input', { type: 'date', min: bugun(), value: eski.son || '' });
+  const not = o('textarea', { rows: 3, maxLength: MOLA_NOT_SINIRI, value: eski.not || '' });
+  const degerler = () => ({ ilk: ilk.value, son: son.value, not: not.value });
+  const hata = o('span', { className: 'hata', role: 'alert' }), dugme = o('button', { className: 'dugme' }, MOLA_METNI.dugme);
+  const ulasti = o('p', { className: 'kutu', hidden: !molaUlasti }, MOLA_METNI.ulasti);
+  return o('form', { noValidate: true,
+    oninput: () => { const v = degerler(); hata.textContent = ''; ulasti.hidden = !(molaUlasti = false); kayit.yaz(v.ilk || v.son || v.not ? JSON.stringify(v) : '', false); },
+    onsubmit: async olay => {
+      olay.preventDefault();
+      const v = degerler(), no = kayit.veri.no;
+      hata.textContent = molaHatasi(v, bugun(), durum.program);
+      if (hata.textContent) return (!v.ilk || v.son && v.ilk < bugun() ? ilk : son).focus();
+      if (await kaydet('teslimEt', { program, no, tur: 'soru', gorev: '', metin: molaIstegi(v), dosyalar: [] }, MOLA_METNI.ulasti, dugme, MOLA_METNI.gonderilemedi)) {
+        molaUlasti = true;
+        if (kayit.temizle(no)) ilk.value = son.value = not.value = '';
+        ciz();
+      }
+    } },
+  ulasti, o('p', {}, MOLA_METNI.aciklama),
+  o('label', { className: 'soru' }, o('b', {}, MOLA_METNI.ilk), o('span', { className: 'ipucu' }, MOLA_METNI.gunIpucu), ilk),
+  o('label', { className: 'soru' }, o('b', {}, MOLA_METNI.son), son),
+  o('label', { className: 'soru' }, o('b', {}, MOLA_METNI.not), o('span', { className: 'ipucu' }, MOLA_METNI.notIpucu), not),
+  hata, dugme);
 }
 
 // ---------------- Sayfa ----------------
@@ -2457,7 +3636,7 @@ function gonderSatiri(anahtar, simgeAdi, baslik, yer, liste, tur, ...ic) {
 function gonderBolumu(h) {
   // Ses kaydı sürerken yeniden kurulmaz, kayıt düğmesi ekrandan kaybolurdu
   if (kaydedici) return;
-  bolum('gonder', [durum.program?.no, durum.deneme?.no, h && [h.no, h.sira, h.yazi, h.yazilar, h.konusma, h.teslimler], durum.sorular], () => [
+  bolum('gonder', [durum.program?.no, durum.deneme?.no, h && [h.no, h.sira, h.yazi, h.yazilar, h.konusma, h.teslimler, hatirlatmaGunleri(h.no)], durum.sorular], () => [
     o('h3', {}, 'Hangi çalışmaları göndermelisiniz?'),
     o('p', {}, o('strong', {}, 'Her hafta en az bir yazı ve bir konuşma kaydı göndermenizi istiyorum.'), ' İstediğim gün ve bölüm, Çalışmalarım sayfasında ilgili görevin altında yazıyor.'),
     o('p', { className: 'ipucu' }, 'Cevap anahtarı olan alıştırmaları önce kendiniz çözün, sonra anahtarla kontrol edin. Hepsini göndermenize gerek yok. Takıldığınız sorunun hafta, gün ve numarasını bana yazabilirsiniz.'),
@@ -2475,6 +3654,7 @@ function gonderBolumu(h) {
       o('p', {}, 'En çok 5 dakika konuşun.'), gonderilenler(h.teslimler, 'konuşma'), kayitFormu(h)),
     gonderSatiri('soru', 'soru', 'Soru sorun', '', durum.sorular, 'soru',
       metinFormu({ anahtar: 'soru', tur: 'soru', etiket: 'Sorunuz', ipucu: 'Kitapçıktan soruyorsanız haftayı, günü ve soru numarasını da yazın.', satir: 4, sinir: 1000, dugmeYazisi: 'Soruyu gönder', sonuc: 'Sorunuz gönderildi. Cevabı bu sayfada görürsünüz.' }), gonderilenler(durum.sorular, 'soru')),
+    durum.program && acilir('mola', [resim(simge('takvim')), o('span', { className: 'yazi' }, o('b', {}, MOLA_METNI.baslik))], molaFormu()),
     whatsapp('WhatsApp\'tan bana yazın')]);
 }
 
@@ -2507,7 +3687,7 @@ function ciz() {
   kontrolleriYaz();
 
   const takvim = !biten && yer && p.haftalik && p.dakika > 0 ? takvim07(takvimGirdisi07(p, ilerleme?.liste() || []), bugun(), ayarOku07(p.no), gunIsareti) : null;
-  bolum('siradaki', [takvim, d, durum.cikarildi, biten, simdi && [simdi.no, simdi.kitapcik, biten ? bitenGun : yer && [yer.i, simdi.gunler[yer.i]]], p && [p.no, p.haftalar.length, acik.length, p.baslangic]], () => [
+  bolum('siradaki', [takvim, d, durum.cikarildi, biten, simdi && [simdi.no, simdi.kitapcik, biten ? bitenGun : yer && [yer.i, simdi.gunler[yer.i]]], p && [p.no, p.haftalar.length, acik.length, p.baslangic], !biten && yer && gunDestegi(durum.program, yer.h, yer.i)], () => [
     d && mesajKarti(o('h2', {}, 'Önce Deneme 1'), o('p', {}, 'Programınızı bu denemenin sonucuna göre hazırlayacağım. Süre tutarak çözün, sonra puanınızı yazın.'),
       o('div', { style: 'margin-top:16px' }, kitapcik(d.kitapcik, 'Denemeyi aç')), d.test.sonuc && puanCubuklari(d.test), puanFormu(d.test, 0, 0)),
     // Başvuru formu sitenin kökündedir
