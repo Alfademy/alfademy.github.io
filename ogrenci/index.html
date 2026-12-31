@@ -356,6 +356,27 @@
   #dersler li { padding: 8px 0; overflow-wrap: anywhere; }
   .ic .kayitlar { margin: 8px 0 0; padding: 0; list-style: none; }
   .kayitlar li { padding: 12px 0; border-top: 1px solid var(--ince); overflow-wrap: anywhere; }
+  .isim { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .isim h1 { min-width: 0; overflow-wrap: anywhere; }
+  .hedefi { margin: 6px 0 0; font-weight: 700; }
+  /* Haftanın istenen çalışmaları çerçeveli kartlardır, isteğe bağlı bölümler altlarında düz satır kalır */
+  .istenenler { display: grid; gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; counter-reset: istenen; }
+  .istenenler > li { min-width: 0; padding: 0 14px; border: 2px solid var(--vurgu); border-radius: 14px; background: var(--acik); counter-increment: istenen; }
+  .istenenler > .ok { border-width: 1px; border-color: var(--cizgi); background: none; }
+  .istenenler summary { align-items: flex-start; padding: 14px 0; }
+  .istenenler summary::after { margin-top: 10px; }
+  .istenenler .nokta { border-color: var(--vurgu); background: var(--kart); color: var(--koyu); font-weight: 700; }
+  .istenenler .nokta:not(.ok)::before { content: counter(istenen); }
+  .istenenler .nokta.ok { background: var(--dolu); color: #fff; }
+  .istenenler .etiket { display: inline-block; max-width: 100%; margin-top: 6px; }
+  .istenenler > :not(.ok) .etiket { background: var(--kart); }
+  #gonder > .ustetiket { margin-top: 0; }
+  .istenenler .kutu + p { margin-top: 12px; }
+  .istege-bagli { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--cizgi); }
+  .istege-bagli > details + details { border-top: 1px solid var(--ince); }
+  .istege-bagli dl { margin: 12px 0; font-size: 16px; }
+  .istege-bagli dt { font-weight: 700; }
+  .istege-bagli dd { margin: 0 0 12px; color: var(--soluk); }
   .kayitlar audio { display: block; width: 100%; margin-top: 8px; }
   .destekler, .destekler p { overflow-wrap: anywhere; }
   .destekler details { margin-top: 8px; border-top: 1px solid var(--ince); }
@@ -539,7 +560,42 @@ function kayitSirasi() {
 }
 
 // Eski telefonlarda randomUUID yoktur. İşaret düğmesi orada da çalışmalı.
-const kimlik = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+// Üretilen numaralar tutulur: gün kaydının geçmişinde bu sayfanın yaptığı değişiklikler böyle tanınır.
+const buSayfanin = new Set();
+const kimlik = () => {
+  const no = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+  buSayfanin.add(no);
+  return no;
+};
+
+/**
+ * Kuyruktaki kayıt, günün eski bir haline bakılarak yazılmış olabilir. x: kuyruktaki kayıt, g: sunucudaki gün.
+ * 'gönder': arada değişiklik yok. 'karşılandı': gün zaten tamam ve kayıtta yeni bilgi yok. 'yenile': aradaki değişiklikler
+ * ezilmeden güncel sürümle gönderilebilir. 'çakışma': arada başka bir cihazdan gün bildirimi gelmiş olabilir, öğrenci karar verir.
+ */
+function gunUyumu(x, g, bizim = buSayfanin) {
+  const a = g?.ayrinti || {}, son = a.surum || 0;
+  if (!g || !(x.surum < son) || a.islemler?.includes(x.islem)) return 'gönder';
+  if (x.durum === 'tamamladım' && g.durum === 'tamamladım' && !x.kisa && !x.izlem && !x.tekrar) {
+    const y = x.ayrinti, dolu = v => v !== undefined && v !== null && v !== '';
+    const yeniBilgi = dolu(x.zorluk) && x.zorluk !== g.zorluk ||
+      y && (['dakika', 'dogru', 'toplam', 'modul', 'konu'].some(k => dolu(y[k]) && y[k] !== a[k]) ||
+        Object.entries(y.beceriSure || {}).some(([k, dk]) => a.tempo?.[k]?.[0] !== dk)) ||
+      x.bildirim && (x.calismaGunu !== a.calismaGunu || x.kaynak !== a.kaynak);
+    if (!yeniBilgi) return 'karşılandı';
+  }
+  if (x.parca && x.secili && g.durum === 'tamamladım') return 'karşılandı';
+  // Geçmişte numarasız değişiklik varsa ya da geçmişin başı silinmişse (32 kayıt) numaralar sürümlerle eşleşmez.
+  if (a.islemler?.length === son && a.islemler.slice(x.surum).every(no => bizim.has(no))) return 'yenile';
+  // Kart işaretlerini sunucu iş iş karşılaştırır.
+  if (x.parca) return 'gönder';
+  // Gün bildirimi bütün işlerin sürümünü yükseltir. Eski sürümde kalan iş varsa arada yalnız kart işareti ya da ek çalışma vardır.
+  const eskiKalan = a.isSurum && g.isler.some((_, i) => (a.isSurum[i] || 0) <= x.surum);
+  if ((g.durum || a.kayitGunu) && !eskiKalan) return 'çakışma';
+  // Yarım gün bildirimi başka cihazda bitirilen işi geri almasın.
+  if (x.durum !== 'tamamladım' && x.ayrinti?.biten.some((b, i) => (a.isSurum?.[i] || 0) > x.surum && b !== !!a.biten?.[i])) return 'çakışma';
+  return 'yenile';
+}
 
 // Her işlem ayrı saklanır. PIN, bağlantı, not ve yanıt metinleri kuyruğa yazılmaz.
 function ilerlemeSirasi(depo, program) {
@@ -566,16 +622,21 @@ function ilerlemeSirasi(depo, program) {
     bekleyen.set(x.islem, x);
     return x;
   }
+  function tabanYaz(x, surum) {
+    x.surum = surum;
+    try { depo.setItem(kok + x.islem, JSON.stringify(x)); } catch { kalici = false; }
+  }
   function sil(x) {
     bekleyen.delete(x.islem);
     try { depo.removeItem(kok + x.islem); } catch { kalici = false; }
   }
-  return { liste, ekle, sil, kalici: () => kalici };
+  return { liste, ekle, tabanYaz, sil, kalici: () => kalici };
 }
 
 let ilerleme, esitlemeSuruyor = false, esitlemeSaati, esitlemeDenemesi = 0;
 /** Geçici hatada beklenen süreler (ms). Telefon bağlı görünürken de istek düşebilir, "online" olayı o zaman gelmez. */
 const ESITLEME_ARALIGI = [15000, 30000, 60000, 120000, 300000];
+const sunucudakiGun = x => durum.program.haftalar.find(h => h.no === x.hafta)?.gunler?.[x.gun - 1];
 const bekleyenGun = (hafta, gun) => !!ilerleme?.liste().some(x => x.hafta === hafta && x.gun === gun);
 function ilerlemeAc() {
   let depo;
@@ -616,7 +677,7 @@ async function esitle(oku = false) {
   let mesaj = '', sorun, gecici = false, degisti = false, haftaBitti = false;
   try {
     await sira.sirayla(async () => {
-      const engelli = new Set();
+      const engelli = new Set(), yenilenen = new Set();
       while (kuyruk === ilerleme && pin) {
         const x = kuyruk.liste().find(v => !engelli.has(v.hafta + '-' + v.gun));
         if (!x && !oku) break;
@@ -624,12 +685,32 @@ async function esitle(oku = false) {
           mesaj = 'Sunucu eşitlemeye hazır değil. Sayfayı daha sonra yenileyin.';
           return;
         }
+        const uyum = x && gunUyumu(x, sunucudakiGun(x));
+        if (uyum === 'karşılandı') {
+          kuyruk.sil(x);
+          degisti = true;
+          oku = false;
+          continue;
+        }
+        if (uyum === 'yenile') kuyruk.tabanYaz(x, sunucudakiGun(x).ayrinti.surum);
         const y = x ? await cagir('gunKaydet', pin, x) : await cagir('ogrenciAc', pin);
         if (kuyruk !== ilerleme) return;
         if (y.giris) return cikis(y.mesaj);
         if (!y.durum) {
           mesaj = y.mesaj;
           if (x && !y.bekle) {
+            // Sayfadaki gün eski kalmış olabilir. Güncel haliyle bir kez daha bakılır.
+            if (!yenilenen.has(x.islem)) {
+              yenilenen.add(x.islem);
+              const guncel = await cagir('ogrenciAc', pin);
+              if (kuyruk !== ilerleme) return;
+              if (guncel.giris) return cikis(guncel.mesaj);
+              if (guncel.durum?.program?.no === durum.program.no) {
+                durum = guncel.durum;
+                degisti = true;
+                if (['yenile', 'karşılandı'].includes(gunUyumu(x, sunucudakiGun(x)))) { mesaj = ''; continue; }
+              }
+            }
             sorun = x;
             engelli.add(x.hafta + '-' + x.gun);
             oku = false;
@@ -649,6 +730,11 @@ async function esitle(oku = false) {
           if (!g?.ayrinti?.islemler?.includes(x.islem)) {
             mesaj = 'Kayıt onayı alınamadı. Sayfayı yenileyin.';
             return;
+          }
+          // Arkasında bekleyen kayıt da aynı sürümden sayılsın, sunucu zinciri öyle tanır.
+          const a = g.ayrinti;
+          if (a.sonIslem === x.islem && (!x.parca || a.zincirTabani === x.surum)) {
+            for (const v of kuyruk.liste()) if (v.ardindan === x.islem) kuyruk.tabanYaz(v, a.zincirTabani);
           }
         }
         if (x?.bildirim && x.durum === 'tamamladım') {
@@ -1315,7 +1401,7 @@ function sonucFormu(p) {
   } }, o('h3', {}, 'Sınavınız nasıl geçti?'), o('label', {}, 'Sonucunuzu paylaşmak isteğe bağlıdır. ', sec), dugme);
 }
 
-// Bir günün kelimelerini üç gruba ayır. Her grubu dört farklı aralıkta göster.
+// Bir günün kelimelerini üç gruba ayır. Her grubu dört farklı aralıkta göster. Öğe: [Almanca, Türkçe, kelimenin geldiği gün]
 function tekrarKelimeleri(acik, bugun, p) {
   const kartlar = new Map();
   if (p?.mola || (p?.calismaGunleri.length && !calismaGunu_(p, bugun))) return [];
@@ -1327,14 +1413,70 @@ function tekrarKelimeleri(acik, bugun, p) {
       aralik++;
     }
   }
-  for (const h of acik) for (const g of h.gunler) {
+  for (const h of acik) for (const [j, g] of h.gunler.entries()) {
     if (!g.ayrinti?.tamamlandi || g.durum !== 'tamamladım') continue;
+    const kaynak = { hafta: h.sira, gun: j + 1, tarih: g.ayrinti.tamamlandi };
     const yas = Math.round((Date.parse(bugun) - Date.parse(g.ayrinti.tamamlandi)) / 86400000);
     (g.kelimeler || []).forEach(([de, tr], i) => {
-      if ([3, 7, 14, 28].some(n => yas >= n + i % 3 && yas - n - i % 3 < aralik)) kartlar.set(de, tr);
+      if ([3, 7, 14, 28].some(n => yas >= n + i % 3 && yas - n - i % 3 < aralik)) kartlar.set(de, [de, tr, kaynak]);
     });
   }
-  return [...kartlar];
+  return [...kartlar.values()];
+}
+
+// Bugün bakılan kelimeler yalnız bu cihazda durur, ertesi gün kendiliğinden sıfırlanır
+const KELIME_KAYDI = 'kelime-tekrari';
+function kelimeKaydiAl(program, gun) {
+  try {
+    const k = JSON.parse(localStorage.getItem(KELIME_KAYDI));
+    if (k && k.program === program && k.gun === gun && k.cevap && typeof k.cevap === 'object') return k.cevap;
+  } catch { /* kayıt kapalı ya da bozuk */ }
+  return {};
+}
+
+// Satırın çerçevesi içeride kalır, üstteki yazıya değmez
+const tekrarSatiri = (baslik, ...ic) => o('details', { style: 'margin-top:10px;border:1px solid var(--cizgi);border-radius:12px' },
+  o('summary', { style: 'padding:8px 12px;border-radius:11px;outline-offset:-3px' }, baslik), o('div', { style: 'padding:0 12px 14px' }, ...ic));
+
+function kelimeTekrari(p, kartlar) {
+  const gun = bugun(), cevap = kelimeKaydiAl(p.no, gun), n = kartlar.length, dk = Math.ceil(n / 2);
+  const gunler = [...new Map(kartlar.map(([, , k]) => [k.hafta + '-' + k.gun, k])).values()];
+  const yer = k => k.hafta + '. hafta, Gün ' + k.gun, bakilan = () => kartlar.filter(([de]) => typeof cevap[de] === 'boolean').length;
+  const ozet = o('span', { className: 'soluk kucuk' }), sonuc = o('div', { role: 'status', style: 'margin-top:14px' });
+  const satirlar = kartlar.map(([de, tr]) => {
+    const isaret = o('span', { className: 'soluk kucuk' });
+    const sec = (bildi, yazi) => o('button', { type: 'button', className: 'yan', onclick: () => {
+      cevap[de] = bildi;
+      try { localStorage.setItem(KELIME_KAYDI, JSON.stringify({ program: p.no, gun, cevap })); } catch { /* kayıt kapalı */ }
+      satir.open = false;
+      yaz();
+      // Sıradaki bakılmamış kelimeye geçer, kalmadıysa sonuç okunur
+      const sonraki = satirlar.find((_, i) => typeof cevap[kartlar[i][0]] !== 'boolean');
+      (sonraki || satir).querySelector('summary').focus();
+    } }, yazi);
+    const satir = tekrarSatiri(o('span', { className: 'yazi' }, tr, ' ', isaret),
+      o('p', {}, o('b', { lang: 'de' }, de)), o('div', { className: 'ikili' }, dinlet(de)),
+      o('div', { className: 'ikili' }, sec(true, 'Hatırladım'), sec(false, 'Hatırlamadım')));
+    satir.isaretle = () => { isaret.textContent = cevap[de] === true ? '· Hatırladınız' : cevap[de] === false ? '· Hatırlamadınız' : ''; };
+    return satir;
+  });
+  const yaz = () => {
+    const b = bakilan(), zor = kartlar.filter(([de]) => cevap[de] === false).map(([de]) => de);
+    satirlar.forEach(s => s.isaretle());
+    ozet.textContent = b === n ? 'Bugünkü tekrarınız bitti' : b ? b + ' / ' + n + ' kelimeye baktınız'
+      : 'Yaklaşık ' + dk + ' dakika · ' + (gunler.length === 1 ? yer(gunler[0]) + ' kelimeleri' : 'Bitirdiğiniz ' + gunler.length + ' günün kelimeleri');
+    sonuc.className = b === n ? 'kutu' : 'soluk';
+    sonuc.replaceChildren(...b < n ? [b + ' / ' + n + ' kelimeye baktınız.'] : [
+      o('p', {}, o('b', {}, 'Bugünkü tekrarınız bitti.'), ' Bir şey göndermeniz gerekmez.'),
+      zor.length ? o('p', {}, 'Hatırlamadığınız kelimelerle birer cümle kurun: ', o('b', { lang: 'de' }, zor.join(' · '))) : o('p', {}, n === 1 ? 'Kelimeyi hatırladınız.' : 'Bütün kelimeleri hatırladınız.'),
+      o('p', {}, 'Tekrar zamanı gelen kelimeler bu kartta kendiliğinden çıkar.')]);
+  };
+  yaz();
+  return acilir('tekrar-kelimeleri', o('span', { className: 'yazi' }, o('b', {}, 'Bugünün kelime tekrarı (' + n + ')'), o('br'), ozet),
+    o('p', {}, o('b', {}, 'Nereden geliyor? '), gunler.length === 1 ? tarih(gunler[0].tarih) + ' tarihinde bitirdiğiniz ' + yer(gunler[0]) + ' çalışmasından.' : 'Bitirdiğiniz şu günlerden: ' + gunler.map(k => yer(k) + ' (' + tarih(k.tarih) + ')').join(' · ') + '.'),
+    o('p', {}, o('b', {}, 'Neden bugün? '), 'Unutmamanız için her kelime, günü bitirdikten yaklaşık 3, 7, 14 ve 28 gün sonra yeniden çıkar.'),
+    o('p', {}, o('b', {}, 'Ne yapacaksınız? '), 'Türkçesini okuyun ve Almancasını yüksek sesle söyleyin. Sonra kelimeye dokunup cevabı görün ve hatırlayıp hatırlamadığınızı seçin.'),
+    satirlar, sonuc);
 }
 
 function tekrarSorulari(p, acik, tarih) {
@@ -1380,7 +1522,7 @@ function rehberYaz(p, acik) {
     return sira && gun < 35 ? [{ yer: h.sira + '. hafta, Gün ' + (i + 1), not: a.not, sira }] : [];
   }));
   const kartlar = tekrarKelimeleri(acik, bugun(), p), sorular = tekrarSorulari(p, acik, bugun());
-  bolum('rehber', [p?.no, p?.sinavSonucu, kalan, notlar, kartlar, sorular], () => [
+  bolum('rehber', [p?.no, bugun(), p?.sinavSonucu, kalan, notlar, kartlar, sorular], () => [
     sorular.length > 0 && acilir('tekrar-sorulari', o('b', {}, 'Size özel tekrar (' + sorular.length + ')'),
       o('p', {}, 'Boşluğu tamamlayın. Büyük ve küçük harflere dikkat edin.'), sorular.map(x => tekrarSorusu(p, x))),
     kalan !== null && kalan >= 0 && kalan <= 7 && [
@@ -1389,12 +1531,10 @@ function rehberYaz(p, acik) {
         'Kimliğinizi hazırlayın ve ulaşım sürenizi hesaplayın.',
         'Son gün kısa bir tekrar yapın ve dinlenmeye zaman ayırın.'].map(x => o('li', {}, x)))],
     kalan !== null && kalan < 0 && sonucFormu(p),
-    kartlar.length > 0 && acilir('tekrar-kelimeleri', o('b', {}, 'Bugünün kelime tekrarı (' + kartlar.length + ')'),
-      o('p', {}, 'Önce Almancasını söyleyin, sonra cevabı açın. Hatırlayamadığınız kelimeyi bir cümlede kullanın.'),
-      kartlar.map(([de, tr]) => o('details', {}, o('summary', {}, tr), o('p', {}, o('b', { lang: 'de' }, de), ' ', dinlet(de))))),
+    kartlar.length > 0 && kelimeTekrari(p, kartlar),
     notlar.length > 0 && acilir('tekrar-notlari', o('b', {}, 'Tekrar defteriniz (' + notlar.length + ')'),
       o('p', {}, 'Notu açmadan önce hatırlamaya çalışın. Ardından kendi cümlenizi kurun.'),
-      notlar.map(x => o('details', {}, o('summary', {}, x.yer + ' · ' + x.sira + '. tekrar'), o('p', {}, x.not))))
+      notlar.map(x => tekrarSatiri(x.yer + ' · ' + x.sira + '. tekrar', o('p', {}, x.not))))
   ]);
 }
 
@@ -2122,6 +2262,111 @@ function destekModulu(p) {
   return modul || Math.min(8, Math.max(1, Math.floor(Number(p && p.modul)) || 1));
 }
 
+// ---------------- Konu bilgisi (BİLDİRİM-03, 9. iş). Grup, video, ödev ve ek çalışma KonuBilgisi.js dosyasından gelir. ----------------
+const konuKaydi_ = (ad, kur) => (typeof konuBilgisi === 'function' && konuBilgisi(ad, kur)) || {};
+const konuGrubu_ = (ad, kur) => (typeof konuGruplari === 'function' && konuGruplari([ad], kur)[0]) || ad;
+/** Konu sayılmayan modül adımları */
+const KONU_DISI = /^(Schreiben|Sprechen)( \d)?: |^Modül bitirme testi$|^Konuşma ve kelime rehberi$|^A\d Sınav Koçluğu$/;
+
+/** Kursta ödevi olan ama programa ödev adımı konmamış dersler. Ödev önerilir, konunun bitmesi için istenmez. Adım programa girerse o öğrencide istenir. */
+const ODEV_ADIMI_YOK = { A1: [], A2: ['Genitiv', 'N-Deklination, Part 2'] };
+
+/** "Modül adımı: Das Nomen ödevi (1/2)" -> [{ ders: 'Das Nomen', tur: 'odev', kesir: ['1/2'] }]. tur: 'ders', 'odev' ya da 'uebung'. */
+function isParcalari_(is) {
+  const out = [];
+  String(is || '').replace(/^[^:]*adımı: /, '').split(' · ').forEach(parca => {
+    if (/^Gün sonu /.test(parca)) return;
+    const k = / \(([\d\/, ]+)\)$/.exec(parca), adlar = (k ? parca.slice(0, k.index) : parca).split(' + ');
+    const m = / (ödevi|Übung)$/.exec(adlar[0]), ad = m ? adlar[0].slice(0, m.index) : adlar[0];
+    (ad === 'Kasus, Part 1 ve 2' ? ['Kasus, Part 1', 'Kasus, Part 2'] : [ad]).forEach(ders => {
+      if (!ders) return;
+      out.push({ ders: ders, tur: !m ? 'ders' : m[1] === 'Übung' ? 'uebung' : 'odev', kesir: k ? k[1].split(', ') : [] });
+      adlar.slice(1).forEach(ek => out.push({ ders: ders, tur: ek === 'Übung' ? 'uebung' : 'odev', kesir: [] }));
+    });
+  });
+  return out;
+}
+
+/**
+ * Açık haftalardaki kayıtlardan konuların durumu: { tamam: [ad], devam: [{ ad, kalan: ['Part 2 (video)'] }], oburleri: [ad] }.
+ * Konu, grubundaki bütün derslerin videosu, ödevi ve Übung sayfası bitince tamamdır. Öğrencinin başladığı modülden önceki dersler kalan sayılmaz.
+ */
+function konuDurumlari(acik, kur) {
+  const kendi = destekKuru_(kur), kayit = {}, sira = [];
+  let ilkModul = 9;
+  const kurNe = ders => [kendi, 'A1'].filter(k => destekYeri_(DESTEK_KONULARI[k], ders))[0] || kendi;
+  const al = x => {
+    const no = x.ders + '|' + x.tur;
+    return kayit[no] || (kayit[no] = { ders: x.ders, tur: x.tur, tam: false, biten: {} });
+  };
+  (Array.isArray(acik) ? acik : []).forEach(h => (h.gunler || []).forEach(g => (g.isler || []).forEach((is, i) => {
+    if (!/^Modül adımı: /.test(is)) return;
+    const bitti = g.durum === 'tamamladım' || !!(g.ayrinti && g.ayrinti.biten && g.ayrinti.biten[i] === true);
+    isParcalari_(is).forEach(x => {
+      const k = al(x), modul = destekYeri_(DESTEK_KONULARI[kendi], x.ders) || destekYeri_(DESTEK_ADIMLARI[kendi], x.ders);
+      // Bu ders iki modülde birden geçer, başlangıç modülünü göstermez
+      if (modul && x.ders !== 'Deklination der Adjektive') ilkModul = Math.min(ilkModul, modul);
+      x.kesir.forEach(y => { const [no, toplam] = y.split('/').map(Number); k.toplam = toplam; if (bitti) (k.biten[toplam] = k.biten[toplam] || {})[no] = true; });
+      if (!bitti) return;
+      if (!x.kesir.length || Object.keys(k.biten).some(n => Object.keys(k.biten[n]).length >= Number(n))) k.tam = true;
+      if (sira.indexOf(x.ders) === -1) sira.push(x.ders);
+    });
+  })));
+
+  const parcaYok = k => !k || !k.tam && !Object.keys(k.biten).length;
+  /** Biten parçası olan işin kalanı: "videonun 2. bölümü" */
+  const kalanAdi = (k, ders, tur) => {
+    const ad = tur === 'odev' ? ['ödev', 'ödevin'] : tur === 'uebung' ? ['Übung', 'Übung sayfasının'] : konuKaydi_(ders, kurNe(ders)).video === '' ? ['konu çalışması', 'konu çalışmasının'] : ['video', 'videonun'];
+    if (parcaYok(k)) return ad[0];
+    const biten = k.biten[k.toplam] || {}, eksik = [];
+    for (let n = 1; n <= k.toplam; n++) if (!biten[n]) eksik.push(n + '.');
+    return ad[1] + ' ' + eksik.join(' ve ') + ' bölümü';
+  };
+
+  const sonuc = { tamam: [], devam: [], oburleri: [] }, gorulen = {};
+  sira.forEach(bitenDers => {
+    if (KONU_DISI.test(bitenDers)) { if (kayit[bitenDers + '|ders'] && kayit[bitenDers + '|ders'].tam) sonuc.oburleri.push(bitenDers); return; }
+    const k = kurNe(bitenDers), grup = konuGrubu_(bitenDers, k);
+    if (gorulen[k + grup]) return;
+    gorulen[k + grup] = true;
+    const gruptaMi = ders => kurNe(ders) === k && konuGrubu_(ders, k) === grup, gerek = [], ekle = (ders, tur) => { if (!gerek.some(x => x.ders === ders && x.tur === tur)) gerek.push({ ders: ders, tur: tur }); };
+    let sayfa = false; // Übung sayfası grubun derslerinde ortaktır, bir kez istenir
+    DESTEK_KONULARI[k].forEach((dersler, m) => dersler.filter(gruptaMi).forEach(ders => {
+      if (k === kendi && ilkModul < 9 && m + 1 < ilkModul && !kayit[ders + '|ders']) return;
+      const b = konuKaydi_(ders, k);
+      ekle(ders, 'ders');
+      if (b.odev && ODEV_ADIMI_YOK[k].indexOf(ders) === -1) ekle(ders, 'odev');
+      // Videosu olmayan ek konunun alıştırması kendi adımının içindedir
+      if (b.uebung && b.video) sayfa = true;
+    }));
+    const kayitlar = Object.keys(kayit).map(no => kayit[no]).filter(x => gruptaMi(x.ders)), sayfalar = kayitlar.filter(x => x.tur === 'uebung');
+    kayitlar.filter(x => x.tur !== 'uebung').forEach(x => ekle(x.ders, x.tur));
+    const dersler = gerek.map(x => x.ders).filter((x, i, l) => l.indexOf(x) === i), kalan = [];
+    dersler.forEach(ders => {
+      const hepsi = gerek.filter(x => x.ders === ders), eksik = hepsi.filter(x => !(kayit[ders + '|' + x.tur] || {}).tam);
+      if (!eksik.length) return;
+      const adlar = eksik.map(x => kalanAdi(kayit[ders + '|' + x.tur], ders, x.tur)), bolum = konuKaydi_(ders, k).bolum || ders;
+      // Tek dersli konu ve "Video" bölümü ayrıca bölüm adı taşımaz
+      if (dersler.length === 1 || bolum === 'Video') kalan.push(...adlar);
+      else kalan.push(hepsi.every(x => parcaYok(kayit[ders + '|' + x.tur])) ? bolum : bolum + ' (' + adlar.join(', ') + ')');
+    });
+    if ((sayfa || sayfalar.length) && !sayfalar.some(x => x.tam)) kalan.push('Übung');
+    if (kalan.length) sonuc.devam.push({ ad: grup, kalan: kalan }); else sonuc.tamam.push(grup);
+  });
+  return sonuc;
+}
+
+/** Konuya geri dönen öğrenciye öneri. Yalnız dersin gerçekten sahip olduğu kaynaklar yazılır, bilgi yoksa boş döner. */
+function konuOnerisi(ad, kur) {
+  const b = konuKaydi_(ad, destekKuru_(kur)), adim = [];
+  if (b.video) adim.push('dersin videosunda ilgili yeri yeniden izleyin');
+  if (b.odev) adim.push('ödevini cevap anahtarıyla kontrol edin');
+  if (b.uebung) adim.push('kitapçıktaki alıştırmasını çözün');
+  const metin = adim.length === 1 ? adim[0] : adim.map((x, i) => (i ? i === 1 ? 'sonra ' : 'ardından ' : 'önce ') + x).join(', ');
+  const ek = [].concat(b.ek || []).filter(x => typeof x === 'string' && x.trim());
+  return [metin && metin.charAt(0).toLocaleUpperCase('tr') + metin.slice(1) + '.', ...ek].filter(Boolean).join(' ');
+}
+
 // Sahibi: Kişiselleştirme ve Tekrar (DESTEK-01).
 const DESTEK_BECERI = [
   { tur: 'yazi', dk: 'schreiben', is: /Schreiben|Zayıf alan[^·]*yazma/, ad: 'Yazma', neden: 'Bugün yazma çalışmanız var.' },
@@ -2168,7 +2413,9 @@ function gunDestegi(p, h, i) {
       // A2 öğrencisi A1 modüllerini geçmiştir, modül yalnız kendi kurunda karşılaştırılır
       if (sinirli && (k.kur > KUR || k.kur === KUR && !(d && d.modul <= modul))) continue;
       const once = out.length;
-      ekle('konu', k.ad, neden, d);
+      // Zor bulunan ya da yarım kalan konuda dersin kendi kaynakları, bugünkü konuda yalnız varsa video
+      const oneri = sinirli ? konuOnerisi(k.ad, k.kur) : konuKaydi_(k.ad, k.kur).video ? 'Takılırsanız dersin videosunda ilgili yeri yeniden izleyin.' : '';
+      ekle('konu', k.ad, neden + (oneri ? ' ' + oneri : ''), d);
       if (out.length > once) gorulen[no] = true;
     }
   };
@@ -2410,6 +2657,160 @@ const molaHatasi = ({ ilk, son, not }, bugun, program) => {
   if (String(not || '').trim().length > MOLA_NOT_SINIRI) return 'Notunuz en çok ' + MOLA_NOT_SINIRI + ' karakter olabilir.';
   return '';
 };
+
+// Sahibi: İletişim (BİLDİRİM-03). "Çalışmalarım" bölümünün metinleri ve haftanın gönderim listesi. Çizimi Ogrenci.html yapar.
+const GONDERIM = {
+  /** n: gonderimListesi uzunluğu */
+  baslik: n => n ? 'Bu hafta göndereceğiniz ' + n + ' çalışma' : 'Bu hafta göndereceğiniz çalışma yok',
+  /** kalan: listede gönderilmemiş çalışma sayısı */
+  durum: (n, kalan) => !n ? '' : !kalan ? 'Bu haftanın gönderimleri tamam.' : kalan === n ? '' : kalan + ' çalışma kaldı.',
+  aciklama: 'Her birini bu sayfadan bir kez göndermeniz yeter. Yazınız da ses kaydınız da gelişim raporunuza girer.',
+  bos: 'Kitapçığınızda gönderilecek bir yazı ya da ses kaydı görüyorsanız "Soru sorun" bölümünden bana yazın.',
+  haftaYok: 'Haftanız açılınca göndereceğiniz çalışmalar burada yazar.',
+  /** x: gonderimListesi öğesi */
+  yer: x => 'Kitapçıkta: ' + x.yer + (x.sayfa ? ', sayfa ' + x.sayfa : ''),
+  gonderildi: 'Gönderildi',
+  bekliyor: 'Gönderilmedi',
+  diger: [
+    { baslik: 'Öbür alıştırmalar', metin: 'Göndermeniz gerekmez. Cevap anahtarıyla kontrol edin. Takıldığınız soruyu "Soru sorun" bölümünden iletin.' },
+    { baslik: 'Kontrol ettirmek istediğiniz başka yazılar', metin: 'Modül ödevlerinizde olduğu gibi Alfa Almanca sisteminden gönderin.' },
+    { baslik: 'Kendi kendinize konuşun', metin: 'Her çalışma gününde birkaç dakika sesli okuyun ve öğrendiğiniz cümleleri kendinizle ilgili söyleyin. Bunu göndermeniz gerekmez. Karşılıklı konuşmanın yerini tutmaz, ona hazırlar.' }
+  ],
+  yaziIpucu: 'Metni yazın ya da okunaklı bir fotoğrafını ekleyin.',
+  kayitIpucu: 'En çok 5 dakika konuşun.',
+  soruIpucu: 'Haftayı, günü ve soru numarasını da yazın.',
+  gunIpucu: 'Alıştırmalarınızı cevap anahtarıyla kontrol edin. Hepsini göndermeniz gerekmez.',
+  gunDugmesi: 'Bu hafta göndereceklerinizi görün'
+};
+
+/** "Deneme 1, Sprechen" -> "Gün 5, Deneme 1, Sprechen". Gün zaten yazıyorsa ya da tek bir güne uymuyorsa metin aynı kalır. */
+const gonderimYeri = (h, yer) => {
+  const ad = yer.split(',')[0].trim();
+  if (/^Gün \d+$/.test(ad)) return yer;
+  const gunler = (h.gunler || []).map((g, i) => (g.isler || []).includes(ad) || (g.testler || []).some(t => t.ad === ad) ? i + 1 : 0).filter(Boolean);
+  return gunler.length === 1 ? 'Gün ' + gunler[0] + ', ' + yer : yer;
+};
+
+/**
+ * Haftanın istenen çalışmaları: [{ tur: 'yazı' | 'konuşma', baslik, yer, sayfa, gonderildi, gorev }]. sayfa bilinmiyorsa null.
+ * gorev: teslimEt çağrısındaki görev adı, haftanın asıl yazısında ve ses kaydında ''.
+ */
+const gonderimListesi = h => {
+  if (!h) return [];
+  const teslimler = h.teslimler || [], sayfa = n => Number.isInteger(n) && n > 0 ? n : null;
+  const ek = (h.yazilar || []).filter((x, i, l) => x && x !== h.yazi && l.indexOf(x) === i);
+  const yazilar = [h.yazi && { yer: h.yazi, gorev: '', sayfa: sayfa(h.yaziSayfa) }].concat(ek.map(x => ({ yer: x, gorev: x, sayfa: null }))).filter(Boolean);
+  return yazilar.map((x, i) => ({
+    tur: 'yazı', baslik: i ? 'Haftanın ' + (i + 1) + '. yazısı' : 'Haftanın yazısı', yer: gonderimYeri(h, x.yer), sayfa: x.sayfa,
+    gonderildi: teslimler.some(t => t.tur === 'yazı' && (t.gorev || '') === x.gorev), gorev: x.gorev
+  })).concat(h.konusma ? {
+    tur: 'konuşma', baslik: 'Haftanın ses kaydı', yer: gonderimYeri(h, h.konusma), sayfa: sayfa(h.konusmaSayfa),
+    gonderildi: teslimler.some(t => t.tur === 'konuşma'), gorev: ''
+  } : []);
+};
+
+// Sahibi: İçerik ve Müfredat (BİLDİRİM-03, 8. iş). Kanıt tablosu: Planlar/KONU-BILGISI.md
+// Modül konularının başlığı, video içeriği, ödevi ve ek çalışması. Kayıtlardaki adlar değişmez, yalnız gösterirken birleştirilir.
+// Adlar virgül içerebilir ("Kasus, Part 1", "Zamirler: mich, dich, ihn"), bu yüzden hiçbir ad virgülden bölünmez.
+
+/**
+ * Kur → satırlar: [ders, grup, bölüm, video, ödev, Übung, ek].
+ * bölüm: birden çok dersli konuda dersi ayıran metin (Part 1, Part 2, Übung, Video, Dosya), tek derste boş. video: videonun konusu, videosu yoksa boş.
+ * ödev: sistemde alıştırması olan ders. Ek dosya tek başına ödev sayılmaz.
+ * Übung: konunun kitapçıkta alıştırma sayfası var, parçalı konuda sayfa ortaktır.
+ * ek: ne ödevi ne sayfası olan konu için kısa çalışma, gerekmiyorsa boş.
+ */
+const KONU_BILGISI = {
+  A1: [
+    ['Das Alphabet', 'Das Alphabet', '', 'Harflerin adları ve bir adı heceleme.', false, false, 'Dersin alfabe ve harf birleşimleri dosyasıyla çalışın. Sonra adınızı ve soyadınızı sesli heceleyin.'],
+    ['Die Zahlen und Jahreszahlen', 'Die Zahlen und Jahreszahlen', '', 'Sayılar ve yılların okunuşu.', true, true, ''],
+    ['Sözlük kullanımı', 'Sözlük kullanımı', '', 'Sözlükte bir kelimeyi ve artikelini bulma.', false, false, 'Bu hafta öğrendiğiniz beş ismin artikelini ve çoğulunu sözlükten bulun.'],
+    ['nicht ve kein', 'nicht ve kein', '', 'Cümleyi nicht veya kein ile olumsuz yapma.', false, true, ''],
+    ['Personalpronomen', 'Personalpronomen', '', 'Kişi zamirleri: ich, du, er, sie, es, wir, ihr, sie.', false, true, ''],
+    ['Das Verb und Konjugation', 'Das Verb und Konjugation', '', 'Fiili kişiye göre çekme.', true, true, ''],
+    ['Ünlüsü değişen fiiller', 'Ünlüsü değişen fiiller', '', '', false, true, ''],
+    ['Sıfatlar 1: sehr groß, zu klein', 'Sıfatlar 1: sehr groß, zu klein', '', '', false, true, ''],
+    ['Das Nomen', 'Das Nomen', '', 'İsimler, tekil ve çoğul biçimleri.', true, true, ''],
+    ['Der Artikel', 'Der Artikel', '', 'Belirli ve belirsiz artikeller.', true, true, ''],
+    ['İyelik: sein, ihr, unser, meinen', 'İyelik: sein, ihr, unser, meinen', '', '', false, true, ''],
+    ['Yer edatları: in, auf, an, unter, neben', 'Yer edatları: in, auf, an, unter, neben', '', '', false, true, ''],
+    ['Der einfache Satz', 'Der einfache Satz', '', 'Basit cümlede fiilin ikinci sıradaki yeri.', true, true, ''],
+    ['Modalverben', 'Modalverben', '', 'können, müssen gibi fiiller ve cümle sonundaki asıl fiil.', true, true, ''],
+    ['Bağlaçlar: und, aber, oder, denn', 'Bağlaçlar: und, aber, oder, denn', '', '', false, true, ''],
+    ['Kasus, Part 1', 'Kasus', 'Part 1', 'İsmin halleri ve cümledeki kullanımları.', false, true, ''],
+    ['Kasus, Part 2', 'Kasus', 'Part 2', 'İsmin halleri ve cümledeki kullanımları.', false, true, ''],
+    ['Kasus Übung', 'Kasus', 'Übung', '', false, true, ''],
+    ['Präfixverben', 'Präfixverben', '', 'Ayrılan ve ayrılmayan ön ekli fiiller.', true, true, ''],
+    ['Perfekt und Partizip 2', 'Perfekt und Partizip 2', '', 'haben veya sein ve Partizip 2 ile geçmiş zaman.', true, true, ''],
+    ['Zamirler: mich, dich, ihn', 'Zamirler: mich, dich, ihn', '', '', false, true, ''],
+    ['mit, nach, aus, von, zu, bei, für, ohne', 'mit, nach, aus, von, zu, bei, für, ohne', '', '', false, true, ''],
+    ['Mail nasıl yazılır?', 'Mail nasıl yazılır?', '', 'Arkadaşa ve resmi kişiye e-posta yazma, uygun hitabı seçme.', false, false, 'Dersin kalıplar dosyasına bakın. Bir arkadaşınıza ve bir öğretmene ikişer cümle yazın. Mit freundlichen Grüßen ve Liebe Grüße sonrasında virgül koymayın.'],
+    ['Imperativ', 'Imperativ', '', 'du, ihr ve Sie ile rica ve emir cümleleri.', true, true, ''],
+    ['Futur 1', 'Futur 1', '', 'werden ve mastar ile gelecek zaman.', true, true, ''],
+    ['Tarih: am ersten Mai', 'Tarih: am ersten Mai', '', '', false, true, ''],
+    ['Sıfatlar 2: gern, lieber, größer als', 'Sıfatlar 2: gern, lieber, größer als', '', '', false, true, ''],
+  ],
+  A2: [
+    ['Sözlük kullanımı', 'Sözlük kullanımı', '', 'Birden çok anlamı olan bir kelimenin doğru anlamını bulma.', false, false, 'Bu haftanın metinlerinden üç kelime seçin. Cümleye uyan anlamlarını sözlükten bulun.'],
+    ['Wechselpräpositionen', 'Wechselpräpositionen', '', 'Wo ve Wohin sorularına göre Dativ veya Akkusativ alan edatlar.', true, true, ''],
+    ['Mail nasıl yazılır?', 'Mail nasıl yazılır?', '', 'E-posta yazma, bir daveti kabul etme veya reddetme.', false, false, 'Dersin kalıplar dosyasına bakın. Bir davete iki kısa cevap yazın, birinde kabul edin, birinde kibarca reddedin. Mit freundlichen Grüßen ve Liebe Grüße sonrasında virgül koymayın.'],
+    ['Präpositionen mit Akkusativ', 'Präpositionen mit Akkusativ', '', 'für, ohne, durch, gegen ve um gibi Akkusativ alan edatlar.', true, true, ''],
+    ['Präpositionen mit Dativ', 'Präpositionen mit Dativ', '', 'mit, bei, von, zu, nach, aus ve seit gibi Dativ alan edatlar.', true, true, ''],
+    ['Adjektive', 'Adjektive', 'Video', 'Sıfatlar ve artikele göre değişen ekleri.', true, true, ''],
+    ['Deklination der Adjektive', 'Adjektive', 'Dosya', '', false, true, ''],
+    ['Karşılaştırma: größer als, am größten', 'Karşılaştırma: größer als, am größten', '', '', false, true, ''],
+    ['Verben mit Präpositionen', 'Verben mit Präpositionen', '', 'warten auf gibi edatıyla öğrenilen fiiller.', true, true, ''],
+    ['Reflexive Verben', 'Reflexive Verben', '', 'sich freuen gibi dönüşlü fiiller ve zamirleri.', true, true, ''],
+    ['Kasus, Part 1', 'Kasus', 'Part 1', 'İsmin halleri ve cümledeki kullanımları.', true, true, ''],
+    ['Kasus, Part 2', 'Kasus', 'Part 2', 'İsmin halleri ve cümledeki kullanımları.', false, true, ''],
+    ['Ergänzungssätze', 'Ergänzungssätze', '', 'dass, ob ve soru sözcüğüyle kurulan yan cümleler.', true, true, ''],
+    ['N-Deklination, Part 1', 'N-Deklination', 'Part 1', 'Bazı eril isimlerin aldığı -n veya -en eki.', true, true, ''],
+    ['N-Deklination, Part 2', 'N-Deklination', 'Part 2', 'Bazı eril isimlerin aldığı -n veya -en eki.', true, true, ''],
+    ['Genitiv', 'Genitiv', '', 'Aitlik bildiren Genitiv.', true, true, ''],
+    ['Präteritum', 'Präteritum', '', 'war, hatte ve öbür fiillerle geçmiş zaman.', true, true, ''],
+    ['Relativsätze', 'Relativsätze', '', 'Bir ismi açıklayan ilgi cümleleri ve ilgi zamirleri.', true, true, ''],
+  ],
+};
+
+/** Tek bir ad → satırları. "Kasus" gibi grup adı bütün parçalarını verir. Önce öğrencinin kuruna, sonra öbür kura bakılır. Bulunmazsa []. */
+function konuSatirlari_(ad, kur) {
+  const k = String(kur || '');
+  if (/[bc]\d$/i.test(k)) return [];
+  const tam = String(ad == null ? '' : ad).trim().replace(/^(Modül adımı|Tekrar): /, '').replace(/( \+ (ödev|Übung))+$/, '')
+    .replace(/ \([\d\/, ]+\)$/, '');
+  const yalin = tam.replace(/ (ödevi|Übung)$/, '').replace(/, Part 1 ve 2$/, '');
+  // "Kasus Übung" kendi başına bir derstir, eki atılmadan aranır
+  const kurlar = /a2$/i.test(k) ? ['A2', 'A1'] : ['A1', 'A2'];
+  for (const [aranan, n] of [[tam, 0], [yalin, 0], [yalin, 1]]) for (const s of kurlar) {
+    const l = KONU_BILGISI[s].filter(x => x[n] === aranan);
+    if (l.length) return l;
+  }
+  return [];
+}
+
+/** " · " ile birleşik iş adını parçalarına ayırır. Hiçbir parçası konu değilse ad bölünmez. */
+function konuAdlariniAyir_(ad, kur) {
+  const tam = String(ad == null ? '' : ad), l = tam.split(' · ');
+  return l.some(x => konuSatirlari_(x, kur).length) ? l : [tam];
+}
+
+/**
+ * Bir konu ya da iş adının bilgisi: { grup, bolum, video, odev, uebung, ek }. kur: 'A1', 'A2' ya da 'goethe-a2' gibi program kodu.
+ * Birden çok dersi kapsayan adda ("Kasus", "Kasus, Part 1 ve 2") bolum boştur, bilgiler birleşir.
+ * Bilinmeyen ad ve farklı konuları birleştiren iş adı grup alanında olduğu gibi döner.
+ */
+function konuBilgisi(ad, kur) {
+  const parcalar = konuAdlariniAyir_(ad, kur).map(x => konuSatirlari_(x, kur));
+  const l = [...new Set(parcalar.flat())];
+  if (!l.length || parcalar.some(x => !x.length) || l.some(x => x[1] !== l[0][1])) return { grup: String(ad == null ? '' : ad), bolum: '', video: '', odev: false, uebung: false, ek: '' };
+  const birlestir = n => [...new Set(l.map(x => x[n]).filter(Boolean))].join(' ');
+  return { grup: l[0][1], bolum: l.length === 1 ? l[0][2] : '', video: birlestir(3), odev: l.some(x => x[4]), uebung: l.some(x => x[5]), ek: birlestir(6) };
+}
+
+/** Konu ya da iş adları → ilk geçiş sırasıyla tekrarsız başlıklar. Bilinmeyen ad olduğu gibi kalır. */
+function konuGruplari(adlar, kur) {
+  return [...new Set((Array.isArray(adlar) ? adlar : []).flatMap(ad => konuAdlariniAyir_(ad, kur)).map(ad => konuBilgisi(ad, kur).grup).filter(Boolean))];
+}
 
 // Öğrencinin kaldığı yer, günlük e-postayla aynı kuralla bulunur: Sunucu/Takip.gs içindeki işlevler
 function kaldigiYer_(p, sonHareket, bugun) {
@@ -2963,8 +3364,8 @@ function gunKarti(h, i, plan) {
   return o('section', { className: 'kart bugun gun gir', id: 'bugun', tabIndex: -1 },
     o('div', { className: 'ust' }, o('span', {}, (yarim ? 'Yarım kalan çalışmanız: ' : 'Sıradaki çalışmanız: ') + 'Gün ' + gun), g.dk > 0 && o('span', {}, 'yaklaşık ' + g.dk + ' dk')),
     o('h2', {}, baslik),
-    o('p', {className:'ipucu'}, 'Alıştırmalarınızı cevap anahtarıyla kontrol edin. Her hafta en az bir yazı ve bir konuşma kaydı gönderin. ',
-      o('button',{type:'button',className:'duz',onclick:()=>sekmeAc(2)},'Çalışmalarım bölümünde gün ve bölümü görün')),
+    o('p', {className:'ipucu'}, GONDERIM.gunIpucu + ' ',
+      o('button',{type:'button',className:'duz',onclick:()=>sekmeAc(2)},GONDERIM.gunDugmesi)),
     o('details', {}, o('summary', {}, 'Kitapçık ve dersler nasıl kullanılır?'),
       o('p', {}, 'Haftalık dosyada Hafta ' + h.sira + ' · Gün ' + gun + ' başlığını bulun. Bir sonraki gün veya cevaplar başladığında durun. Videoda yalnız belirtilen dakikaları izleyin.'),
       o('p', {}, durum.program.yol === 'sinav'
@@ -3308,7 +3709,7 @@ const kullanim = genel => o('ul', {},
     'Yazı ödevini önce elle yazın' + (genel ? '. ' : ', çünkü sınavda da çoğunlukla elle yazılır. ') + 'Sonra fotoğrafını ekleyin veya metni bu sayfaya yazıp gönderin.'].map(x => o('li', {}, x)));
 
 const kurallar = p => o('ul', {},
-  ['Haftada ' + p.gun + ' gün çalışırsınız' + (p.calismaGunleri.length ? ': ' + p.calismaGunleri.join(', ') + '. Günleri sırayla yapın. Bir gün yetişmezse sonraki çalışma gününüzde devam edin.' : '. Günleri sırayla yapın. Bir gün yetişmezse ertesi gün devam edin.'),
+  ['Haftada ' + p.gun + ' gün çalışırsınız' + (p.calismaGunleri.length ? ': ' + p.calismaGunleri.map(buyuk).join(', ') + '. Günleri sırayla yapın. Bir gün yetişmezse sonraki çalışma gününüzde devam edin.' : '. Günleri sırayla yapın. Bir gün yetişmezse ertesi gün devam edin.'),
     p.yol === 'genel' ? 'Haftanın bütün günlerini tamamlayınca sıradaki kitapçığınızı işaretlerinize göre hazırlarım. Bu yüzden her günü buraya işaretleyin.'
       : 'Haftanın bütün günlerini tamamlayınca sıradaki kitapçığınızı işaretlerinize ve puanlarınıza göre hazırlarım. Bu yüzden her günü ve her test puanını buraya yazın.',
     p.yol !== 'genel' && 'Mini testleri ve denemeleri tek oturumda çözün. Günlük sürenizi aşan testler için kitapçıktaki süreyi önceden ayırın.',
@@ -3502,7 +3903,7 @@ function panelYaz(p,acik,simdi,h,yer) {
       satirYaz('Haftalık',p.gun+' gün'),p.dakika>0 && (p.yol==='sinav' ? [satirYaz('Günlük sınav hazırlığı',p.dakika+' dakika'),o('p',{},'Bu süre yalnız sınav çalışmaları içindir. Sürenizi kalıcı olarak değiştirmek için bana yazın.')] : [satirYaz('Günlük kitapçık',p.dakika+' dakika'),
       o('p',{},'Bu süreye canlı ders, ders kaydı veya kitapçık dışında izlediğiniz videolar dahil değildir.'),
       o('p',{},'Örneğin 4 saatin 1 saati derse, 1 saati videoya gidiyorsa kitapçık için 120 dakika kalır. Toplam süreyi seçtiyseniz aşağıdan bana yazın. Yalnızca kitapçığa ayırabileceğiniz süreyi belirtin.')]),
-      p.calismaGunleri.length>0 && satirYaz('Günler',p.calismaGunleri.join(', ')),p.sinav && satirYaz('Sınav',tarih(p.sinav,true))],
+      p.calismaGunleri.length>0 && satirYaz('Günler',p.calismaGunleri.map(buyuk).join(', ')),p.sinav && satirYaz('Sınav',tarih(p.sinav,true))],
     whatsapp('Değişiklik için bana yazın')
   ]);
 }
@@ -3516,6 +3917,11 @@ function videoIpucu(x, program) {
   const ipucu = dersler.flatMap(ad=>ad==='Kasus, Part 1 ve 2' ? ['Kasus, Part 1','Kasus, Part 2'] : [ad])
     .filter(ad=>Object.prototype.hasOwnProperty.call(odak,ad)).map(ad=>odak[ad]);
   if (!ipucu.length) return '';
+  // Ödev ve Übung yalnız dersin kaydında varsa yazılır
+  const b = dersler.length === 1 ? konuKaydi_(dersler[0], destekKuru_(program)) : {};
+  if (b.video) return 'Videoyu izlerken şu örneğe bakın. ' + ipucu[0] + ' Ayrıca kural yazmanız gerekmiyor. ' +
+    (b.odev && b.uebung ? 'Videodan sonra bu dersin ödevi ve Übung sayfası var.' : b.odev ? 'Videodan sonra bu dersin ödevi var.'
+      : (b.uebung ? 'Videodan sonra Übung sayfası var. ' : '') + 'Bu dersin ayrı ödevi yok.');
   return 'Videoyu izlerken şu örneğe bakın. '+ipucu.join(' ') +
     ' Ayrıca kural yazmanız gerekmiyor. Kitapçıkta bu adım için tablo veya alıştırma varsa onu da tamamlayın.';
 }
@@ -3590,25 +3996,28 @@ function sonCevap(acik, sorular) {
     .filter(t => t.cevap).sort((a, b) => a.zaman < b.zaman ? 1 : -1)[0] || null;
 }
 
-/** C05'in puan dışındaki verisi: tamamlanan konular, doğru yazılan kelimeler ve öğrencinin yanlış yaptığını bildirip sonraki son tekrarda doğru yaptığı konular */
-function kazanimlar(acik) {
-  const konular = new Set(), kelimeler = new Map(), turlar = [];
+/** C05'in puan dışındaki verisi: tamamlanan ve süren konular (DestekModul.js), doğru yazılan kelimeler ve öğrencinin yanlış yaptığını bildirip sonraki son tekrarda doğru yaptığı konular */
+function kazanimlar(acik, kur) {
+  const konu = konuDurumlari(acik, kur), kelimeler = new Map(), turlar = [];
   for (const h of acik) for (const g of h.gunler) {
     if (g.durum !== 'tamamladım') continue;
-    for (const x of isAdlari_(g)) if (x.tur === 'Modül adımı') konular.add(x.ad.replace(/ \([\d\/, ]+\)$/, ''));
     for (const [de, , ok] of g.ayrinti?.kelimeSonucu || []) kelimeler.set(de, ok);
     turlar.push(...Object.values(g.ayrinti?.turlar || {}));
   }
   const son = new Map(turlar.sort((a, b) => a.tarih < b.tarih ? -1 : 1).map(x => [x.konu, x]));
-  return { konular: [...konular], kelimeler: [...kelimeler].filter(x => x[1]).map(x => x[0]), dogru: [...son.values()].filter(x => x.dogru) };
+  return { konular: konu.tamam, devam: konu.devam, oburleri: konu.oburleri, kelimeler: [...kelimeler].filter(x => x[1]).map(x => x[0]), dogru: [...son.values()].filter(x => x.dogru) };
 }
 
 function gelisimSirasi(acik, yer) {
-  const k = kazanimlar(acik), g = yer && yer.h.gunler[yer.i];
-  bolum('kazanim', [k.konular, k.kelimeler], () => [o('h3', {}, 'Kazandıklarınız'),
-    k.konular.length || k.kelimeler.length ? o('ul', {}, k.konular.length > 0 && o('li', {}, 'Tamamladığınız konular: ' + k.konular.join(', ')),
-      k.kelimeler.length > 0 && o('li', {}, 'Doğru yazdığınız ' + k.kelimeler.length + ' kelime: ', o('span', { lang: 'de' }, k.kelimeler.slice(-8).join(', '))))
-      : o('p', { className: 'soluk' }, 'Tamamladığınız konular burada görünecek.')]);
+  const k = kazanimlar(acik, durum.program && durum.program.program), g = yer && yer.h.gunler[yer.i];
+  const baslik = (ad, n) => o('p', { style: 'margin-top:16px' }, o('b', {}, ad + ' (' + n + ')'));
+  bolum('kazanim', [k.konular, k.devam, k.oburleri, k.kelimeler], () => [o('h3', {}, 'Kazandıklarınız'),
+    k.konular.length > 0 && [baslik('Tamamladığınız konular', k.konular.length), o('ul', {}, k.konular.map(x => o('li', {}, x)))],
+    k.devam.length > 0 && [baslik('Devam eden konular', k.devam.length),
+      o('ul', {}, k.devam.map(x => o('li', {}, x.ad, o('br'), o('span', { className: 'soluk' }, 'Kalan: ' + x.kalan.join(', ')))))],
+    k.kelimeler.length > 0 && [baslik('Doğru yazdığınız kelimeler', k.kelimeler.length), o('p', { lang: 'de' }, k.kelimeler.slice(-8).join(' · '))],
+    k.oburleri.length > 0 && acilir('kazanim-obur', o('b', {}, 'Bitirdiğiniz öbür çalışmalar (' + k.oburleri.length + ')'), o('ul', {}, k.oburleri.map(x => o('li', {}, x)))),
+    !k.konular.length && !k.devam.length && !k.kelimeler.length && !k.oburleri.length && o('p', { className: 'soluk' }, 'Tamamladığınız konular burada görünecek.')]);
   bolum('dogru', k.dogru, () => [o('h3', {}, 'Artık doğru kullandıklarınız'),
     k.dogru.length ? o('ul', {}, k.dogru.map(x => o('li', {}, x.konu + ', son tekrarda doğru (' + tarih(x.tarih) + ')')))
       : o('p', { className: 'soluk' }, 'Yanlış yaptığınız bir konuyu sonraki tekrarda doğru kullanınca burada görünür.')]);
@@ -3638,39 +4047,48 @@ function odak(acik) {
 addEventListener('keydown', e => { if (e.key === 'Escape') odak(false); });
 
 
-/** Gönderilecekler: başlığın yanında son durumu yazar. Cevap gelmişse satır ilk çizimde açıktır. */
+/** Cevap gelmişse satır ilk çizimde açıktır. etiket: son gönderimin durumu, gönderim yoksa boş */
 const bakilan = new Set();
-function gonderSatiri(anahtar, simgeAdi, baslik, yer, liste, tur, ...ic) {
+function gonderimDurumu(anahtar, liste, tur) {
   const sonuncu = liste.filter(t => t.tur === tur).sort((a, b) => a.zaman < b.zaman ? 1 : -1)[0], cevapli = sonuncu && sonuncu.cevap;
   if (cevapli && !bakilan.has(anahtar)) acikler.add(anahtar);
   bakilan.add(anahtar);
-  return acilir(anahtar, [resim(simge(simgeAdi)), o('span', { className: 'yazi' }, o('b', {}, baslik), yer && [o('br'), o('span', { className: 'soluk' }, 'Kitapçıkta: ' + yer)]),
-    sonuncu && o('span', { className: 'etiket' }, cevapli ? tur === 'soru' ? 'Cevaplandı' : 'Düzeltildi' : 'Gönderildi')], ...ic);
+  return !sonuncu ? '' : cevapli ? tur === 'soru' ? 'Cevaplandı' : 'Düzeltildi' : GONDERIM.gonderildi;
+}
+
+/** Haftanın istenen bir çalışması. x: gonderimListesi öğesi */
+function istenenCalisma(h, x) {
+  const yazi = x.tur === 'yazı', anahtar = (yazi ? 'yazi-' : 'konusma-') + h.no + (x.gorev ? '-' + x.gorev : '');
+  const liste = h.teslimler.filter(t => t.tur === x.tur && (!yazi || (t.gorev || '') === x.gorev)), etiket = gonderimDurumu(anahtar, liste, x.tur);
+  return o('li', { className: x.gonderildi ? 'ok' : '' }, acilir(anahtar, [
+    o('span', { className: 'nokta' + (x.gonderildi ? ' ok' : ''), 'aria-hidden': 'true' }, x.gonderildi && resim(simge('tik'))),
+    o('span', { className: 'yazi' }, o('b', {}, x.baslik), o('br'), o('span', { className: 'soluk' }, GONDERIM.yer(x)), o('br'),
+      o('span', { className: 'etiket' + (etiket ? '' : ' eksik') }, etiket || GONDERIM.bekliyor))],
+  gonderilenler(liste, x.tur),
+  yazi ? metinFormu({ anahtar, gorev: x.gorev, tur: 'yazı', hafta: h.no, etiket: liste.length ? 'Yeniden gönderin' : 'Yazınız', ipucu: GONDERIM.yaziIpucu, satir: 7, sinir: METIN_SINIRI, fotograf: true, dugmeYazisi: 'Yazıyı gönder', sonuc: 'Yazınız gönderildi. Düzeltmesini bu sayfada görürsünüz.' })
+    : [o('p', {}, GONDERIM.kayitIpucu), kayitFormu(h)]));
 }
 
 function gonderBolumu(h) {
   // Ses kaydı sürerken yeniden kurulmaz, kayıt düğmesi ekrandan kaybolurdu
   if (kaydedici) return;
-  bolum('gonder', [durum.program?.no, durum.deneme?.no, h && [h.no, h.sira, h.yazi, h.yazilar, h.konusma, h.teslimler, hatirlatmaGunleri(h.no)], durum.sorular], () => [
-    o('h3', {}, 'Hangi çalışmaları göndermelisiniz?'),
-    o('p', {}, o('strong', {}, 'Her hafta en az bir yazı ve bir konuşma kaydı göndermenizi istiyorum.'), ' İstediğim gün ve bölüm, Çalışmalarım sayfasında ilgili görevin altında yazıyor.'),
-    o('p', { className: 'ipucu' }, 'Cevap anahtarı olan alıştırmaları önce kendiniz çözün, sonra anahtarla kontrol edin. Hepsini göndermenize gerek yok. Takıldığınız sorunun hafta, gün ve numarasını bana yazabilirsiniz.'),
-    o('p', {}, 'Yazınızı kontrol etmem için metni veya okunaklı bir fotoğrafını buradan ya da WhatsApp üzerinden gönderebilirsiniz. WhatsApp mesajınıza hafta, gün ve bölümü ekleyin. Aynı yazıyı iki kez göndermeniz gerekmez. Konuşma kaydınızı buradan gönderin.'),
-    h && o('strong', {}, h.sira + '. hafta'),
-    h && (!h.yazi || !h.konusma) && o('p', {className:'soluk'}, 'Gün veya bölüm belirtilmediyse bu haftaki görevi öğrenmek için bana yazın.'),
-    h && h.yazi && [h.yazi, ...(h.yazilar || [])].map((yer, i) => {
-      const gorev = i ? yer : '', anahtar = 'yazi-' + h.no + (i ? '-' + yer : '');
-      const liste = h.teslimler.filter(t => !i ? !t.gorev : t.gorev === yer);
-      return gonderSatiri(anahtar, 'kalem', i ? yer : 'Haftanın yazısı', i ? '' : yer, liste, 'yazı',
-        gonderilenler(liste, 'yazı'),
-        metinFormu({ anahtar, gorev, tur: 'yazı', hafta: h.no, etiket: liste.some(t => t.tur === 'yazı') ? 'Yeniden gönderin' : 'Yazınız', satir: 7, sinir: METIN_SINIRI, fotograf: true, dugmeYazisi: 'Yazıyı gönder', sonuc: 'Yazınız gönderildi. Düzeltmesini bu sayfada görürsünüz.' }));
-    }),
-    h && h.konusma && gonderSatiri('konusma-' + h.no, 'mikrofon', 'Haftanın ses kaydı', h.konusma, h.teslimler, 'konuşma',
-      o('p', {}, 'En çok 5 dakika konuşun.'), gonderilenler(h.teslimler, 'konuşma'), kayitFormu(h)),
-    gonderSatiri('soru', 'soru', 'Soru sorun', '', durum.sorular, 'soru',
-      metinFormu({ anahtar: 'soru', tur: 'soru', etiket: 'Sorunuz', ipucu: 'Kitapçıktan soruyorsanız haftayı, günü ve soru numarasını da yazın.', satir: 4, sinir: 1000, dugmeYazisi: 'Soruyu gönder', sonuc: 'Sorunuz gönderildi. Cevabı bu sayfada görürsünüz.' }), gonderilenler(durum.sorular, 'soru')),
-    durum.program && acilir('mola', [resim(simge('takvim')), o('span', { className: 'yazi' }, o('b', {}, MOLA_METNI.baslik))], molaFormu()),
-    whatsapp('WhatsApp\'tan bana yazın')]);
+  const liste = gonderimListesi(h), kalan = liste.filter(x => !x.gonderildi).length, durumu = GONDERIM.durum(liste.length, kalan);
+  bolum('gonder', [durum.program?.no, durum.deneme?.no, h && [h.no, h.sira, h.konusma, liste, h.teslimler, hatirlatmaGunleri(h.no)], durum.sorular], () => {
+    const soru = gonderimDurumu('soru', durum.sorular, 'soru');
+    return [
+      h && o('p', { className: 'ustetiket' }, h.sira + '. hafta'),
+      o('h3', {}, h ? GONDERIM.baslik(liste.length) : 'Göndereceğiniz çalışmalar'),
+      o('p', { className: 'soluk' }, !h ? GONDERIM.haftaYok : liste.length ? GONDERIM.aciklama : GONDERIM.bos),
+      durumu && o('p', {}, o('strong', {}, durumu)),
+      liste.length > 0 && o('ol', { className: 'istenenler' }, liste.map(x => istenenCalisma(h, x))),
+      o('section', { className: 'istege-bagli' },
+        o('h3', {}, 'İsteğe bağlı'),
+        acilir('soru', [resim(simge('soru')), o('span', { className: 'yazi' }, o('b', {}, 'Soru sorun')), soru && o('span', { className: 'etiket' }, soru)],
+          metinFormu({ anahtar: 'soru', tur: 'soru', etiket: 'Sorunuz', ipucu: GONDERIM.soruIpucu, satir: 4, sinir: 1000, dugmeYazisi: 'Soruyu gönder', sonuc: 'Sorunuz gönderildi. Cevabı bu sayfada görürsünüz.' }), gonderilenler(durum.sorular, 'soru')),
+        durum.program && acilir('mola', [resim(simge('takvim')), o('span', { className: 'yazi' }, o('b', {}, MOLA_METNI.baslik))], molaFormu()),
+        o('dl', {}, GONDERIM.diger.flatMap(x => [o('dt', {}, x.baslik), o('dd', {}, x.metin)])),
+        whatsapp('WhatsApp\'tan bana yazın'))];
+  });
 }
 
 function ciz() {
@@ -3693,8 +4111,10 @@ function ciz() {
   const yer = acik.length ? kaldigiYer_(p, '', p.baslangic) : null;
   const simdi = biten ? hafta(biten.hafta) : yer ? yer.h : acik[acik.length - 1], h = hafta(elle) || simdi;
 
-  bolum('bas', [durum.hitap, p && [p.ad, p.sinav, p.mola]], () => [
-    o('h1', { tabIndex: -1 }, 'Merhaba ' + durum.hitap),
+  bolum('bas', [durum.hitap, p && [p.ad, p.sinav, p.mola, p.kur, p.hedef]], () => [
+    o('div', { className: 'isim' }, o('h1', { tabIndex: -1 }, 'Merhaba ' + durum.hitap),
+      p?.kur && o('span', { className: 'etiket' }, o('span', { className: 'gizli' }, 'Kurunuz: '), p.kur)),
+    p?.hedef && o('p', { className: 'hedefi' }, 'Hedefiniz: ' + p.hedef),
     p && o('p', { className: 'soluk' }, p.ad + (p.sinav ? ', sınavınız ' + tarih(p.sinav, true) : '')),
     p && p.mola && o('p', { className: 'not' }, 'Programınız molada. ' + tarih(p.mola.son) + ' tarihinden sonra kaldığınız yerden devam edin.')]);
   ozetYaz(p, simdi);

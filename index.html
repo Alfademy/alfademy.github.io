@@ -784,7 +784,7 @@ function kontrolYaz() {
   bul('kontrol').replaceChildren(adres,
     bol(1, 'Kişisel bilgiler', {'Ad soyad':b.ad, Hitap:b.hitap, 'E-posta':b.eposta, WhatsApp:b.whatsapp}),
     bol(2, 'Kurs ve hedef', {Kur:b.kur+' · Modül '+b.modul, Hedef:b.hedef, Başlangıç:b.baslangic ? uzunTarih(b.baslangic) : 'Onaydan sonra', Program:b.hazirlik, Sınav:b.kurum, Tarih:b.tarih && uzunTarih(b.tarih)}),
-    bol(3, 'Çalışma düzeni', {...(sinavSuresi()?{'Günlük sınav hazırlığı':sureMetni(b.dakika)}:{'Dersler dahil toplam':sureMetni(+bul('toplamSure').value), 'Video ve ders':sureMetni(+bul('videoSure').value + +bul('dersSure').value), 'Günlük kitapçık':sureMetni(b.dakika)}), Günler:b.gunler.join(', ') || 'Değişiyor', [sinavSuresi()?'Haftalık sınav hazırlığı':'Haftalık kitapçık']:b.gun+' gün · '+Math.floor(dk/60)+' saat'+(dk%60?' '+dk%60+' dakika':''), 'Canlı ders':b.canli.join(', '), ...tahminOzeti(b, sureHesapla(b, SURELER, bugun()))}),
+    bol(3, 'Çalışma düzeni', {...(sinavSuresi()?{'Günlük sınav hazırlığı':sureMetni(b.dakika)}:{'Dersler dahil toplam':sureMetni(+bul('toplamSure').value), 'Video ve ders':sureMetni(+bul('videoSure').value + +bul('dersSure').value), 'Günlük kitapçık':sureMetni(b.dakika)}), Günler:b.gunler.map(g => g.charAt(0).toLocaleUpperCase('tr') + g.slice(1)).join(', ') || 'Değişiyor', [sinavSuresi()?'Haftalık sınav hazırlığı':'Haftalık kitapçık']:b.gun+' gün · '+Math.floor(dk/60)+' saat'+(dk%60?' '+dk%60+' dakika':''), 'Canlı ders':b.canli.join(', '), ...tahminOzeti(b, sureHesapla(b, SURELER, bugun()))}),
     bol(4, 'Zorlandığınız konular', {Konular:b.zor.join(', ') || 'Seçilmedi', Not:b.not}));
 }
 function gitDugmesi(n, yazi, duzenle) {
