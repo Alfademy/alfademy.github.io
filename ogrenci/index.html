@@ -2152,7 +2152,7 @@ function oncekiCalisma(p, h, i) {
 function gunDestegi(p, h, i) {
   const g = h && Array.isArray(h.gunler) && h.gunler[i], kur = /-(a[12])$/i.exec(p && p.program || '');
   // Test gününde hiçbir destek yok: çözülmemiş testin cevabını etkileyebilir
-  if (!g || !kur || !p.haftalik || !Array.isArray(p.haftalar) || !Array.isArray(g.isler) || !Array.isArray(g.testler) || g.testler.length) return [];
+  if (!g || !kur || !p.haftalik || !Array.isArray(p.haftalar) || !Array.isArray(g.isler) || !Array.isArray(g.testler) || g.testler.length || g.isler.some(x => /^Modül bitirme testi/.test(x))) return [];
   const KUR = kur[1].toUpperCase(), kaynak = { A1: DESTEK_A1, A2: DESTEK_A2 }, modul = destekModulu(p), out = [], gorulen = {};
   const ekle = (tur, ad, neden, d) => {
     if (out.length < 3 && d && ['kural', 'ornek', 'soru', 'cevap', 'yeni'].every(k => typeof d[k] === 'string' && d[k].trim()))
