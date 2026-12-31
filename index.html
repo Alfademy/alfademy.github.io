@@ -463,13 +463,17 @@ const sureHesapla = function programSuresi_(b, sureler, bugun) {
     if (dakika && gereken.every(x => x.dakika > dakika)) gereken.push({ dakika: dakika, gun: g });
   });
   const x = bu(b.dakika, b.gun), s = sonraki(b.dakika, b.gun), enAz = x[1] + s[2], tamHafta = x[2] + s[2];
-  let hafta = x[0] + s[0];
+  const alt = x[0] + s[0], pay = yol === 'sinav' ? 1 : Math.min(3, 1 + Math.floor((b.zor || []).length / 6));
+  // Tek kurun programı üst sınırı aşmaz, aralığın üst ucu da aşmaz
+  const ust = ikiKur ? alt + pay : Math.max(alt, Math.min(alt + pay, sureler.enCok)), esik = ust + Math.max(1, Math.ceil(ust / 10));
+  const belirsiz = yeter && !ikiKur && (genel || yol === 'kisa' && kalan === null) && alt + pay > sureler.enCok;
+  let hafta = alt;
   // Genel ağırlıklı programda modüller erken biterse kalan haftalar sınava kadar sınav çalışmasıyla dolar
   if (yol === 'kisa' && !ustKur && kalan !== null && kalan <= sureler.enCok && hafta < kalan) hafta = Math.min(kalan, Math.max(hafta, oku(kur.toLowerCase(), modul, 'tam', b.dakika, b.gun)[0]));
   const sinir = ustKur ? (kalan === null ? hafta : kalan) : Math.min(sureler.enCok, kalan === null ? sureler.enCok : kalan);
   return { hafta, destek, yol, program: kurum + '-' + kur.toLowerCase(), ilkHafta: hafta - s[0], sonrakiHafta: s[0],
     enAz, tamHafta, bitis: gunEkle(bugun, hafta * 7 - 1), tamBitis: gunEkle(bugun, tamHafta * 7 - 1),
-    kalan, bilinmez, deneme: genel ? 0 : sureler.deneme[kurum + '-' + kur.toLowerCase()],
+    kalan, bilinmez, alt, ust, esik, ustBitis: gunEkle(bugun, ust * 7 - 1), dolar: hafta > alt, belirsiz: belirsiz, tamHesap: kalan !== null && kalan <= esik, deneme: genel ? 0 : sureler.deneme[kurum + '-' + kur.toLowerCase()],
     olur: olur, yeter: yeter, sikisik: yeter && hafta > sinir, artan: yeter && !ustKur && (yol === 'tam' || yol === 'kisa') && x[2] > sinir, ikiKur: ikiKur, gereken: gereken };
 };
 const WHATSAPP = "https://wa.me/905411530777";
@@ -635,14 +639,18 @@ function sureYaz() {
   const kutu = bul('sure'), b = oku(), s = sureHesapla(b, SURELER, bugun());
   kutu.hidden = !s;
   // Yalnız sonuç değişince yeniden yazılır: her tuşta canlanmasın, ekran okuyucu baştan okumasın
-  const imza = JSON.stringify([s, b.dakika, b.gun, b.gunler.length, b.kur, b.hedef, b.hazirlik]);
+  const belirsiz = !!s && onaydaBelli(b, s), imza = JSON.stringify([s, belirsiz, b.dakika, b.gun, b.gunler.length, b.kur, b.hedef, b.hazirlik]);
   if (imza === sureImzasi) return;
   sureImzasi = imza;
   if (!s) return kutu.replaceChildren();
   const tempo = 'Haftada ' + b.gun + (sinavSuresi()?' gün, sınav hazırlığı için günde ':' gün, kitapçık için günde ') + saat(b.dakika), ikiKur = s.destek ? 'A1 destekli A2 sınav hazırlığınız' : s.ikiKur ? 'A1 ve A2 programı birlikte' : 'Programınız', ic = [];
   if (s.yeter) {
-    ic.push(kalin(s.kalan === null ? ikiKur + ' yaklaşık ' + s.hafta + ' hafta sürer.' : s.sikisik ? 'Sınavınıza yetişir, ama zaman dar.' : 'Sınavınıza rahat yetişir. ' + ikiKur + ' yaklaşık ' + s.hafta + ' hafta sürer.'));
+    // Yetişme sözü verilmez: tekrarlar bu sayfada ölçülemez, tam hesap onaydan önce yapılır
+    ic.push(kalin(s.sikisik ? 'Sınavınız yakın, zaman dar.' : belirsiz ? 'Programınızın süresi onayda belli olacak.' : (s.dolar ? 'Modülleriniz ve tekrarlarınız' : ikiKur) + ' yaklaşık ' + aralik(s) + ' sürer.'));
+    if (s.kalan !== null && !s.sikisik) ic.push('Sınavınıza ' + s.kalan + ' tam hafta var.' + (s.tamHesap || belirsiz ? '' : ' Bu tahmine göre süreniz yeterli görünüyor. Kesin süre onayda belli olur.'));
     if (s.sikisik) ic.push('Sınavınıza ' + s.kalan + ' tam hafta var. Bütün çalışmalar, denemeler ve tekrarlar için ' + s.hafta + ' hafta gerekir, bu yüzden bir bölümünü çıkarırım. Daha çok zaman ayırabilirseniz bunlar da programa girer.');
+    if (belirsiz) ic.push('Program en çok ' + SURELER.enCok + ' hafta sürer. Bu tempoyla, tekrarlar eklenince daha uzun çıkabilir. Tam hesabı onaydan önce yaparım. Haftada daha çok gün ya da günde daha çok dakika seçerseniz süre kısalır.');
+    else if (s.tamHesap) ic.push('Süre sınavınıza yakın olduğu için tekrarlar dahil tam hesap onaydan önce yapılır. Bu hesap bitmeden bütün konuların yetişeceğini söyleyemem.');
     if (s.artan) ic.push('Modüllerin hepsi bu programa sığmaz. Kalanlara bu programdan sonra devam edersiniz.');
     if (b.hazirlik === 'Yalnız sınav' && b.hedef === b.kur && b.modul < 8) ic.push('Kalan modülleri sınavdan sonra çalışırsınız. Sınavda henüz görmediğiniz konular çıkabilir.');
   } else if (s.kalan === 0) {
@@ -670,16 +678,16 @@ function sureYaz() {
   if (b.dakika < s.deneme) ic.push('Tam deneme yaklaşık ' + s.deneme + ' dakika sürer. Günlük sürenize sığmazsa bölümler farklı günlere dağıtılır. Bu çalışmalar tam deneme sayılmaz.');
   if (s.bilinmez) ic.push('Bu hesap yalnız ' + (s.ikiKur ? 'A1 ve A2' : 'A2') + ' çalışmalarını kapsar. ' + b.hedef + ' için toplam süre henüz bilinmiyor.');
   if (s.destek) ic.push('Doğrudan A2 sınav görevlerine A1 düzeyinde destekle başlarsınız. Ayrı bir A1 programı eklenmez.');
-  if (s.ikiKur) ic.push('İlk program ' + s.ilkHafta + ' hafta, ardından A2 programı yaklaşık ' + s.sonrakiHafta + ' hafta sürer.');
+  if (s.ikiKur && !belirsiz) ic.push('İlk program ' + s.ilkHafta + ' hafta, ardından A2 programı yaklaşık ' + s.sonrakiHafta + ' hafta sürer.');
   if (s.yol === 'kisa' && s.kalan !== null && b.hedef === b.kur && s.yeter && !s.sikisik) ic.push('Modüller erken biterse kalan haftalarda sınava çalışırsınız. Hafta sayısı onayda değişebilir.');
-  if (s.yeter && !s.sikisik) ic.push((b.baslangic ? uzunTarih(b.baslangic) + ' günü' : 'Bugün') + ' başlarsanız tahmini bitiş ' + uzunTarih(s.bitis) + '.');
+  if (s.yeter && !belirsiz && !s.tamHesap && !s.dolar) ic.push((b.baslangic ? uzunTarih(b.baslangic) + ' günü' : 'Bugün') + ' başlarsanız tahmini bitiş ' + bitisAraligi(s) + '.');
   const eskiSayi = kutu.querySelector(':scope > b'), sonuc = document.createElement('div');
   sonuc.append(...ic.filter(Boolean).map(x => typeof x === 'string' || x.tagName === 'B' ? paragraf(x) : x));
   kutu.className = 'sonuc' + (s.yeter ? '' : ' uyari');
   kutu.replaceChildren(sonuc);
-  if (!s.yeter || s.sikisik) return;
+  if (!s.yeter || s.sikisik || belirsiz) return;
   // Haftanın sayısı yazıda da geçer, büyük sayı süstür
-  const sayac = Object.assign(kalin(String(s.hafta)), { className: eskiSayi && eskiSayi.textContent !== String(s.hafta) ? 'degis' : '' });
+  const haftalar = aralik(s).replace(' hafta', ''), sayac = Object.assign(kalin(haftalar), { className: eskiSayi && eskiSayi.textContent !== haftalar ? 'degis' : '' });
   sayac.setAttribute('aria-hidden', 'true');
   kutu.prepend(sayac);
 }
@@ -734,17 +742,26 @@ function tahminOzeti(b, s) {
   // Genel ağırlıklı programda sınava kadar dolan haftalar burada yaklaşık hesaplanır
   const dolar = s && s.yol === 'kisa' && s.kalan !== null && b.hedef === b.kur && s.yeter && !s.sikisik;
   if (!s) return {};
-  const ad = s.destek ? 'A1 destekli A2 sınav hazırlığı' : s.ikiKur ? 'A1 ve A2' : b.kur;
+  const belirsiz = onaydaBelli(b, s), ad = s.destek ? 'A1 destekli A2 sınav hazırlığı' : s.ikiKur ? 'A1 ve A2' : b.kur;
   const sure = s.kalan === 0 ? 'Sınavınıza bir haftadan az var.' : s.sikisik ? 'Tam içerik için ' + s.hafta + ' hafta. Süre kısıtlı.'
     : !s.yeter ? 'Seçtiğiniz süre tüm çalışmalar için yetersiz. Çalışma düzenini kontrol edin.'
-    : s.hafta + ' hafta';
+    : belirsiz ? 'Onayda belli olacak. Program en çok ' + SURELER.enCok + ' hafta sürer, bu tempoyla daha uzun çıkabilir.'
+    : aralik(s) + (s.tamHesap ? '. Tekrarlar dahil tam hesap onaydan önce yapılır.' : '');
   return {
     'Hazırlık': ad, 'Tahmini süre': sure,
-    [b.baslangic ? uzunTarih(b.baslangic) + ' günü başlarsanız' : 'Bugün başlarsanız']: s.yeter && !s.sikisik && 'Tahmini bitiş ' + uzunTarih(s.bitis),
+    [b.baslangic ? uzunTarih(b.baslangic) + ' günü başlarsanız' : 'Bugün başlarsanız']: s.yeter && !belirsiz && !s.tamHesap && !s.dolar && 'Tahmini bitiş ' + bitisAraligi(s),
     'Sınava kadar': dolar && 'Modüller erken biterse kalan haftalarda sınava çalışırsınız. Hafta sayısı onayda değişebilir.',
     'Hedef süresi': s.bilinmez && b.hedef + ' için henüz bilinmiyor.',
     'Tekrarlar': b.zor.length && s.yol !== 'sinav' && 'Seçtiğiniz konulara göre süre onayda değişebilir.'
   };
+}
+// Tahmini süre aralığı, "13-14 hafta". Form kutusu da kullanır.
+function aralik(s) { return (s.alt === s.ust ? s.alt : s.alt + '-' + s.ust) + ' hafta'; }
+function bitisAraligi(s) { return uzunTarih(s.bitis) + (s.alt === s.ust ? '' : ' ile ' + uzunTarih(s.ustBitis) + ' arası'); }
+/** Zor konuların tekrarı ilk kuru 16 haftanın üstüne çıkarabiliyorsa form hafta yazmaz, süre onayda belli olur. Yalnız genel çalışmada ve ilk kur 15 ya da 16 haftayken olur.
+ * Tek kurda sınav tarihi programı sınırlar. İki kurda tarih ikinci kurundur, ilk kuru sınırlamaz. */
+function onaydaBelli(b, s) {
+  return s.yeter && !s.sikisik && b.zor.length > 0 && (s.belirsiz || s.ilkHafta >= SURELER.enCok - 1) && (s.yol === 'genel' || s.yol === 'kisa' && (s.ikiKur || s.kalan === null));
 }
 function kontrolYaz() {
   const b = oku(), dk = b.dakika * b.gun;
