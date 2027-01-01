@@ -1503,37 +1503,73 @@ function sonucFormu(p) {
   } }, o('h3', {}, 'Sınavınız nasıl geçti?'), o('label', {}, 'Sonucunuzu paylaşmak isteğe bağlıdır. ', sec), dugme);
 }
 
-// Bir günün kelimelerini üç gruba ayır. Her grubu dört farklı aralıkta göster. Öğe: [Almanca, Türkçe, kelimenin geldiği gün]
-function tekrarKelimeleri(acik, bugun, p) {
-  const kartlar = new Map();
-  if (p?.mola || (p?.calismaGunleri.length && !calismaGunu_(p, bugun))) return [];
-  let aralik = 1;
-  if (p?.calismaGunleri.length) {
-    while (aralik < 366) {
-      const gun = gunEkle_(bugun, -aralik);
-      if (calismaGunu_(p, gun) && !p.molalar.some(m => m.ilk <= gun && gun <= m.son)) break;
-      aralik++;
-    }
-  }
-  for (const h of acik) for (const [j, g] of h.gunler.entries()) {
-    if (!g.ayrinti?.tamamlandi || g.durum !== 'tamamladım') continue;
-    const kaynak = { hafta: h.sira, gun: j + 1, tarih: g.ayrinti.tamamlandi };
-    const yas = Math.round((Date.parse(bugun) - Date.parse(g.ayrinti.tamamlandi)) / 86400000);
-    (g.kelimeler || []).forEach(([de, tr], i) => {
-      if ([3, 7, 14, 28].some(n => yas >= n + i % 3 && yas - n - i % 3 < aralik)) kartlar.set(de, [de, tr, kaynak]);
-    });
-  }
-  return [...kartlar.values()];
+// Kelime tekrarı günün bitişinden 1, 3, 7, 14 ve 30 gün sonradır. Kartlar günlük sürenin en çok %20'sini alır, dakikada iki kart bakıldığı varsayılır.
+const KELIME_GUNLERI = [1, 3, 7, 14, 30], KART_YUZDESI = 20, DAKIKADA_KART = 2;
+const gunFarki = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000);
+
+/** O gün bakılabilecek en çok kart. Geçici süre seçilen günde yeni süreden hesaplanır. Süresi olmayan eski düzende kelime de yoktur. */
+function kartSiniri(p, acik, gun) {
+  if (!p?.haftalik || !(p.dakika > 0)) return Infinity;
+  const ayar = ayarSec07(p), h = acik.find(h => h.gunler.some(g => g.durum !== 'tamamladım' && !g.aktarildi));
+  const gecici = ayar && Number.isInteger(ayar.dk) && ayar.dk >= 0 && ayar.ilk <= gun && gun <= ayar.son ? ayar.dk : Infinity;
+  return Math.floor(Math.min(p.dakika, h?.butce || p.dakika, gecici) * KART_YUZDESI * DAKIKADA_KART / 100);
 }
 
-// Bugün bakılan kelimeler yalnız bu cihazda durur, ertesi gün kendiliğinden sıfırlanır
-const KELIME_KAYDI = 'kelime-tekrari';
+/**
+ * Bugünün kartları: [Almanca, Türkçe, kelimenin geldiği gün]. gecmis: kelimenin bugünden önce son hatırlandığı gün, cevap: bugünkü cevaplar.
+ * Turu gelen kelime hatırlanana kadar bekler, sığmayan kaybolmaz. Bir doğru bakış birikmiş turların hepsini kapatır.
+ * Önce ilk turlar, aynı turda daha az bakılan, sonra en eski kelimeler gelir. B1 kapalıdır: kartın gerçek süresi daha ölçülmedi.
+ */
+function tekrarKelimeleri(acik, bugun, p, { sinir = Infinity, gecmis = {}, cevap = {} } = {}) {
+  if (!sinir || /-b1$/.test(p?.program) || p?.mola || (p?.calismaGunleri.length && !calismaGunu_(p, bugun))) return [];
+  const kelimeler = new Map(), tur = yas => KELIME_GUNLERI.filter(n => n <= yas).length;
+  for (const h of acik) for (const [j, g] of h.gunler.entries()) {
+    const gun = g.ayrinti?.tamamlandi;
+    if (!gun || g.durum !== 'tamamladım') continue;
+    // İki günde geçen kelimede ilk öğrenildiği gün sayılır
+    for (const [de, tr] of g.kelimeler || []) if (!kelimeler.has(de) || gun < kelimeler.get(de)[2].tarih) kelimeler.set(de, [de, tr, { hafta: h.sira, gun: j + 1, tarih: gun }]);
+  }
+  const bekleyen = [...kelimeler.values()].map(kart => ({ kart, tur: tur(gunFarki(bugun, kart[2].tarih)), kapanan: gecmis[kart[0]] ? tur(gunFarki(gecmis[kart[0]], kart[2].tarih)) : 0 }))
+    .filter(x => x.tur > x.kapanan)
+    .sort((a, b) => a.tur - b.tur || a.kapanan - b.kapanan || gunFarki(a.kart[2].tarih, b.kart[2].tarih)).map(x => x.kart);
+  // Bugün bakılan kart gün içinde yerinde kalır
+  const bakildi = ([de]) => typeof cevap[de] === 'boolean';
+  const secilen = new Set([...bekleyen.filter(bakildi), ...bekleyen.filter(k => !bakildi(k))].slice(0, sinir));
+  return bekleyen.filter(k => secilen.has(k));
+}
+
+const bugununKartlari = (p, acik) => tekrarKelimeleri(acik, bugun(), p, p ? { sinir: kartSiniri(p, acik, bugun()), gecmis: kelimeGecmisi(p.no, bugun()), cevap: kelimeKaydiAl(p.no, bugun()) } : {});
+
+// Bugünkü cevaplar yalnız bu cihazda durur. Ertesi gün hatırlanan kelimeler geçmişe geçer, hatırlanmayanların turu açık kalır.
+// Önceki sayfa sürümü yalnız KELIME_KAYDI'nı bilir ve her gün üstüne yazar. Eşi, o sürüme dönülürse son günün cevaplarını korur.
+const KELIME_KAYDI = 'kelime-tekrari', KELIME_ESI = 'lp-kelime-gun', KELIME_GECMISI = 'lp-kelime-1-';
+function kelimeKaydiOku(ad) {
+  try { const x = JSON.parse(localStorage.getItem(ad)); return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; } catch { return {}; }
+}
 function kelimeKaydiAl(program, gun) {
-  try {
-    const k = JSON.parse(localStorage.getItem(KELIME_KAYDI));
-    if (k && k.program === program && k.gun === gun && k.cevap && typeof k.cevap === 'object') return k.cevap;
-  } catch { /* kayıt kapalı ya da bozuk */ }
-  return {};
+  const al = k => k.program === program && k.gun === gun && k.cevap && typeof k.cevap === 'object' ? k.cevap : {};
+  return { ...al(kelimeKaydiOku(KELIME_ESI)), ...al(kelimeKaydiOku(KELIME_KAYDI)) };
+}
+/** Başka sekmede verilmiş cevaplar da kalır. Dönen: o günün bütün cevapları. */
+function kelimeCevapla(program, gun, de, bildi) {
+  const cevap = { ...kelimeKaydiAl(program, gun), [de]: bildi }, kayit = JSON.stringify({ program, gun, cevap });
+  kelimeGecmisi(program, gun);
+  try { localStorage.setItem(KELIME_ESI, kayit); localStorage.setItem(KELIME_KAYDI, kayit); } catch { /* kayıt kapalı */ }
+  return cevap;
+}
+
+/** { kelime: son hatırlandığı gün }. Önceki günün, önceki programın ve eski düzenin cevapları üstlerine yazılmadan önce kendi programının geçmişine eklenir. */
+function kelimeGecmisi(program, gun) {
+  const gecmisler = {}, gecmis = no => gecmisler[no] ||= kelimeKaydiOku(KELIME_GECMISI + no);
+  const sonuc = gecmis(program), degisen = new Set();
+  for (const ad of [KELIME_ESI, KELIME_KAYDI]) {
+    const k = kelimeKaydiOku(ad);
+    if (!k.program || !/^\d{4}-\d{2}-\d{2}$/.test(k.gun) || k.gun === gun && k.program === program) continue;
+    const g = gecmis(k.program);
+    for (const [de, bildi] of Object.entries(kelimeKaydiAl(k.program, k.gun))) if (bildi === true && !(g[de] >= k.gun)) { g[de] = k.gun; degisen.add(k.program); }
+  }
+  try { for (const no of degisen) localStorage.setItem(KELIME_GECMISI + no, JSON.stringify(gecmisler[no])); } catch { /* kayıt kapalı */ }
+  return sonuc;
 }
 
 // Satırın çerçevesi içeride kalır, üstteki yazıya değmez
@@ -1541,15 +1577,14 @@ const tekrarSatiri = (baslik, ...ic) => o('details', { style: 'margin-top:10px;b
   o('summary', { style: 'padding:8px 12px;border-radius:11px;outline-offset:-3px' }, baslik), o('div', { style: 'padding:0 12px 14px' }, ...ic));
 
 function kelimeTekrari(p, kartlar) {
-  const gun = bugun(), cevap = kelimeKaydiAl(p.no, gun), n = kartlar.length, dk = Math.ceil(n / 2);
+  const gun = bugun(), cevap = kelimeKaydiAl(p.no, gun), n = kartlar.length, dk = Math.ceil(n / DAKIKADA_KART);
   const gunler = [...new Map(kartlar.map(([, , k]) => [k.hafta + '-' + k.gun, k])).values()];
   const yer = k => k.hafta + '. hafta, Gün ' + k.gun, bakilan = () => kartlar.filter(([de]) => typeof cevap[de] === 'boolean').length;
   const ozet = o('span', { className: 'soluk kucuk' }), sonuc = o('div', { role: 'status', style: 'margin-top:14px' });
   const satirlar = kartlar.map(([de, tr]) => {
     const isaret = o('span', { className: 'soluk kucuk' });
     const sec = (bildi, yazi) => o('button', { type: 'button', className: 'yan', onclick: () => {
-      cevap[de] = bildi;
-      try { localStorage.setItem(KELIME_KAYDI, JSON.stringify({ program: p.no, gun, cevap })); } catch { /* kayıt kapalı */ }
+      Object.assign(cevap, kelimeCevapla(p.no, gun, de, bildi), { [de]: bildi });
       satir.open = false;
       yaz();
       // Sıradaki bakılmamış kelimeye geçer, kalmadıysa sonuç okunur
@@ -1576,7 +1611,7 @@ function kelimeTekrari(p, kartlar) {
   yaz();
   return acilir('tekrar-kelimeleri', o('span', { className: 'yazi' }, o('b', {}, 'Bugünün kelime tekrarı (' + n + ')'), o('br'), ozet),
     o('p', {}, o('b', {}, 'Nereden geliyor? '), gunler.length === 1 ? tarih(gunler[0].tarih) + ' tarihinde bitirdiğiniz ' + yer(gunler[0]) + ' çalışmasından.' : 'Bitirdiğiniz şu günlerden: ' + gunler.map(k => yer(k) + ' (' + tarih(k.tarih) + ')').join(' · ') + '.'),
-    o('p', {}, o('b', {}, 'Neden bugün? '), 'Unutmamanız için her kelime, günü bitirdikten yaklaşık 3, 7, 14 ve 28 gün sonra yeniden çıkar.'),
+    o('p', {}, o('b', {}, 'Neden bugün? '), 'Unutmamanız için her kelime, günü bitirdikten 1, 3, 7, 14 ve 30 gün sonra yeniden çıkar. Kartlar günlük sürenizin en çok beşte birini alır. Bugüne sığmayan ve hatırlamadığınız kelimeler sonraki çalışma gününüze kalır.'),
     o('p', {}, o('b', {}, 'Ne yapacaksınız? '), 'Türkçesini okuyun ve Almancasını yüksek sesle söyleyin. Sonra kelimeye dokunup cevabı görün ve hatırlayıp hatırlamadığınızı seçin.'),
     satirlar, sonuc);
 }
@@ -1623,7 +1658,7 @@ function rehberYaz(p, acik) {
     const sira = [3, 7, 14, 28].filter(x => x <= gun).length;
     return sira && gun < 35 ? [{ yer: h.sira + '. hafta, Gün ' + (i + 1), not: a.not, sira }] : [];
   }));
-  const kartlar = tekrarKelimeleri(acik, bugun(), p), sorular = tekrarSorulari(p, acik, bugun());
+  const kartlar = bugununKartlari(p, acik), sorular = tekrarSorulari(p, acik, bugun());
   bolum('rehber', [p?.no, bugun(), p?.sinavSonucu, kalan, notlar, kartlar, sorular], () => [
     sorular.length > 0 && acilir('tekrar-sorulari', o('b', {}, 'Size özel tekrar (' + sorular.length + ')'),
       o('p', {}, 'Boşluğu tamamlayın. Büyük ve küçük harflere dikkat edin.'), sorular.map(x => tekrarSorusu(p, x))),
