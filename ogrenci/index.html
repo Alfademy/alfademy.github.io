@@ -987,12 +987,20 @@ function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten |
   const j = Math.floor(olcum.length / 2);
   const hiz = olcum.length < 4 ? 1 : Math.max(.85, Math.min(1.25, (olcum[j] + olcum[Math.floor((olcum.length-1)/2)]) / 2));
   const harcanan = liste.reduce((n,{g,a}) => {
+    if(g.oturum){
+      const o=g.oturum;
+      const oturum=o.bol ? (a.bolum127||[]).filter(x=>x.tarih===bugun).reduce((d,x)=>d+x.dk,0) :
+        (a.calismaGunu||a.tamamlandi)===bugun ? (a.dakika||(g.isler?.length>1&&g.dk)||o.sure) : 0;
+      return n+oturum+(a.analiz127?.tarih===bugun?5:0)+(a.analiz127?.gun===bugun?10:0);
+    }
     if ((a.calismaGunu || a.tamamlandi) !== bugun) return n;
     return n + (Number.isFinite(a.dakika) && a.dakika > 0 ? a.dakika : g.durum === 'tamamladım' ? g.dk : 0);
   }, 0);
   // Kayıt ekranındaki sırayı koru. Aktarılan iş yalnız yeni yerinde sayılır.
-  const bekleyen = liste.filter(({g}) => !g.aktarildi && g.durum !== 'tamamladım' && g.dk > 0)
-    .sort((a,b) => Number(!!a.g.durum) - Number(!!b.g.durum));
+  const sira = g => g.oturum && !g.oturum.bekleyen && (g.oturum.bitti || g.durum === 'tamamladım') ? -1 : Number(!!g.durum || !!g.oturum?.kilit);
+  const bekleyen = liste.filter(({g}) => !g.aktarildi && (g.durum !== 'tamamladım' || (g.oturum && !g.oturum.tamam)) && g.dk > 0)
+    // Dersli yolda yarım gün sona kalır, analizi bekleyen deneme öne gelir.
+    .sort((a,b) => p.sinav127 && p.yol !== 'tam' ? 0 : sira(a.g) - sira(b.g));
   if (!bekleyen.length) return null;
   const limit = h => Math.min(normal, h.butce || normal);
   const brut = (t,h) => Math.min(limit(h), etkin && t <= etkin.son ? etkin.dk : normal);
@@ -1022,6 +1030,41 @@ function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten |
   const son = ileri(bugun, 365);
   for (const {h,g,i,a} of bekleyen) {
     const test = !!g.testler?.length;
+    if(g.oturum){
+      const o=g.oturum, ad=h.sira+'. hafta · Gün '+(i+1);
+      const parcalar=[];
+      let dur=false;
+      if(!o.bitti && g.durum!=='tamamladım'){
+        if(o.bol) parcalar.push(...o.bolumler.slice(o.adet).map(([n,dk])=>[n+' · Süreli pratik',dk]));
+        else parcalar.push([g.ad+' · Tam deneme',o.sure]);
+      }
+      if(!o.bitti || (o.bol && !o.analiz))parcalar.push(['Puanlama',10]);
+      if(!o.analiz)parcalar.push(['Hata analizi',5]);
+      if(!o.tamam && (o.hata || o.analiz || !o.bitti))parcalar.push(['Öncelikli telafi için ayrılan süre',10]);
+      if((h.ilk||p.baslangic)>tarih){tarih=h.ilk||p.baslangic;dolu=0}
+      for(const [konu,dk] of parcalar){
+        if(dk>limit(h)){dur=p.yol!=='tam';sorun=ad+' için '+dk+' dakikalık bir gün belirlemek üzere öğretmeninizle görüşün.';oturum=true;break}
+        while(tarih<=son && (!uygun(tarih)||(konu.endsWith("Tam deneme") && !dolu ? brut(tarih,h) : kapasite(tarih,h))-dolu<dk)){
+          tarih=ileri(tarih,1);dolu=0
+        }
+        if(tarih>son){dur=true;sorun='Takviminizi öğretmeninizle gözden geçirin.';break}
+        satirlar.push({tarih,ad,dk,konu,bolundu:false,test:true})
+        say(tarih).add(tarih);dolu+=dk
+      }
+      if(dur)break
+      // Aynı gündeki dersler denemeyi beklemez. Gün süresinin 10 dakikası puanlamadır.
+      const dersler=g.durum==='tamamladım' ? [] : g.isler.map((ad,i)=>[ad,i]).filter(([ad])=>!g.testler.some(t=>t.ad===ad));
+      const biten=secim(h,i);
+      let ders=dersler.length && Math.ceil(Math.max(0,g.dk-o.sure-10)*hiz*dersler.filter(([,i])=>!biten[i]).length/dersler.length);
+      while(ders>0 && tarih<=son){
+        const bos=kapasite(tarih,h)-dolu;
+        if(!uygun(tarih)||bos<=0){tarih=ileri(tarih,1);dolu=0;continue}
+        const dk=Math.min(bos,ders);
+        satirlar.push({tarih,ad,dk,konu:'Günün dersleri',bolundu:dk<ders,test:false});
+        say(tarih).add(tarih);dolu+=dk;ders-=dk
+      }
+      continue
+    }
     const tamam = secim(h,i).filter(Boolean).length;
     const oran = !test && g.isler?.length ? Math.max(0, 1 - tamam / g.isler.length) : 1;
     const ad = h.sira + '. hafta · Gün ' + (i+1);
@@ -1033,7 +1076,9 @@ function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten |
     }
     if (!kalan) { sorun = ad + ' için işaretleriniz tamam. Günü bildirin.'; break; }
     if (oran < 1) tahmin = true;
-    if (test && kalan > limit(h)) {
+    // Uzun mini test günleri pratik olarak dağıtılır. Tam sınavlar yukarıda korunur.
+    const pratik=p.sinav127 && p.yol!=='tam' && test && kalan>limit(h) && !g.testler.some(t=>t.tam);
+    if (test && !pratik && kalan > limit(h)) {
       oturum = true;
       sorun = ad + ' için tek oturumda ' + kalan + ' dk gerekiyor. Uygun bir gün belirlemek için öğretmeninizle görüşün.';
       break;
@@ -1041,12 +1086,12 @@ function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten |
     const basla = h.ilk || p.baslangic;
     if (basla > tarih) { tarih = basla; dolu = 0; }
     while (kalan > 0 && tarih <= son) {
-      const bos = (test && !dolu ? brut(tarih,h) : kapasite(tarih,h)) - dolu;
-      if (!uygun(tarih) || bos <= 0 || (test && kalan > bos)) {
+      const bos = (test && !pratik && !dolu ? brut(tarih,h) : kapasite(tarih,h)) - dolu;
+      if (!uygun(tarih) || bos <= 0 || (test && !pratik && kalan > bos)) {
         tarih = ileri(tarih,1); dolu = 0; continue;
       }
       const dk = Math.min(bos,kalan);
-      satirlar.push({ tarih, ad, dk, test, bolundu: dk < kalan, konu: g.ad });
+      satirlar.push({ tarih, ad, dk, test:test && !pratik, bolundu: dk < kalan, konu: pratik ? g.ad+" · Süreli pratik" : g.ad });
       say(tarih).add(tarih);
       dolu += dk; kalan -= dk;
     }
@@ -2825,7 +2870,8 @@ function konuGruplari(adlar, kur) {
 function kaldigiYer_(p, sonHareket, bugun) {
   const acik = p.haftalar.filter(h => h.acik);
   const ilki = (haftalar, gun) => haftalar.map(h => ({ h: h, i: gun(h) })).filter(x => x.i !== -1)[0];
-  const isaretsiz = h => h.gunler.findIndex(g => !g.durum && !g.aktarildi), yarim = h => h.gunler.findIndex(g => g.durum !== 'tamamladım' && !g.aktarildi);
+  // oturum.kilit: önceki denemenin analizini bekleyen deneme, sonraki dersleri tutmaz
+  const isaretsiz = h => h.gunler.findIndex(g => !g.durum && !g.aktarildi && !g.oturum?.kilit), yarim = h => h.gunler.findIndex(g => g.durum !== 'tamamladım' && !g.aktarildi);
   // Yeni haftanın kitapçığı, önceki haftanın son günü bitmeden gelebilir: önce o gün. Yarım kalan gün sonraki kitapçığa geçer, en sona kalır.
   // Eski düzende sayfa son açılan haftayla açılır. O bittiyse önceki haftalardan kalan gün.
   const kalan = p.haftalik ? ilki(acik, isaretsiz) || ilki(acik, yarim) : ilki(acik.slice().reverse(), siradakiGun_);
@@ -3295,8 +3341,39 @@ function denemeBilgileri(eski, yazilan) {
   };
 }
 
+function sinavAdimi(h,i) {
+  const g=h.gunler[i], a=g.oturum;
+  if(!a)return null;
+  if(a.bekleyen)return o('p',{className:'not'},a.bekleyen+' için önce puanlama, hata analizi ve gerekiyorsa kısa telafiyi tamamlayın.'+
+    (g.isler.length>1 ? ' Bu günün derslerine devam edebilirsiniz.' : durum.program.yol==='tam' ? ' Derslerinize devam edebilirsiniz.' : ''));
+  const buton=(ad,veri)=>o('button',{type:'button',className:'yan',onclick:async e=>{
+    const x=veri();
+    if(!x)return;
+    if(await kaydet('gunKaydet',{program:durum.program.no,hafta:h.no,gun:i+1,durum:g.durum||'tamamlayamadım',
+      islem:kimlik(),surum:g.ayrinti?.surum||0,sinav127:x},'Çalışmanız kaydedildi.',e.currentTarget))ciz();
+  }},ad);
+  if(!a.bitti){
+    if(!a.bol)return o('p',{className:'ipucu'},'Tam deneme için '+a.sure+' dakika ayırın. Puanlamayı ayrı bir zamanda yapabilirsiniz.');
+    const [ad,dk]=a.bolumler[a.adet];
+    return o('div',{className:'not'},o('strong',{},'Süreli bölüm pratiği · '+(a.adet+1)+'/'+a.bolumler.length),
+      o('p',{},ad+' bölümünü '+dk+' dakika içinde çözün. Bu çalışma tam deneme sayılmaz.'),
+      buton('Bölümü tamamladım',()=>({tur:'bolum',no:a.adet})));
+  }
+  if(a.muaf)return null;
+  if(a.tamam)return o('p',{className:'ipucu'},'İnceleme tamamlandı. '+a.not);
+  const alan=o('textarea',{rows:3,maxLength:240,'aria-label':a.analiz?'Yeni yanıt':'Kontrol sonucu'});
+  const hata=o('input',{type:'checkbox',checked:a.hata,disabled:a.hata});
+  const metin=()=>{if(!alan.value.trim()){alan.focus();bildir('Önce kısa bir yanıt yazın.',true);return null}
+    return a.analiz?{tur:'telafi',yanit:alan.value}:{tur:'analiz',not:alan.value,hata:hata.checked}};
+  return o('div',{className:'not'},o('strong',{},a.analiz?'Kısa telafi · 10 dk':'Hata analizi · 5 dk'),
+    o('p',{},a.analiz?a.not+' Aynı beceride yeni bir soru çözün ve yanıtınızı yazın.':a.hedef+' · Cevap anahtarıyla karşılaştırın. En çok puan kaybettiğiniz hatayı ve doğrusunu yazın. Hata yoksa neyi kontrol ettiğinizi belirtin.'),
+    alan,!a.analiz&&o('label',{},hata,' Hata yaptım, kısa telafi gerekiyor.'),buton(a.analiz?'Yeni yanıtı kaydet':'Analizi kaydet',metin));
+}
+
 function puanFormu(test, hafta, gun, bitince) {
   const program = hafta === 0 ? durum.deneme?.no : durum.program?.no;
+  const oturum=hafta && durum.program?.haftalar.find(h=>h.no===hafta)?.gunler?.[gun-1]?.oturum;
+  if(test.tam && (oturum?.bol || oturum?.bekleyen))return o('p',{},'Önce Programım bölümündeki sınav adımlarını kontrol edin.');
   if (test.onayli) return o('p', { className: 'not' }, 'Öğretmeniniz bu puanı onayladı.');
   const girisler = {}, anahtar = 'puan-' + program + '-' + hafta + '-' + gun + '-' + test.ad, yazilan = taslak[anahtar] = taslak[anahtar] || {};
   const beyan = test.tam === true ? denemeBilgileri(test.kanit, yazilan) : null;
@@ -3371,8 +3448,8 @@ function gunKarti(h, i, plan) {
   const butce = h.butce || durum.program.dakika;
   const g = h.gunler[i], gun = i + 1, yarim = g.durum === 'tamamlayamadım', baslik = g.ad.replace(/ ve \d+ iş daha$/, ''), isler = isAdlari_(g);
   return o('section', { className: 'kart bugun gun gir', id: 'bugun', tabIndex: -1 },
-    o('div', { className: 'ust' }, o('span', {}, (yarim ? 'Yarım kalan çalışmanız: ' : 'Sıradaki çalışmanız: ') + 'Gün ' + gun), g.dk > 0 && o('span', {}, 'yaklaşık ' + g.dk + ' dk')),
-    o('h2', {}, baslik),
+    o('div', { className: 'ust' }, o('span', {}, (yarim ? 'Yarım kalan çalışmanız: ' : 'Sıradaki çalışmanız: ') + 'Gün ' + gun), g.dk > 0 && o('span', {}, g.oturum?.bol ? 'Bölüm bölüm' : 'yaklaşık ' + (g.isler.length === 1 && g.oturum?.sure || g.dk) + ' dk')),
+    o('h2', {}, g.oturum?.bol ? baslik+' · Bölüm pratiği' : baslik),
     o('p', {className:'ipucu'}, GONDERIM.gunIpucu + ' ',
       o('button',{type:'button',className:'duz',onclick:()=>sekmeAc(2)},GONDERIM.gunDugmesi)),
     o('details', {}, o('summary', {}, 'Kitapçık ve dersler nasıl kullanılır?'),
@@ -3383,6 +3460,7 @@ function gunKarti(h, i, plan) {
       o('p', {}, 'Canlı ders için ders takviminizi kontrol edin. Katılamazsanız dersin kaydını kurs hesabınızla izleyebilirsiniz. Eksik çalıştığınız seviye hedefinizi değiştirmez.'),
       o('p', {}, 'Dosya açılmıyorsa veya izin isteniyorsa hafta numarasını ve hata metnini öğretmeninize bildirin. PIN paylaşmayın.')),
     destekBolumu(h, i),
+    sinavAdimi(h,i),
     plan && gunlukKart07(plan, durum.program?.yol==='sinav'),
     h.odak?.length ? o('p', { className: 'not' }, h.odak[i % h.odak.length]) : null,
     // Süreler yaklaşıktır, birkaç dakikalık fark öğrenciye söylenmez
@@ -3394,7 +3472,7 @@ function gunKarti(h, i, plan) {
     (isler.length > 1 || isYazisi(isler[0]) !== baslik) ? gorevKartlari(h, i) :
       videoIpucu(isler[0],durum.program?.program) && o('p',{className:'ipucu'},videoIpucu(isler[0],durum.program?.program)),
     o('div', { className: 'dugmeler' },
-      g.testler.length > 0 && o('p', { className: 'soluk kucuk' }, 'Testi süre tutarak çözün. Bitirince puanınızı da soracağım.'),
+      !g.oturum?.bol && !g.oturum?.bekleyen && g.testler.length > 0 && o('p', { className: 'soluk kucuk' }, 'Testi süre tutarak çözün. Bitirince puanınızı da soracağım.'),
       o('button', { type: 'button', className: 'duz', id: 'odakla', 'aria-pressed': 'false', onclick: () => odak(!bul('sayfa').classList.contains('odak')) }, 'Odaklan'),
       numaraNotu(h)));
 }
@@ -3406,7 +3484,7 @@ const zorlukDugmeleri = (g, gun, sec) => o('div', { className: 'uclu', role: 'gr
 function bitenKarti(h, gun) {
   const g = h.gunler[gun - 1], test = g.testler.find(t => !t.sonuc);
   return o('section', { className: 'kart bugun tamamlandi', id: 'bugun', tabIndex: -1 }, resim(BUYUK_TIK), o('h2', {}, h.sira + '. hafta, Gün ' + gun + ' tamamlandı'),
-    o('h3', {}, test.ad + ' puanınız'), puanFormu(test, h.no, gun, ustKartaGit),
+    sinavAdimi(h,gun-1), !g.oturum?.bol && [o('h3', {}, test.ad + ' puanınız'), puanFormu(test, h.no, gun, ustKartaGit)],
     o('button', { type: 'button', className: 'duz', onclick: () => { biten = null; ciz(); ustKartaGit(); } }, g.zorluk ? 'Puanı sonra yazacağım' : 'Sıradaki güne geç'));
 }
 
@@ -3445,7 +3523,8 @@ function gunSatiri(h, g, i) {
   tamam && zorlukDugmeleri(g, gun, (z, yazi, basili) => dugme(yazi, basili, 'tamamladım', z)),
   g.aktarildi ? o('p', { className: 'soluk kucuk' }, 'Bu günün işleri ' + g.aktarildi + '. haftanın kitapçığına geçti.')
     : yarim && o('p', { className: 'soluk kucuk' }, 'Sorun değil. Bitirince "Tamamladım"a dokunun.'),
-  g.testler.map(t => o('div', { className: 'test' }, o('b', {}, t.ad + ' puanı'), t.sonuc && puanCubuklari(t), puanFormu(t, h.no, gun))));
+  sinavAdimi(h,i),
+  g.testler.filter(t=>!t.tam||!g.oturum?.bol).map(t => o('div', { className: 'test' }, o('b', {}, t.ad + ' puanı'), t.sonuc && puanCubuklari(t), puanFormu(t, h.no, gun))));
 }
 
 // ---------------- Yazı, kayıt, soru ----------------
@@ -4130,8 +4209,10 @@ function ciz() {
   rehberYaz(p, acik);
   kontrolleriYaz();
 
+  const acikAnaliz = p?.sinav127 && acik.flatMap(h=>h.gunler.map((g,i)=>({h,i,g}))).find(({g})=>
+    g.oturum && !g.oturum.bekleyen && !g.oturum.tamam && g.durum==='tamamladım');
   const takvim = !biten && yer && p.haftalik && p.dakika > 0 ? takvim07(takvimGirdisi07(p, ilerleme?.liste() || []), bugun(), ayarOku07(p.no), gunIsareti) : null;
-  bolum('siradaki', [takvim, d, durum.cikarildi, biten, simdi && [simdi.no, simdi.kitapcik, biten ? bitenGun : yer && [yer.i, simdi.gunler[yer.i]]], p && [p.no, p.haftalar.length, acik.length, p.baslangic], !biten && yer && gunDestegi(durum.program, yer.h, yer.i)], () => [
+  bolum('siradaki', [takvim, acikAnaliz, d, durum.cikarildi, biten, simdi && [simdi.no, simdi.kitapcik, biten ? bitenGun : yer && [yer.i, simdi.gunler[yer.i]]], p && [p.no, p.haftalar.length, acik.length, p.baslangic], !biten && yer && gunDestegi(durum.program, yer.h, yer.i)], () => [
     d && mesajKarti(o('h2', {}, 'Önce Deneme 1'), o('p', {}, 'Programınızı bu denemenin sonucuna göre hazırlayacağım. Süre tutarak çözün, sonra puanınızı yazın.'),
       o('div', { style: 'margin-top:16px' }, kitapcik(d.kitapcik, 'Denemeyi aç')), d.test.sonuc && puanCubuklari(d.test), puanFormu(d.test, 0, 0)),
     // Başvuru formu sitenin kökündedir
@@ -4139,7 +4220,11 @@ function ciz() {
       ? mesajKarti(o('p', {}, 'Programınız durduruldu. Geri dönmek isterseniz bana haber verin ve başvuru formunu yeniden doldurun.'), o('a', { className: 'dugme', href: '../', style: 'margin-top:16px' }, 'Başvuru formunu aç'))
       : mesajKarti(o('p', {}, 'Programınız hazırlanıyor. Hazır olunca burada görünür.'))),
     p && !acik.length && mesajKarti(o('p', {}, (p.baslangic > bugun() ? 'Programınız ' + tarih(p.baslangic) + ' tarihinde başlıyor. ' : '') + 'İlk kitapçığınızı hazırlıyorum. Hazır olunca burada açılır.')),
-    biten ? bitenKarti(simdi, biten.gun) : yer ? gunKarti(yer.h, yer.i, takvim) : simdi && haftaBittiKarti(p, simdi)]);
+    !biten && acikAnaliz && mesajKarti(o('h2',{},acikAnaliz.g.ad+' · İnceleme'),
+      !acikAnaliz.g.oturum.bitti && !acikAnaliz.g.oturum.bol &&
+        puanFormu(acikAnaliz.g.testler.find(t=>t.tam),acikAnaliz.h.no,acikAnaliz.i+1),
+      sinavAdimi(acikAnaliz.h,acikAnaliz.i)),
+    biten ? bitenKarti(simdi, biten.gun) : yer ? gunKarti(yer.h, yer.i, takvim) : acikAnaliz ? null : simdi && haftaBittiKarti(p, simdi)]);
 
   odak(bul('sayfa').classList.contains('odak') && !!bul('odakla')); // kart değişince çıkış düğmesi kaybolmasın
   panelYaz(p, acik, simdi, h, yer);
