@@ -7,9 +7,6 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Lora:wght@400;600&display=swap">
 <style>
   /* Renkler kitapçıkla aynıdır (Kitapcik/Uretim/sablon/temel.typ). Gövde yazısı Lato değil Carlito: Google'ın verdiği Lato, kalın yazıda "ş" ve "ğ" harflerini başka çiziyor. */
   :root {
@@ -397,6 +394,172 @@
   #kontroller .hatirlat { padding:12px; border-radius:12px; }
   #kontroller p { margin:8px 0; }
   #kontroller details { margin-top:12px; }
+</style>
+<style>
+  /* Renkler Stil.html'deki değişkenlerdir, koyu görünüm ve büyük yazı ayarı burada da çalışır */
+  body { background: var(--kart); font: 17px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
+  h1, h2 { font-family: inherit; font-weight: 700; letter-spacing: -.01em; }
+  h1 { font-size: 21px; } h2 { font-size: 20px; } h3 { font-size: 18px; }
+  main { padding-top: 16px; }
+  main.genis { max-width: 1180px; padding-bottom: 104px; }
+  .kucuk, .ipucu, .hata, .etiket { font-size: 15px; }
+  .kart { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  #giris.kart { padding-top: 12px; }
+  main:not(.genis) { max-width: 560px; }
+  input:is([type=text], [type=email], [type=date]), textarea, #gorunum select { border-color: var(--soluk); }
+  .yan { border-color: var(--soluk); }
+  #esitleme { font-size: 15px !important; color: var(--soluk); }
+  #esitleme .yan { min-height: 44px; margin: 0; padding: 4px 12px; }
+  /* Yalnız bekleyen ya da sorunlu kayıt varken görünür. Elle eşitleme "Programınız ve ayarlar" içindedir. */
+  #esitleme:not(.gerekli) { display: none !important; }
+  #esitleme > span { flex: 1 1 100%; }
+  .hedefi { margin: 2px 0 0; }
+  #bas p + p { margin-top: 2px; }
+
+  /* Haftalar */
+  .serit { position: sticky; top: 0; z-index: 5; margin: 8px -16px 0; background: var(--kart); border-bottom: 1px solid var(--cizgi); }
+  .serit ol { position: relative; display: flex; gap: 6px; overflow-x: auto; margin: 0; padding: 8px 16px; list-style: none; scrollbar-width: thin; }
+  .serit li { flex: 0 0 auto; }
+  .serit .haftasec { display: flex; justify-content: center; gap: 6px; width: auto; min-height: 44px; padding: 6px 14px; border: 0; border-radius: 22px; background: var(--ince); color: var(--ana); font-weight: 600; white-space: nowrap; }
+  .haftasec:not(:disabled) > span::after, .haftasec[aria-expanded=true] > span::after { content: none; }
+  .serit .haftasec .simge { width: 18px; height: 18px; }
+  .serit .bitti { background: var(--acik); color: var(--koyu); }
+  .serit .kilitli { background: none; color: var(--soluk); box-shadow: inset 0 0 0 1px var(--cizgi); }
+  .serit .haftasec[aria-current] { background: var(--dolu); color: #fff; box-shadow: none; }
+  .serit .mola { display: flex; align-items: center; min-height: 44px; padding: 6px 12px; border: 1px dashed var(--cizgi); border-radius: 22px; color: var(--soluk); font-size: 15px; white-space: nowrap; }
+  .haftasec.donus { display: inline-flex; width: auto; min-height: 44px; margin: 12px 0 0; padding: 8px 16px; border: 1px solid var(--vurgu); border-radius: 12px; background: none; color: var(--koyu); font-weight: 700; }
+
+  .duzen { display: grid; gap: 32px; padding-top: 16px; }
+  .duzen > * { min-width: 0; }
+  .yolsutunu, .yanlar { display: grid; gap: 24px; align-content: start; }
+  .yolsutunu > *, .yanlar > * { min-width: 0; scroll-margin-top: 76px; }
+  #ust > *, #ust .kart { min-width: 0; }
+  #ust:not([hidden]):empty, #siradaki:empty { display: none; }
+  #ozet { display: block; margin: 0; padding: 0; border: 0; background: none; font-size: inherit; }
+  #ozet .ozetcumle { font-size: clamp(21px, 5.6vw, 28px); font-weight: 700; line-height: 1.3; letter-spacing: -.01em; text-wrap: balance; }
+  #ozet .sinav { margin: 4px 0 0; text-align: left; line-height: 1.5; }
+  .kapalida :is(#gunler, #gonder, #ust) { display: none; }
+  #kapalihafta > * + * { margin-top: 10px; }
+
+  /* Günlerin yolu */
+  #gunler { padding: 0; }
+  #yol-bas { margin-bottom: 10px; }
+  .yolbasligi { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 14px; }
+  .yolbasligi p { margin: 0; font-size: 15px; }
+  #yol-alt { padding-left: 38px; }
+  .yol { margin: 0; padding: 0; list-style: none; }
+  .yol > li { position: relative; padding: 0 0 14px 38px; }
+  .yol > li::before { content: ""; position: absolute; left: 12px; top: 26px; bottom: -14px; width: 4px; background: var(--cizgi); }
+  .yol > li.bitti::before { background: var(--vurgu); }
+  .yol > li:last-child::before { display: none; }
+  .durak { position: absolute; left: 0; top: 12px; display: grid; place-items: center; width: 28px; height: 28px; border: 4px solid var(--cizgi); border-radius: 50%; background: var(--kart); color: var(--uyari); font-size: 14px; font-weight: 700; line-height: 1; }
+  .durak .simge { width: 16px; height: 16px; stroke-width: 3.5; }
+  .bitti > .durak { border-color: var(--dolu); background: var(--dolu); color: #fff; }
+  .yarim > .durak { border-color: var(--uyari); }
+  .bugun > .durak { border-color: var(--vurgu); box-shadow: 0 0 0 5px var(--acik); }
+  .yol > .bugun { border-top: 0; }
+  .yolgunu { scroll-margin-top: 76px; }
+  .yolgunu > summary { align-items: center; padding: 6px 4px; }
+  .yolgunu > summary .yazi > span { display: block; }
+  .yolgunu > summary b { font-size: 18px; }
+  .yolgunu > summary .yazi > .gunu { display: inline; color: var(--soluk); font-size: 15px; }
+  .yolgunu .konusu { font-size: 16px; line-height: 1.35; }
+  .yolgunu .alt { color: var(--soluk); font-size: 15px; }
+  .yarim > .yolgunu .alt { color: var(--uyari); font-weight: 600; }
+  .yol > .bugun > .yolgunu > summary b { font-size: 21px; }
+  .yol > .bugun > .yolgunu > summary .alt { color: var(--koyu); font-weight: 600; }
+  /* Açık günün adı ve durumu kartın içinde zaten yazar */
+  .yol > .bugun > .yolgunu[open] > summary .konusu { display: none; }
+  .gunic { padding: 12px 14px 14px; border: 1px solid var(--cizgi); border-radius: 14px; }
+  .bugun > details > .gunic { border: 2px solid var(--vurgu); }
+  .gunic > .ic > details:first-child { margin-top: 4px; }
+  /* Gün satırı adı ve durumu yazar, kartın kendi üst satırı yalnız ekran okuyucuya kalır */
+  .gunic .gun .ust { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .gunic .gun h2 { margin: 0; font-size: 19px; }
+  .gunic .gun > .yan, .gunic .gun > .gun-yollari { margin-top: 12px; }
+  .gunic .gun .dugme { flex: 1 1 100%; }
+  .gunic .gun > .kutu { margin-top: 12px; }
+  .gunic .gun > details, .gunic > .ic > details { border-top: 1px solid var(--ince); }
+  .gunic .gun .takvim07 { padding: 4px 14px 8px; border-radius: 12px; background: none; }
+  .isler { gap: 0; margin: 8px 0 4px; }
+  .isler li, .isler li.sirada { gap: 0 8px; padding: 2px 0; border: 0; border-bottom: 1px solid var(--ince); border-radius: 0; }
+  .gunic .isler li.sirada { margin: 0 -14px; padding: 2px 14px; background: var(--acik); }
+  .isler li.sirada .ipucu { color: var(--ana); }
+  .isler .ustetiket { font-size: 15px; }
+  .isler label > .simge { display: none; }
+
+  /* Gönderim günün içinde açılan bir sapaktır */
+  .sapak { margin: 12px 0 4px; }
+  .sapak > li { padding: 0 12px; border: 1px solid var(--vurgu); border-radius: 12px; }
+  .sapak .nokta:not(.ok)::before { content: "\2191"; }
+  #gonder > h3, .yanlar h3, .yanlar h2 { font-size: 20px; }
+  #gonder > .ustetiket { margin: 0 0 2px; }
+  #gonder .kisayol { padding: 0; counter-increment: none; }
+  .kisayol button { display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 56px; padding: 12px 14px; border: 0; background: none; text-align: left; }
+  .kisayol button > span:not(.etiket) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .kisayol button > span > .soluk { display: block; font-size: 15px; }
+  .kisayol .simge { margin-top: 2px; color: var(--koyu); }
+  .istenenler > .kisayol:not(.ok) { border-width: 1px; }
+  .istege-bagli { margin-top: 20px; }
+
+  .yanlar > .kart { overflow-wrap: anywhere; }
+  .yanlar > .kart > :first-child { margin-top: 0; }
+  .bolme { border-top: 1px solid var(--cizgi); }
+  .bolme + .bolme { margin-top: -24px; }
+  .bolme > summary h2 { flex: 1; }
+  .bolme > div { display: grid; gap: 24px; padding: 4px 0 20px; }
+  .bolme > div > * { min-width: 0; }
+  #hedef { border-top: 0; }
+  #kontroller { padding: 14px; border: 1px solid var(--cizgi); border-top: 4px solid var(--vurgu); border-radius: 14px; }
+
+  #takvim table { width: 100%; margin-top: 6px; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+  #takvim th { color: var(--soluk); font-size: 14px; font-weight: 600; }
+  #takvim td { height: 44px; padding: 2px; text-align: center; }
+  #takvim td > span { display: grid; place-content: center; height: 40px; border: 2px solid transparent; border-radius: 8px; line-height: 1.05; }
+  #takvim small { font-size: 12px; }
+  #takvim .bitti { background: var(--acik); color: var(--koyu); }
+  #takvim .sirada { border-color: var(--vurgu); }
+  #takvim .mola { background: var(--ince); color: var(--ana); }
+  #takvim .sinav { background: var(--uyari-acik); border-color: var(--uyari); color: var(--uyari); font-weight: 700; }
+  #takvim .simdi { background: var(--dolu); color: #fff; font-weight: 700; }
+  .kart > .aciklar { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--soluk); font-size: 15px; }
+  .aciklar li { margin: 0; padding: 0; }
+  .aciklar i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; border: 2px solid transparent; border-radius: 4px; vertical-align: -2px; }
+
+  /* Alt gezinti yalnız dar ekranda. Geniş ekranda bütün bölümler yan sütunda görünür. */
+  #sekmeler { position: fixed; inset: auto 0 0; z-index: 6; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin: 0; padding: 4px 4px max(4px, env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--cizgi); background: var(--kart); }
+  #sekmeler button, #sekmeler button:nth-child(n+4) { display: grid; justify-items: center; grid-column: auto; gap: 2px; min-width: 0; min-height: 52px; padding: 6px 0; border: 0; border-radius: 10px; background: none; color: var(--ana); font-size: 14px; font-weight: 600; }
+  #bildirim { bottom: max(84px, env(safe-area-inset-bottom)); }
+  .odak :is(.yanlar, .serit, #gonder, #yol-bas, #yol-alt, #esitleme), .odak .yol > li:not(.bugun) { display: none; }
+  .odak .yol > li { padding-left: 0; }
+  .odak .yol > li > .durak { display: none; }
+
+  @media (min-width: 900px) {
+    main.genis { padding: 24px 32px 64px; }
+    h1 { font-size: 26px; } h2 { font-size: 22px; } h3 { font-size: 19px; }
+    .kucuk, .ipucu, .hata, .etiket, .puan small, .sinir em { font-size: 15px; }
+    .kart { margin: 0; padding: 0; }
+    #kontroller { padding: 18px; }
+    .dugme, .yan, input:is([type=text], [type=email], [type=date]) { min-height: 48px; }
+    summary { min-height: 56px; }
+    #sekmeler { display: none; }
+    #bildirim { bottom: 20px; }
+    .serit { margin: 12px 0 0; }
+    .serit ol { padding-inline: 0; }
+    .duzen { grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); gap: 56px; padding-top: 24px; }
+    .bugun .isler { gap: 0; margin: 8px 0 4px; }
+    .gunic { padding: 16px 20px 18px; }
+    .gunic .isler li.sirada { margin: 0 -20px; padding: 2px 20px; }
+  }
+
+  /* Sınıfı olmayan düğme ve seçim kutuları da dokunulacak boyda ve okunur */
+  :where(#sayfa button:not([class])) { min-height: 44px; margin-top: 8px; padding: 8px 16px; border: 1px solid var(--soluk); border-radius: 12px; background: var(--kart); color: var(--ana); font-weight: 600; }
+  #sayfa select { min-height: 44px; max-width: 100%; padding: 6px 10px; border: 1px solid var(--soluk); border-radius: 10px; background: var(--kart); color: var(--ana); }
+  .isler li.sirada .duz { color: var(--koyu); }
+  /* Klavyeyle gezilirken odak üst şeridin ve alt gezintinin arkasında kalmaz */
+  html { scroll-padding: 76px 0 100px; }
+  @media (min-width: 900px) { html { scroll-padding-bottom: 24px; } }
+  #inceleme { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--cizgi); }
 </style>
 </head>
 <body>
@@ -4338,6 +4501,293 @@ function ciz() {
     p && p.haftalik && acilir('kurallar', [resim(simge('bilgi')), o('span', { className: 'yazi' }, o('b', {}, 'Programınız nasıl işliyor?'))], kurallar(p)),
     acilir('eposta', [resim(simge('zarf')), o('span', { className: 'yazi' }, o('b', {}, 'E-postalarımı göremiyorsanız'))], o('p', {}, "E-postalarım metehan.alfademy@gmail.com adresinden gelir. Göremezseniz spam klasörüne bakın ve \"Spam değil\" seçeneğine dokunun."))]);
 }
+
+// Hafta Yolu: haftalar üstte, günler bir yol üzerinde, gönderim günün içinde. Kayıt açmaz, yalnız Ogrenci.html'in bölümlerini yerleştirir.
+// Aşağıda yeniden tanımlanan işlevler yalnız çizim yapar. Özgün işlevler "eski" adıyla çağrılır.
+let elleEsitleme = false;
+const yol = { kapali: null, plan: null, son: null, sonGun: '', sapaklar: [] };
+const gunYeri = x => { const m = /^Gün (\d+)(?=,|$)/.exec(x.yer); return m ? Number(m[1]) : 0; };
+const gunTarihi = t => gunAdi_(t) + ', ' + tarih(t);
+
+// ---------------- Yerleşim ----------------
+{
+  const sayfa = bul('sayfa'), yerler = [...sayfa.querySelectorAll('[data-panel]')];
+  const grup = (id, ad, ...ic) => o('details', { id, className: 'bolme', tabIndex: -1 }, o('summary', {}, o('h2', {}, ad)), o('div', {}, ic.flat()));
+  const al = (...idler) => idler.map(bul), gecmis = bul('gecmis').parentNode;
+  gecmis.querySelector('h3').remove();
+  bul('ozet').replaceChildren(o('p', { className: 'ozetcumle' }), o('p', { className: 'sinav soluk' }));
+  const nav = bul('sekmeler');
+  bul('yol').className = 'serit';
+  bul('gunler').className = '';
+  sayfa.append(bul('yol'), o('div', { className: 'duzen' },
+    o('div', { className: 'yolsutunu' }, al('ozet', 'devam', 'kontroller'), o('div', { id: 'ust' }, bul('siradaki')), o('section', { id: 'kapalihafta', hidden: true, tabIndex: -1 }), al('gunler', 'gonder')),
+    o('div', { className: 'yanlar' }, al('geri', 'rehber', 'dersler', 'kazanim'), o('section', { id: 'takvim', className: 'kart', hidden: true }),
+      grup('gelisimim', 'Gelişiminiz', al('hedef', 'beceriler', 'gelisim', 'sonuc', 'dogru', 'duzen')),
+      grup('gecmisim', 'Çalışma geçmişiniz', gecmis),
+      grup('ayarlarim', 'Programınız ve ayarlar', al('profil'), o('section', { id: 'elleesitle', className: 'kart', hidden: true },
+        o('p', { className: 'soluk' }, 'Başka bir telefonda ya da bilgisayarda yaptığınız işaretler burada görünmüyorsa eşitleyin.'),
+        o('button', { type: 'button', className: 'yan', onclick: () => { elleEsitleme = true; esitle(true); } }, 'İlerlemeyi eşitle')), al('gorunum', 'bilgi')))), nav);
+  yerler.forEach(e => e.remove());
+  for (const id of ['gonder', 'rehber', 'kazanim']) bul(id).tabIndex = -1;
+  nav.setAttribute('aria-label', 'Sayfa içi');
+  nav.replaceChildren(...[['Bugün', 'tik', () => { if (!kaydedici) { elle = yol.kapali = null; ciz(); } git(bul('bugun') || bul('ozet')); }],
+    ['Kelime', 'tekrar', () => bul('rehber').hidden ? bildir('Bugün için kelime tekrarınız yok.') : git(bul('rehber'))],
+    ['Konular', 'kitap', () => git(bul('kazanim'))],
+    ['Yazın', 'soru', () => { if (yol.kapali) { yol.kapali = null; ciz(); } satirAc('Soru sorun') || git(bul('gonder')); }],
+    ['Diğer', 'bilgi', () => git(bul('gelisimim'))]].map(([ad, s, is]) => o('button', { type: 'button', onclick: is }, resim(simge(s)), ad)));
+}
+
+/**
+ * Eşitleme satırı yalnız öğrencinin bilmesi gereken bir şey varken görünür: bekleyen kayıt, hata, cihaz kaydının bozulması.
+ * Eşitleme sürerken satır olduğu gibi kalır, yoksa her işarette sayfa aşağı yukarı oynardı. Başarı kısa bildirimle söylenir.
+ */
+const eskiEsitlemeYaz = esitlemeYaz;
+esitlemeYaz = (mesaj = '', sorun) => {
+  eskiEsitlemeYaz(mesaj, sorun);
+  const kutu = bul('esitleme'), dugme = bul('elleesitle').querySelector('button');
+  bul('elleesitle').hidden = !ilerleme;
+  dugme.disabled = esitlemeSuruyor;
+  if (!ilerleme || esitlemeSuruyor) return;
+  const tamam = /^(İlerleme eşitlendi|Gün \d+ (tamamlandı|için ilerlemeniz kaydedildi))\.$/.test(mesaj), sorunlu = !!sorun || !ilerleme.kalici() || ilerleme.liste().length > 0;
+  // İşaret yeni eklendiyse eşitleme hemen başlar, satır ancak o bitince açılır
+  if (mesaj || !ilerleme.liste().length) kutu.classList.toggle('gerekli', sorunlu || !!mesaj && !tamam);
+  if (mesaj && tamam && !sorunlu && (elleEsitleme || mesaj !== 'İlerleme eşitlendi.')) bildir(mesaj);
+  if (mesaj) elleEsitleme = false;
+};
+
+function git(e) {
+  e.scrollIntoView({ block: 'start', behavior: azHareket.matches ? 'auto' : 'smooth' });
+  e.focus({ preventScroll: true });
+}
+
+/** Gönderim ya da soru satırını açar. Satır bir günün içindeyse o gün de açılır. */
+function satirAc(ad) {
+  const d = [...document.querySelectorAll('#gonder details, .sapak details')].find(d => d.querySelector('summary').textContent.includes(ad));
+  if (!d) return false;
+  const gun = d.closest('.yolgunu');
+  if (gun) gun.open = true;
+  d.open = true;
+  d.scrollIntoView({ block: 'start' });
+  d.querySelector('summary').focus({ preventScroll: true });
+  return true;
+}
+
+/** Eski sekme numaraları sayfadaki yerlere gider: 0 bugün, 1 günler, 2 gönderimler, 3 gelişim, 4 ayarlar */
+sekmeAc = i => {
+  odak(false);
+  const e = [bul('bugun') || bul('ozet'), bul('gunler'), bul('gonder'), bul('gelisimim'), bul('ayarlarim')][i];
+  if (i > 2) e.open = true;
+  e.scrollIntoView({ block: 'start' });
+};
+
+gonderimeGit = (h, ad) => {
+  if (kaydedici) return bildir('Önce kaydı bitirin.', true);
+  elle = h.no;
+  yol.kapali = null;
+  odak(false);
+  ciz();
+  satirAc(ad) || git(bul('gonder'));
+};
+
+// ---------------- Haftalar ----------------
+haftaSecimi = () => {};
+haftalariYaz = (p, simdi, h) => {
+  const liste = p?.haftalar || [], g = bugun(), secili = yol.kapali || h?.no;
+  const satirlar = liste.map(x => ({ ilk: x.ilk || '', x })).concat((p?.molalar || []).filter(m => m.son >= (p.baslangic || '')).map(m => ({ ilk: m.ilk, mola: m })));
+  // Haftalar kendi sırasında kalır, mola kendisinden sonra başlayan ilk haftanın önüne girer
+  const sirali = satirlar.filter(s => s.x);
+  for (const m of satirlar.filter(s => s.mola)) { const yer = sirali.findIndex(s => s.ilk > m.ilk); sirali.splice(yer < 0 ? sirali.length : yer, 0, m); }
+  const degisti = bolum('yol', [liste.map(x => [x.no, x.sira, x.acik, x.tamam]), p?.molalar, simdi?.no, secili, g], () => liste.length > 0 &&
+    o('nav', { 'aria-label': 'Haftalar' }, o('ol', {}, sirali.map(({ x, mola }) => {
+      if (mola) return o('li', { className: 'mola' + (mola.son < g ? ' gecti' : '') }, 'Mola ' + tarih(mola.ilk) + (mola.son > mola.ilk ? ' - ' + tarih(mola.son) : ''));
+      const durumu = !x.acik ? 'Henüz açılmadı' : x.tamam ? 'Bitti' : x === simdi ? 'Bu hafta' : 'Açık';
+      return o('li', {}, o('button', { type: 'button', className: 'haftasec ' + (!x.acik ? 'kilitli' : x.tamam ? 'bitti' : ''), ...(x.no === secili ? { 'aria-current': 'true' } : {}), onclick: e => {
+        if (kaydedici) return bildir('Önce kaydı bitirin.', true);
+        yol.kapali = x.acik ? null : x.no;
+        if (x.acik) elle = x === simdi ? null : x.no;
+        ciz();
+        bul('yol').querySelector('[aria-current]')?.focus({ preventScroll: true });
+      } }, x.acik && x.tamam && resim(simge('tik')), !x.acik && resim(KILIT), x.sira + '. hafta', o('span', { className: 'gizli' }, ', ' + durumu)));
+    }))));
+  const d = degisti && bul('yol').querySelector('[aria-current]');
+  if (d) d.closest('ol').scrollLeft = d.parentNode.offsetLeft - 16;
+};
+const KILIT = '<svg class="simge" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const donus = () => o('button', { type: 'button', className: 'haftasec donus', onclick: () => { elle = yol.kapali = null; ciz(); git(bul('bugun') || bul('ozet')); } }, 'Bugüne dönün');
+
+function kapaliHaftaYaz(p, h) {
+  const x = p?.haftalar.find(x => x.no === yol.kapali && !x.acik);
+  if (!x) yol.kapali = null;
+  const ilk = x && x === p.haftalar.find(y => !y.acik);
+  bolum('kapalihafta', x ? [x.no, x.ilk, x.son, ilk && beklemeNedeni(p, bugun()), h?.no] : null, () => x && [
+    x.ilk && x.son && o('p', { className: 'soluk' }, tarih(x.ilk) + ' ile ' + tarih(x.son) + ' arası'),
+    o('h2', {}, x.sira + '. hafta henüz açılmadı'),
+    ilk ? beklemeKutusu(p, h) : o('p', {}, 'Bu hafta sırası gelince açılır.'),
+    o('p', { className: 'ipucu' }, p.haftalik ? 'Hafta sayısı ilerleyişinize göre değişebilir.' : p.yakin ? 'Haftalar planlanan tarihte açılır.' : 'Haftalar sırayla açılır.'),
+    donus()]);
+  bul('sayfa').classList.toggle('kapalida', !!x);
+}
+
+// ---------------- Günler ----------------
+function gunIskeleti(h, i) {
+  const gun = i + 1, anahtar = 'gun-' + h.no + '-' + gun;
+  const d = o('details', { className: 'yolgunu', id: 'yol-gun-' + gun, open: acikler.has(anahtar), ontoggle: e => { if (e.target !== d) return; if (d.open) acikler.add(anahtar); else acikler.delete(anahtar); } },
+    o('summary', { id: 'yol-ozet-' + gun }), o('div', { className: 'gunic' }, o('div', { id: 'yol-yer-' + gun }),
+      o('ul', { id: 'yol-sapak-' + gun, className: 'sapak istenenler', 'aria-label': 'Gün ' + gun + ' gönderimleri' }), o('div', { id: 'yol-ic-' + gun, className: 'ic' })));
+  return o('li', { id: 'yol-li-' + gun }, o('span', { className: 'durak', 'aria-hidden': 'true' }), d);
+}
+
+/** Bir günün işleri, sürüyorsa kalan sayısıyla */
+function gunIsleri(h, i) {
+  const indeks = [], secim = gunIsareti(h, i), n = isAdlari_(h.gunler[i], indeks).length, kalan = indeks.filter(l => !l.every(k => secim[k])).length;
+  return { n, kalan };
+}
+
+function gunleriYaz() {
+  const { p, h, yer } = yol.son, kutu = bul('gunler');
+  kutu.hidden = !h;
+  if (!h) { bul('ust').append(bul('siradaki')); kutu.replaceChildren(); kutu.dataset.hafta = ''; return; }
+  const kimligi = [p.no, h.no, h.gunler.length].join('/');
+  if (kutu.dataset.hafta !== kimligi) {
+    // Sıradaki kart günlerin içindeyse önce çıkarılır, yoksa iskeletle birlikte silinirdi
+    bul('ust').append(bul('siradaki'));
+    for (const k of Object.keys(cizilen)) if (k.startsWith('yol-')) delete cizilen[k];
+    kutu.dataset.hafta = kimligi;
+    kutu.replaceChildren(o('div', { id: 'yol-bas' }), o('ol', { className: 'yol' }, h.gunler.map((_, i) => gunIskeleti(h, i))), o('div', { id: 'yol-alt' }));
+  }
+  const gecikti = !p.mola && !p.yakin && h.gunler.some(g => g.durum !== 'tamamladım' && !g.aktarildi) && (h.son < bugun() || h.ilk < bugun() && !h.gunler.some(g => g.durum));
+  const baska = !!yer && yer.h !== h;
+  bolum('yol-bas', [h.sira, h.ilk, h.son, gecikti, h.yuk, h.kitapcik, baska], () => [
+    o('div', { className: 'yolbasligi' }, o('h2', {}, h.sira + '. haftanın günleri'), o('p', { className: 'soluk' }, 'Planlanan: ' + tarih(h.ilk) + ' ile ' + tarih(h.son) + ' arası')),
+    baska && donus(),
+    gecikti && o('p', { className: 'not' }, 'Planlanan tarih geçtiyse geçen günleri üst üste yapmanız gerekmez. Sıradaki günden devam edin. Tamamladığınız günler korunur.'),
+    h.yuk && o('p', { className: 'not' }, h.yuk)]);
+  const simdiki = yer && yer.h === h && !biten ? yer.i : -1, gonderimler = gonderimListesi(h);
+  h.gunler.forEach((g, i) => {
+    const gun = i + 1, bekliyor = bekleyenGun(h.no, gun), tamam = g.durum === 'tamamladım';
+    const durumu = tamam ? 'bitti' : g.aktarildi ? 'aktarildi' : i === simdiki ? 'bugun' : g.durum === 'tamamlayamadım' ? 'yarim' : 'sirada';
+    const { n, kalan } = gunIsleri(h, i), a = g.ayrinti || {}, planli = yol.plan?.satirlar.find(s => s.ad === h.sira + '. hafta · Gün ' + gun)?.tarih;
+    const t = tamam ? a.calismaGunu || a.tamamlandi : planli, eksik = gonderimler.filter(x => gunYeri(x) === gun && !x.gonderildi).length;
+    const is = (kalan < n && kalan ? kalan + ' iş kaldı' : n + ' iş') + (g.dk > 0 && !g.oturum?.bol ? ', yaklaşık ' + g.dk + ' dk' : '');
+    const alt = { bitti: 'Bitti', aktarildi: g.aktarildi + '. haftaya geçti', bugun: (g.durum ? 'Yarım kaldı, ' : 'Sıradaki, ') + is, yarim: 'Yarım kaldı, ' + is, sirada: 'Sırada, ' + is }[durumu] + (eksik ? ', ' + eksik + ' gönderim var' : '');
+    const li = bul('yol-li-' + gun), durak = li.firstChild;
+    if (li.className !== durumu) { li.className = durumu; durak.replaceChildren(...durumu === 'bitti' ? [resim(simge('tik'))] : durumu === 'yarim' ? ['!'] : []); }
+    bolum('yol-ozet-' + gun, [g.ad, t, alt, bekliyor, tamam && g.testler.some(x => !x.sonuc)], () => [
+      o('span', { className: 'yazi' }, o('b', {}, 'Gün ' + gun), t && o('span', { className: 'gunu' }, ' ' + gunTarihi(t)), o('span', { className: 'konusu' }, g.ad), o('span', { className: 'alt' }, alt)),
+      bekliyor ? o('span', { className: 'etiket eksik' }, 'Bekliyor') : tamam && g.testler.some(x => !x.sonuc) && o('span', { className: 'etiket eksik' }, 'Puan eksik')]);
+    bolum('yol-ic-' + gun, [g, durumu === 'bugun', bekliyor], () => {
+      const ic = [...gunSatiri(h, g, i).lastElementChild.childNodes];
+      return durumu === 'bugun' ? acilir('yolkayit-' + h.no + '-' + gun, o('b', {}, 'Puan, süre ve günün ayrıntıları'), ic) : ic;
+    });
+  });
+  bolum('yol-alt', [h.kitapcik, h.sira, h.no], () => [kitapcik(h.kitapcik, h.sira + '. haftanın kitapçığını aç', 'yan'), numaraNotu(h)]);
+}
+
+/** Günün kartı taslaktaki sırayla okunur: kitapçık, işler, bildirim, sonra yardım ve süre */
+const eskiGunKarti = gunKarti;
+gunKarti = (h, i, plan) => {
+  const k = eskiGunKarti(h, i, plan), al = s => [...k.children].filter(e => e.matches(s)), yollar = al('.gun-yollari')[0], isler = al('.isler')[0];
+  const ust = [...al('.ust, h2, .not'), yollar.firstChild, isler, isler?.nextElementSibling, yollar, ...al('.kagit-yolu, .takvim07')].filter(Boolean);
+  k.prepend(...ust);
+  return k;
+};
+
+/** Haftanın istenen çalışması, kitapçıkta bir güne bağlıysa o günün içinde durur. Form yazılırken yerinden oynamaz. */
+const eskiGonderBolumu = gonderBolumu;
+gonderBolumu = h => {
+  eskiGonderBolumu(h);
+  const liste = bul('gonder').querySelector('.istenenler:not(.dagitildi)');
+  if (liste) {
+    yol.sapaklar.forEach(s => s.li.remove());
+    yol.sapaklar = [];
+    liste.classList.add('dagitildi');
+    const satirlar = [...liste.children];
+    gonderimListesi(h).forEach((x, i) => {
+      const gun = gunYeri(x);
+      if (!h.gunler[gun - 1]) return;
+      const etiket = satirlar[i].querySelector('.etiket');
+      satirlar[i].before(o('li', { className: 'kisayol' + (x.gonderildi ? ' ok' : '') }, o('button', { type: 'button', onclick: () => gonderimeGit(h, GONDERIM.yer(x)) },
+        resim(simge(x.gonderildi ? 'tik' : x.tur === 'yazı' ? 'kalem' : 'mikrofon')), o('span', {}, o('b', {}, x.baslik), o('span', { className: 'soluk' }, GONDERIM.yer(x))), etiket.cloneNode(true))));
+      satirlar[i].remove();
+      yol.sapaklar.push({ gun, li: satirlar[i] });
+    });
+  } else if (!h) yol.sapaklar = [];
+  for (const { gun, li } of yol.sapaklar) { const yer = bul('yol-sapak-' + gun); if (yer && li.parentNode !== yer) yer.append(li); }
+  for (const u of document.querySelectorAll('.sapak')) u.hidden = !u.children.length;
+};
+
+// ---------------- Özet ve takvim ----------------
+ozetYaz = () => {};
+function ozetCumlesi(p, acik, simdi, yer) {
+  const kalan = p?.sinav ? Math.round((Date.parse(p.sinav) - Date.parse(bugun())) / 864e5) : -1, kutu = bul('ozet');
+  let cumle = '';
+  if (simdi) {
+    const eksik = gonderimListesi(simdi).filter(x => !x.gonderildi).length, n = tamamSay(simdi);
+    if (yer && !biten) {
+      // Dakika burada yazmaz: bugünkü hedefi günün kartı söyler, ikisi farklı olabilir
+      const { n: isler, kalan } = gunIsleri(yer.h, yer.i);
+      cumle = 'Sırada ' + (yer.h === simdi ? '' : yer.h.sira + '. haftadan ') + 'Gün ' + (yer.i + 1) + ' var, ' + (kalan < isler && kalan ? kalan + ' iş kaldı.' : isler + ' iş.');
+    } else cumle = n === simdi.gunler.length ? simdi.sira + '. haftanın günleri tamam.' : simdi.sira + '. haftada ' + n + ' gün tamam.';
+    if (eksik) cumle += ' Bu hafta ' + eksik + ' gönderim kaldı.';
+  }
+  kutu.hidden = !cumle && kalan < 0;
+  const yaz = (s, metin) => { const e = kutu.querySelector(s); if (e.textContent !== metin) e.textContent = metin; };
+  yaz('.ozetcumle', cumle);
+  yaz('.sinav', kalan < 0 ? '' : kalan ? 'Sınava ' + kalan + ' gün kaldı.' : 'Bugün sınavınız var.');
+}
+
+/** Geçen haftadan başlayan beş hafta. Yalnız açık haftaların günleri bilinir. */
+function takvimYaz(p, acik) {
+  const g = bugun(), bas = gunEkle_(g, -((new Date(g).getUTCDay() + 6) % 7) - 7), isaret = {};
+  for (const s of yol.plan?.satirlar || []) isaret[s.tarih] = 'sirada';
+  for (const h of acik) for (const x of h.gunler) { const t = x.ayrinti?.calismaGunu || x.ayrinti?.tamamlandi; if (t && x.durum === 'tamamladım') isaret[t] = 'bitti'; }
+  const molada = t => (p?.molalar || []).some(m => m.ilk <= t && t <= m.son);
+  const gunler = Array.from({ length: 35 }, (_, i) => gunEkle_(bas, i)), ad = { bitti: 'çalıştınız', sirada: 'çalışma günü', mola: 'mola', sinav: 'sınavınız' };
+  const sinifi = t => t === p?.sinav ? 'sinav' : isaret[t] === 'bitti' ? 'bitti' : molada(t) ? 'mola' : isaret[t] || '';
+  const dolu = gunler.some(t => sinifi(t));
+  bolum('takvim', dolu && [g, gunler.map(sinifi)], () => dolu && [o('h3', { id: 'takvim-ad' }, 'Takviminiz'),
+    o('table', { 'aria-labelledby': 'takvim-ad' }, o('thead', {}, o('tr', {}, ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'].map(x => o('th', { scope: 'col', abbr: x }, { Pazartesi: 'Pzt', Cumartesi: 'Cmt' }[x] || x.slice(0, 3))))),
+      o('tbody', {}, [0, 1, 2, 3, 4].map(h => o('tr', {}, gunler.slice(h * 7, h * 7 + 7).map((t, i) => o('td', {}, o('span', { className: sinifi(t) + (t === g ? ' simdi' : '') },
+        Number(t.slice(8)) === 1 || !h && !i ? [String(Number(t.slice(8))), o('small', {}, tarih(t).split(' ')[1].slice(0, 3))] : String(Number(t.slice(8))),
+        (sinifi(t) || t === g) && o('span', { className: 'gizli' }, ', ' + [t === g && 'bugün', ad[sinifi(t)]].filter(Boolean).join(', '))))))))),
+    o('ul', { className: 'aciklar', 'aria-hidden': 'true' }, ['bitti', 'sirada', 'mola', 'sinav'].filter(s => gunler.some(t => sinifi(t) === s)).map(s => o('li', {}, o('i', { className: s }), { bitti: 'Çalıştınız', sirada: 'Çalışma günü', mola: 'Mola', sinav: 'Sınav' }[s])))]);
+}
+
+// ---------------- Çizim sırası ----------------
+const eskiBolum = bolum;
+bolum = (id, veri, kur) => {
+  if (id === 'gunler') return gunleriYaz();
+  if (id === 'kisa') return false;
+  const degisti = eskiBolum(id, veri, kur), ic = bul(id).children;
+  // Denemenin incelemesi günün kartıyla birlikte görünür. Kimlik tek kalsın, "bugun" günün kartıdır.
+  if (degisti && id === 'siradaki' && ic.length > 1) ic[0].id = 'inceleme';
+  return degisti;
+};
+const eskiPanel = panelYaz;
+panelYaz = (p, acik, simdi, h, yer) => { yol.son = { p, acik, simdi, h, yer }; eskiPanel(p, acik, simdi, h, yer); };
+const eskiTakvim = takvim07;
+takvim07 = (...a) => yol.plan = eskiTakvim(...a);
+
+const eskiCiz = ciz;
+ciz = () => {
+  yol.plan = null;
+  eskiCiz();
+  const { p, acik, simdi, h, yer } = yol.son;
+  // Günün kartı kendi gününün içinde durur, öbür kartlar yolun üstünde
+  const gunde = !!yer && !biten, yeri = gunde && yer.h === h ? bul('yol-yer-' + (yer.i + 1)) : bul('ust');
+  if (bul('siradaki').parentNode !== yeri) yeri.append(bul('siradaki'));
+  bul('ust').hidden = gunde && yer.h !== h;
+  const simdikiGun = gunde && yer.h === h ? 'gun-' + h.no + '-' + (yer.i + 1) : '';
+  if (simdikiGun && simdikiGun !== yol.sonGun) {
+    const once = yol.sonGun.startsWith('gun-' + h.no + '-') && bul('yol-gun-' + yol.sonGun.split('-').pop());
+    if (once && !once.contains(document.activeElement)) once.open = false;
+    bul('yol-gun-' + (yer.i + 1)).open = true;
+    yol.sonGun = simdikiGun;
+  }
+  kapaliHaftaYaz(p, h);
+  ozetCumlesi(p, acik, simdi, yer);
+  takvimYaz(p, acik);
+};
 
 // Kodsuz ya da yarım kopyalanmış adreste PIN sorulmaz, doğru PIN de açmaz
 if (!/^[0-9a-f]{32}$/.test(KOD)) bul('giris').replaceChildren(o('h1', {}, 'Bu adres eksik'), o('p', {}, 'Size gönderilen mesajdaki ya da e-postadaki bağlantının tamamını açın. Bağlantı size özeldir ve sonunda bir kod vardır.'));
