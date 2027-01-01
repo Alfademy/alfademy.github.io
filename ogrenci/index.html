@@ -591,7 +591,16 @@ function gunUyumu(x, g, bizim = buSayfanin) {
   if (x.parca) return 'gönder';
   // Gün bildirimi bütün işlerin sürümünü yükseltir. Eski sürümde kalan iş varsa arada yalnız kart işareti ya da ek çalışma vardır.
   const eskiKalan = a.isSurum && g.isler.some((_, i) => (a.isSurum[i] || 0) <= x.surum);
-  if ((g.durum || a.kayitGunu) && !eskiKalan) return 'çakışma';
+  // Son gün bildiriminden sonra bütün işler bitmişse ve o bildirimde bilgi yoksa "tamamladım" hiçbir şeyi ezmez.
+  // Bildirim bütün işlere aynı sürümü yazar. Sürümler farklıysa ondan sonra kart işaretlenmiştir.
+  const y = x.ayrinti;
+  const kayipsiz = x.durum === 'tamamladım' && g.durum === 'tamamlayamadım' && !g.zorluk && a.isSurum &&
+    g.isler.every((_, i) => a.biten?.[i]) && new Set(g.isler.map((_, i) => a.isSurum[i] || 0)).size > 1 &&
+    ['dakika', 'dogru', 'toplam', 'modul', 'konu', 'tempo'].every(k => a[k] === undefined || a[k] === null || a[k] === '') &&
+    (!y || x.notKoru || !a.not) &&
+    // Pencereden yapılan bildirim çalışma gününü ve biçimini de yazar, listedeki düğme yazmaz.
+    (!a.kaynak || [[x.kaynak, a.kaynak], [x.calismaGunu, a.calismaGunu]].every(([v, e]) => !v || v === e));
+  if ((g.durum || a.kayitGunu) && !eskiKalan && !kayipsiz) return 'çakışma';
   // Yarım gün bildirimi başka cihazda bitirilen işi geri almasın.
   if (x.durum !== 'tamamladım' && x.ayrinti?.biten.some((b, i) => (a.isSurum?.[i] || 0) > x.surum && b !== !!a.biten?.[i])) return 'çakışma';
   return 'yenile';
