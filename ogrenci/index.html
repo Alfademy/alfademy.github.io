@@ -1141,7 +1141,9 @@ function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten |
   const gunler = ['pazar','pazartesi','salı','çarşamba','perşembe','cuma','cumartesi'];
   const acik = p.haftalar.filter(h => h.acik && h.gunler);
   const liste = acik.flatMap(h => h.gunler.map((g, i) => ({ h, i, g, a: g.ayrinti || {} })));
-  const normal = Number(p.dakika);
+  let kisaGun=false;
+  try { kisaGun=!!p.no && localStorage.getItem('lp-30-'+p.no)==='1'; } catch {}
+  const normal = kisaGun ? Math.min(30, Number(p.dakika)) : Number(p.dakika);
   const etkin = ayar && ayar.ilk <= bugun && bugun <= ayar.son && Number.isInteger(ayar.dk) && ayar.dk >= 0 && ayar.dk <= normal ? ayar : null;
   const sonUc = acik.slice(-3);
   const olcum = liste.filter(({h,g,a}) => sonUc.includes(h) && !g.aktarildi && g.durum === 'tamamladım' &&
@@ -1190,7 +1192,14 @@ function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten |
     return say(t).has(t) || say(t).size < (p.gun || 5);
   }
   let tarih = bugun, dolu = harcanan, sorun = '', tahmin = false, oturum = false;
-  const son = ileri(bugun, 365);
+  const ufuk = ileri(bugun,365);
+  const son = p.sinav && !p.ustKur && p.yol === 'sinav' && p.sinav <= ufuk ? ileri(p.sinav,-1) : ufuk;
+  // Yeni bir parçayı 1–4 dakikaya sıkıştırma. Son kırıntıyı önceki parçadan dengele.
+  function parca(bos,kalan) {
+    if (kalan <= bos) return kalan;
+    if (bos < 5 && dolu > 0) return 0;
+    return bos >= 10 && kalan-bos < 5 ? kalan-5 : bos;
+  }
   for (const {h,g,i,a} of bekleyen) {
     const test = !!g.testler?.length;
     if(g.oturum){
@@ -1222,7 +1231,8 @@ function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten |
       while(ders>0 && tarih<=son){
         const bos=kapasite(tarih,h)-dolu;
         if(!uygun(tarih)||bos<=0){tarih=ileri(tarih,1);dolu=0;continue}
-        const dk=Math.min(bos,ders);
+        const dk=parca(bos,ders);
+        if(!dk){tarih=ileri(tarih,1);dolu=0;continue}
         satirlar.push({tarih,ad,dk,konu:'Günün dersleri',bolundu:dk<ders,test:false});
         say(tarih).add(tarih);dolu+=dk;ders-=dk
       }
@@ -1253,7 +1263,8 @@ function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten |
       if (!uygun(tarih) || bos <= 0 || (test && !pratik && kalan > bos)) {
         tarih = ileri(tarih,1); dolu = 0; continue;
       }
-      const dk = Math.min(bos,kalan);
+      const dk = parca(bos,kalan);
+      if(!dk){tarih=ileri(tarih,1);dolu=0;continue}
       satirlar.push({ tarih, ad, dk, test:test && !pratik, bolundu: dk < kalan, konu: pratik ? g.ad+" · Süreli pratik" : g.ad });
       say(tarih).add(tarih);
       dolu += dk; kalan -= dk;
@@ -1261,7 +1272,7 @@ function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten |
     if (kalan) { sorun = 'Çalışma takviminizi öğretmeninizle gözden geçirin.'; break; }
   }
   const risk = !!p.sinav && (satirlar.some(s => s.tarih >= p.sinav) || oturum || tarih > son);
-  return { no:p.no, bugun, normal, pay, etkin, harcanan, hiz, tahmin, sorun, risk, satirlar };
+  return { no:p.no, bugun, normal, kisaGun, pay, etkin, harcanan, hiz, tahmin, sorun, risk, satirlar };
 }
 
 const ayarBellek07 = new Map();
@@ -1345,6 +1356,7 @@ function gunlukKart07(plan, sinav=false) {
     etkin && o('button',{type:'button',className:'yan',onclick:()=>uygula(null)},'Normal süreye dön'));
   return o('div',{className:'takvim07'},
     o('strong',{},baslik),
+    plan.kisaGun && o('p',{},'Bu cihazda günlük sınır 30 dk.'),
     sifir ? o('p',{},'Bugün için 0 dakika seçtiniz.' + (ortak && !ayarOku07(no) ? ' Bugün size hatırlatma göndermem.' : '')) :
     plan.pay && o('p',{},bugunku.some(s=>s.test) && toplam+harcanan>plan.pay.gorev ?
       'Süreli oturum için normal çalışma payı aşılıyor. Oturum sırasında ara vermeyin.' :
@@ -1357,6 +1369,17 @@ function gunlukKart07(plan, sinav=false) {
     sorun && o('p',{className:'not'},sorun),
     risk && o('p',{className:'not'},'Açık çalışmalarınız sınava yetişmeyebilir. Öğretmeninizle görüşün.'),
     o('details',{},o('summary',{},'Süremi ayarla ve planı gör'),
+      o('button',{type:'button',className:'yan','aria-pressed':String(!!plan.kisaGun),onclick:()=>{
+        try {
+          if(plan.kisaGun) localStorage.removeItem('lp-30-'+no);
+          else localStorage.setItem('lp-30-'+no,'1');
+        } catch { return bildir('Bu cihazda süre saklanamadı.',true); }
+        delete cizilen.siradaki;
+        ciz();
+        const panel=document.querySelector('.takvim07 details');
+        if(panel) panel.open=true;
+      }},plan.kisaGun?'30 dakika sınırını kaldır':'Bu cihazda her gün en fazla 30 dk'),
+      o('p',{className:'soluk'},'Bu seçim siz kaldırana kadar yalnızca bu cihazdaki günlük planı düzenler. Kitapçık ve program tarihleri değişmez. Programınızı da değiştirmek için öğretmeninize yazın.'),
       o('p',{className:'soluk'},sinav?'Yalnızca sınav çalışmaları için ayıracağınız dakikayı yazın.':'Dersler ve kitapçık dışındaki videolar bittikten sonra kalan süreyi yazın. Örneğin 4 saatin 2 saati derse ve videoya gidiyorsa 120 yazın. Kitapçıkta istenen videoları tekrar çıkarmayın.'),
       o('p',{className:'soluk'},(ortak ? 'Seçiminizi ben de görürüm.' : 'Bu ayar yalnız bu cihazda geçerlidir.') + ' Çalışamayacağınız günler için 0 yazın.' + (ortak ? ' O günlerde hatırlatma göndermem.' : '') + ' Kalıcı değişiklik için Program bilgileriniz bölümünden bana yazın.'),form,
       o('p',{},'Açık kitapçıklarınız için tahmini takvim' + (plan.hiz !== 1 ? ' · Çalışma hızınıza göre uyarlandı' : '')),
@@ -2973,7 +2996,7 @@ const GONDERIM = {
   bekliyor: 'Gönderilmedi',
   diger: [
     { baslik: 'Öbür alıştırmalar', metin: 'Göndermeniz gerekmez. Cevap anahtarıyla kontrol edin. Takıldığınız soruyu "Soru sorun" bölümünden iletin.' },
-    { baslik: 'Kontrol ettirmek istediğiniz başka yazılar', metin: 'Modül ödevlerinizde olduğu gibi Alfa Almanca sisteminden gönderin.' },
+    { baslik: 'Listede olmayan diğer ödevler', metin: 'Diğer ödevleri modül ödevi gibi Alfa Almanca sisteminden gönderin. Aynı çalışmayı iki kez göndermeyin.' },
     { baslik: 'Kendi kendinize konuşun', metin: 'Her çalışma gününde birkaç dakika sesli okuyun ve öğrendiğiniz cümleleri kendinizle ilgili söyleyin. Bunu göndermeniz gerekmez. Karşılıklı konuşmanın yerini tutmaz, ona hazırlar.' }
   ],
   yaziIpucu: 'Metni yazın ya da okunaklı bir fotoğrafını ekleyin.',
@@ -3556,16 +3579,16 @@ function denemeBilgileri(eski, yazilan) {
   const sure = o('input', { type: 'text', inputMode: 'numeric', autocomplete: 'off', value: veri.dakika,
     oninput: e => { veri.dakika = e.target.value; } });
   const yardim = o('select', { onchange: e => { veri.yardim = e.target.value; } },
-    o('option', { value: '' }, 'Belirtmedim'), o('option', { value: 'hayir' }, 'Hayır'), o('option', { value: 'evet' }, 'Evet'));
+    o('option', { value: '' }, 'Belirtmedim'), o('option', { value: 'hayir' }, 'Hayır'), o('option', { value: 'evet' }, 'Evet, destek aldım veya tekrar çözdüm'));
   yardim.value = veri.yardim;
   const surum = o('input', { type: 'text', autocomplete: 'off', spellcheck: false, value: veri.surum,
     oninput: e => { veri.surum = e.target.value; } });
   const hata = o('p', { className: 'hata', role: 'alert' });
   return {
     alan: o('fieldset', { className: 'deneme-beyan' }, o('legend', {}, 'Deneme bilgileri (isteğe bağlı)'),
-      o('p', { className: 'ipucu' }, 'Bilmediğiniz alanları boş bırakabilirsiniz. Sürüm için kitapçıktaki kodu kullanın.'),
+      o('p', { className: 'ipucu' }, 'Soruları başka bir kitapçıkta veya farklı bir sınavda çözdüyseniz "Evet" seçeneğini işaretleyin. Bu çalışma pratik olarak kalır. Bilmediğiniz alanları boş bırakabilirsiniz. Sürüm için kitapçıktaki kodu kullanın.'),
       (eski?.dakika != null || eski?.bagimsiz != null || eski?.surum) && o('p', { className: 'ipucu' }, 'Düzeltme sırasında boş bıraktığınız alanlarda önceki bilgiler korunur.'),
-      o('div', { className: 'puanlar' }, o('label', {}, 'Puanlama hariç süre (dakika)', sure), o('label', {}, 'Yardım aldınız mı?', yardim),
+      o('div', { className: 'puanlar' }, o('label', {}, 'Puanlama hariç süre (dakika)', sure), o('label', {}, 'Yardım aldınız mı veya bu soruları daha önce çözdünüz mü?', yardim),
         o('label', {}, 'Sürüm kodu', surum)), hata),
     oku(istek) {
       const dk = sure.value.trim(), kod = surum.value.trim();
