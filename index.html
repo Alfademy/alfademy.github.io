@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Çalışma programı başvurusu</title>
-<meta name="description" content="A1 ve A2 için. Birkaç soruyu yanıtlayın, programınızı modülünüze, hedefinize ve zamanınıza göre hazırlayayım. Yaklaşık 3 dakika sürer.">
+<meta name="description" content="A1, A2, B1 ve B2 için. Birkaç soruyu yanıtlayın, modülünüzü, hedefinizi ve zamanınızı değerlendireyim. Yaklaşık 3 dakika sürer.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="tr_TR">
 <meta property="og:site_name" content="Alfademy">
 <meta property="og:url" content="https://alfademy.github.io/">
 <meta property="og:title" content="Size özel Almanca çalışma programı">
-<meta property="og:description" content="A1 ve A2 için. Birkaç soruyu yanıtlayın, programınızı modülünüze, hedefinize ve zamanınıza göre hazırlayayım. Yaklaşık 3 dakika sürer.">
+<meta property="og:description" content="A1, A2, B1 ve B2 için. Birkaç soruyu yanıtlayın, modülünüzü, hedefinizi ve zamanınızı değerlendireyim. Yaklaşık 3 dakika sürer.">
 <meta property="og:image" content="https://alfademy.github.io/onizleme.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -210,10 +210,10 @@
 
     <section data-adim="0" class="gir">
       <h1 tabindex="-1">Size özel çalışma programınız</h1>
-      <p>Birkaç soru soruyorum, yaklaşık 3 dakika sürer. Form A1 ve A2 kurları içindir.</p>
+      <p>Birkaç soru soruyorum, yaklaşık 3 dakika sürer. Form A1, A2, B1 ve B2 kurları içindir. B1 ve B2 başvurularını kendim inceliyorum, programınız ve süresi bu incelemeden sonra belli olur.</p>
       <div class="tanitim">
         <div class="kart"><svg class="simge" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><div><h3>Size göre plan</h3><p class="soluk">Modülünüze, hedefinize ve zamanınıza göre hazırlarım.</p></div></div>
-        <div class="kart"><svg class="simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/></svg><div><h3>Her hafta bir kitapçık</h3><p class="soluk">Hangi gün ne çalışacağınız içinde yazar.</p></div></div>
+        <div class="kart"><svg class="simge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/></svg><div><h3>Gün gün çalışma</h3><p class="soluk">Programınız hazır olunca hangi gün ne çalışacağınızı görürsünüz.</p></div></div>
         <div class="kart"><svg class="simge" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div><h3>Değişebilen program</h3><p class="soluk">Süreniz ya da sınav tarihiniz değişirse kalan haftaları yeniden hesaplarım.</p></div></div>
       </div>
     </section>
@@ -226,7 +226,7 @@
       </div>
       <fieldset data-alan="hitap"><legend>Size nasıl hitap edeyim?</legend><div class="secenekler"></div></fieldset>
       <div class="soru" data-alan="eposta">
-        <label for="eposta">E-posta adresiniz <span class="ipucu">Programınızın bağlantısı bu adrese gelir.</span></label>
+        <label for="eposta">E-posta adresiniz <span class="ipucu">Programınızla ilgili bilgiler bu adrese gelir.</span></label>
         <input type="email" id="eposta" autocomplete="email" maxlength="120" inputmode="email" autocapitalize="off" spellcheck="false">
         <div id="eposta-oneri" role="alert" hidden></div>
       </div>
@@ -253,7 +253,7 @@
       <h1 tabindex="-1">Zamanınız</h1>
       <div class="soru" data-alan="baslangic">
         <label for="baslangic">Hangi gün çalışmaya başlamak istiyorsunuz?
-          <span class="ipucu">Onaydan hemen sonra başlamak için boş bırakın. Daha sonra başlayacaksanız ilk çalışma gününüzü seçin. Onay gecikirse tarihi öğretmeninizle netleştirebilirsiniz.</span>
+          <span class="ipucu" data-inceleme="yok">Onaydan hemen sonra başlamak için boş bırakın. Daha sonra başlayacaksanız ilk çalışma gününüzü seçin. Onay gecikirse yeni tarihi birlikte belirleriz.</span><span class="ipucu" data-inceleme="var" hidden>İsterseniz başlamak istediğiniz günü seçin. Kesin gün başvurunuzu incelememden sonra belli olur.</span>
         </label>
         <input type="date" id="baslangic">
       </div>
@@ -277,10 +277,10 @@
             <span id="netOnayYazi"></span>
           </label>
         </div></fieldset>
-      <fieldset data-alan="gun"><legend>Hangi günler çalışacaksınız? <span class="ipucu">En az 2 gün seçin. E-postalarım yalnız bu günlerin sabahında gelir.</span></legend>
+      <fieldset data-alan="gun"><legend>Hangi günler çalışacaksınız? <span class="ipucu">En az 2 gün seçin. Programınız başlayınca e-postalarım yalnız bu günlerin sabahında gelir.</span></legend>
         <div class="gunler"></div>
         <div class="tek"></div>
-        <div id="gun-sayisi" role="group" aria-labelledby="gun-sayisi-baslik" hidden><p id="gun-sayisi-baslik">Haftada kaç gün çalışabilirsiniz? <span class="ipucu">E-postalarım hafta içi sabahları gelir.</span></p><div class="secenekler"></div></div>
+        <div id="gun-sayisi" role="group" aria-labelledby="gun-sayisi-baslik" hidden><p id="gun-sayisi-baslik">Haftada kaç gün çalışabilirsiniz? <span class="ipucu">Programınız başlayınca e-postalarım hafta içi sabahları gelir.</span></p><div class="secenekler"></div></div>
       </fieldset>
       <div id="sure" role="status" tabindex="-1" hidden></div>
       <fieldset data-alan="canli"><legend>Canlı derslere hangi zamanlarda katılabilirsiniz? <span class="ipucu">Uyan bütün zamanları seçin.</span></legend>
@@ -307,6 +307,7 @@
       <h1 tabindex="-1">Başvurunuzu kontrol edin</h1><div id="kontrol"></div>
       <div class="kart">
         <h3>Programın kuralları</h3>
+        <p class="soluk" data-inceleme="var" hidden>Bu kurallar programınız başladığında geçerli olur.</p>
         <ul class="kural">
           <li>Her günü ve her test puanını size özel sayfaya işlersiniz. Plan ancak böyle doğru ilerler.</li>
           <li id="deneme-kurali">Tam denemeyi tek oturumda çözün. Süreniz yetmiyorsa uygun bir gün belirlemek için bana yazın. Bölüm bölüm yapılan pratik tam deneme sayılmaz.</li>
@@ -315,7 +316,12 @@
         </ul>
         <details>
           <summary><b>Program nasıl işliyor?</b></summary>
-          <ul class="kural">
+          <ul class="kural" data-inceleme="var" hidden>
+            <li><b>Önce başvurunuzu incelerim.</b> Kurunuzu, modülünüzü, hedefinizi ve ayırabildiğiniz zamanı kendim değerlendiririm.</li>
+            <li><b>Sonucu size yazarım.</b> Programınız ve süresi bu incelemeden sonra belli olur.</li>
+            <li><b>Bilgileriniz değişirse formu yenileyin.</b> Aynı e-posta adresiyle yeniden doldurmanız yeterli.</li>
+          </ul>
+          <ul class="kural" data-inceleme="yok">
             <li><b>Plan size göre hazırlanır.</b> Bulunduğunuz modülü, hedefinizi, seçtiğiniz ağırlığı ve ayırabildiğiniz zamanı esas alırım. Modüller sırayla ilerler.</li>
             <li><b>Her hafta yeni bir kitapçık alırsınız.</b> İçinde hangi gün ne yapacağınız yazar. Haftanın bütün günleri bitince sonrakini, işaretlerinize ve test puanlarınıza göre hazırlarım. Haftanız sekiz dokuz gün sürerse sorun olmaz.</li>
             <li><b>Programınız zamanla değişebilir.</b> Baştan her şeyi kesin bilmeniz gerekmez. Süreniz, günleriniz, sınav tarihiniz ya da istediğiniz ağırlık değişirse bana yazın, kalan haftaları yeniden hesaplarım. Değişiklik sıradaki kitapçıkla başlar, yaptığınız çalışmalar kaybolmaz.</li>
@@ -371,8 +377,8 @@ const sunucu = async (islev, ...arg) => {
 </script>
 
 <script>
-const SECENEKLER = {"hitap":["Hanım","Bey","Yalnız adımla"],"kur":["A1","A2"],"modul":[1,2,3,4,5,6,7,8],"hazirlik":["Yalnız sınav","Sınav ağırlıklı","Genel ağırlıklı","Yalnız genel"],"kurum":["Goethe","ÖSD","telc","Henüz karar vermedim"],"hedef":["A1","A2","B1","B2","C1"],"dakika":[60,90,120,180,240],"gun":[2,3,4,5,6,7],"gunler":["pazartesi","salı","çarşamba","perşembe","cuma","cumartesi","pazar"],"canli":["hafta içi sabah","hafta içi öğle","hafta içi öğleden sonra","hafta içi akşam","hafta sonu sabah","hafta sonu öğle","hafta sonu öğleden sonra","hafta sonu akşam"],"kayit":"Canlı derse katılamam"};
-const KONULAR = [{"kur":"A1","modul":1,"ad":"Die Zahlen und Jahreszahlen"},{"kur":"A1","modul":1,"ad":"nicht ve kein"},{"kur":"A1","modul":1,"ad":"Personalpronomen"},{"kur":"A1","modul":1,"ad":"Das Verb und Konjugation"},{"kur":"A1","modul":1,"ad":"Ünlüsü değişen fiiller"},{"kur":"A1","modul":1,"ad":"Sıfatlar 1: sehr groß, zu klein"},{"kur":"A1","modul":2,"ad":"Das Nomen"},{"kur":"A1","modul":2,"ad":"Der Artikel"},{"kur":"A1","modul":2,"ad":"İyelik: sein, ihr, unser, meinen"},{"kur":"A1","modul":2,"ad":"Yer edatları: in, auf, an, unter, neben"},{"kur":"A1","modul":3,"ad":"Der einfache Satz"},{"kur":"A1","modul":3,"ad":"Modalverben"},{"kur":"A1","modul":3,"ad":"Bağlaçlar: und, aber, oder, denn"},{"kur":"A1","modul":4,"ad":"Kasus, Part 1"},{"kur":"A1","modul":4,"ad":"Kasus, Part 2"},{"kur":"A1","modul":4,"ad":"Präfixverben"},{"kur":"A1","modul":4,"ad":"Perfekt und Partizip 2"},{"kur":"A1","modul":4,"ad":"Zamirler: mich, dich, ihn"},{"kur":"A1","modul":4,"ad":"mit, nach, aus, von, zu, bei, für, ohne"},{"kur":"A1","modul":5,"ad":"Imperativ"},{"kur":"A1","modul":5,"ad":"Futur 1"},{"kur":"A1","modul":5,"ad":"Tarih: am ersten Mai"},{"kur":"A1","modul":6,"ad":"Sıfatlar 2: gern, lieber, größer als"},{"kur":"A2","modul":1,"ad":"Wechselpräpositionen"},{"kur":"A2","modul":2,"ad":"Präpositionen mit Akkusativ"},{"kur":"A2","modul":2,"ad":"Präpositionen mit Dativ"},{"kur":"A2","modul":2,"ad":"Deklination der Adjektive"},{"kur":"A2","modul":2,"ad":"Karşılaştırma: größer als, am größten"},{"kur":"A2","modul":3,"ad":"Verben mit Präpositionen"},{"kur":"A2","modul":4,"ad":"Reflexive Verben"},{"kur":"A2","modul":5,"ad":"Kasus, Part 1"},{"kur":"A2","modul":5,"ad":"Kasus, Part 2"},{"kur":"A2","modul":6,"ad":"Ergänzungssätze"},{"kur":"A2","modul":8,"ad":"N-Deklination, Part 2"},{"kur":"A2","modul":8,"ad":"Genitiv"},{"kur":"A2","modul":8,"ad":"Präteritum"},{"kur":"A2","modul":8,"ad":"Relativsätze"}];
+const SECENEKLER = {"hitap":["Hanım","Bey","Yalnız adımla"],"kur":["A1","A2","B1","B2"],"hazirKur":["A1","A2"],"modul":[1,2,3,4,5,6,7,8],"hazirlik":["Yalnız sınav","Sınav ağırlıklı","Genel ağırlıklı","Yalnız genel"],"kurum":["Goethe","ÖSD","telc","Henüz karar vermedim"],"hedef":["A1","A2","B1","B2","C1"],"dakika":[60,90,120,180,240],"gun":[2,3,4,5,6,7],"gunler":["pazartesi","salı","çarşamba","perşembe","cuma","cumartesi","pazar"],"canli":["hafta içi sabah","hafta içi öğle","hafta içi öğleden sonra","hafta içi akşam","hafta sonu sabah","hafta sonu öğle","hafta sonu öğleden sonra","hafta sonu akşam"],"kayit":"Canlı derse katılamam"};
+const KONULAR = [{"kur":"A1","modul":1,"ad":"Die Zahlen und Jahreszahlen"},{"kur":"A1","modul":1,"ad":"nicht ve kein"},{"kur":"A1","modul":1,"ad":"Personalpronomen"},{"kur":"A1","modul":1,"ad":"Das Verb und Konjugation"},{"kur":"A1","modul":1,"ad":"Ünlüsü değişen fiiller"},{"kur":"A1","modul":1,"ad":"Sıfatlar 1: sehr groß, zu klein"},{"kur":"A1","modul":2,"ad":"Das Nomen"},{"kur":"A1","modul":2,"ad":"Der Artikel"},{"kur":"A1","modul":2,"ad":"İyelik: sein, ihr, unser, meinen"},{"kur":"A1","modul":2,"ad":"Yer edatları: in, auf, an, unter, neben"},{"kur":"A1","modul":3,"ad":"Der einfache Satz"},{"kur":"A1","modul":3,"ad":"Modalverben"},{"kur":"A1","modul":3,"ad":"Bağlaçlar: und, aber, oder, denn"},{"kur":"A1","modul":4,"ad":"Kasus, Part 1"},{"kur":"A1","modul":4,"ad":"Kasus, Part 2"},{"kur":"A1","modul":4,"ad":"Präfixverben"},{"kur":"A1","modul":4,"ad":"Perfekt und Partizip 2"},{"kur":"A1","modul":4,"ad":"Zamirler: mich, dich, ihn"},{"kur":"A1","modul":4,"ad":"mit, nach, aus, von, zu, bei, für, ohne"},{"kur":"A1","modul":5,"ad":"Imperativ"},{"kur":"A1","modul":5,"ad":"Futur 1"},{"kur":"A1","modul":5,"ad":"Tarih: am ersten Mai"},{"kur":"A1","modul":6,"ad":"Sıfatlar 2: gern, lieber, größer als"},{"kur":"A2","modul":1,"ad":"Wechselpräpositionen"},{"kur":"A2","modul":2,"ad":"Präpositionen mit Akkusativ"},{"kur":"A2","modul":2,"ad":"Präpositionen mit Dativ"},{"kur":"A2","modul":2,"ad":"Deklination der Adjektive"},{"kur":"A2","modul":2,"ad":"Karşılaştırma: größer als, am größten"},{"kur":"A2","modul":3,"ad":"Verben mit Präpositionen"},{"kur":"A2","modul":4,"ad":"Reflexive Verben"},{"kur":"A2","modul":5,"ad":"Kasus, Part 1"},{"kur":"A2","modul":5,"ad":"Kasus, Part 2"},{"kur":"A2","modul":6,"ad":"Ergänzungssätze"},{"kur":"A2","modul":8,"ad":"N-Deklination, Part 2"},{"kur":"A2","modul":8,"ad":"Genitiv"},{"kur":"A2","modul":8,"ad":"Präteritum"},{"kur":"A2","modul":8,"ad":"Relativsätze"},{"kur":"B1","modul":1,"ad":"Kasus"},{"kur":"B1","modul":1,"ad":"N-Deklination"},{"kur":"B1","modul":1,"ad":"Adjektive als Nomen"},{"kur":"B1","modul":1,"ad":"Relativsätze mit Dativ und Präposition"},{"kur":"B1","modul":2,"ad":"Relativsätze"},{"kur":"B1","modul":2,"ad":"Infinitivsätze und Konstruktionen"},{"kur":"B1","modul":2,"ad":"Präteritum"},{"kur":"B1","modul":2,"ad":"obwohl, trotzdem"},{"kur":"B1","modul":2,"ad":"falls"},{"kur":"B1","modul":3,"ad":"Futur I und II"},{"kur":"B1","modul":3,"ad":"Adjektive"},{"kur":"B1","modul":3,"ad":"da, während, bevor"},{"kur":"B1","modul":3,"ad":"Adjektive im Komparativ und Superlativ"},{"kur":"B1","modul":4,"ad":"Genitiv"},{"kur":"B1","modul":4,"ad":"Plusquamperfekt"},{"kur":"B1","modul":4,"ad":"Konjunktiv II der Vergangenheit"},{"kur":"B1","modul":5,"ad":"Konnektoren"},{"kur":"B1","modul":5,"ad":"Temporalsätze"},{"kur":"B1","modul":5,"ad":"darum, deswegen, daher, nämlich, wegen"},{"kur":"B1","modul":5,"ad":"Partizip I und II als Adjektiv"},{"kur":"B1","modul":5,"ad":"nicht nur … sondern auch, sowohl … als auch"},{"kur":"B1","modul":6,"ad":"nicht brauchen zu, nur brauchen zu"},{"kur":"B1","modul":6,"ad":"Ausdrücke mit es"},{"kur":"B1","modul":6,"ad":"weder … noch, entweder … oder, zwar … aber"},{"kur":"B1","modul":7,"ad":"je … desto, je … umso"},{"kur":"B1","modul":7,"ad":"Partikeln: denn, doch, eigentlich, ja"},{"kur":"B1","modul":7,"ad":"indem, sodass"},{"kur":"B1","modul":7,"ad":"innerhalb, außerhalb, um … herum, an … entlang"},{"kur":"B1","modul":7,"ad":"Passiv mit Modalverben"},{"kur":"B1","modul":8,"ad":"Passiv im Perfekt und Präteritum"}];
 const hatalariBul = function basvuruHatalari_(b, secenekler, konular, bugun) {
   const hata = {}, sinavli = b.hazirlik !== 'Yalnız genel';
   const var_ = (liste, deger) => liste.indexOf(deger) !== -1;
@@ -408,7 +414,7 @@ const hatalariBul = function basvuruHatalari_(b, secenekler, konular, bugun) {
   else if (!var_(secenekler.gun, b.gun) || (b.gunler.length && b.gunler.length !== b.gun)) hata.gun = 'Günlerinizi ya da haftada kaç gün çalışabileceğinizi seçin.';
   if (!Array.isArray(b.canli) || (!b.canli.length && !(b.hazirlik === 'Yalnız sınav' && b.hedef === b.kur))) hata.canli = 'En az bir zaman ya da "' + secenekler.kayit + '" seçin.';
   else if (!(b.canli.length === 1 && b.canli[0] === secenekler.kayit) && !b.canli.every(z => var_(secenekler.canli, z))) hata.canli = 'Zamanları yeniden seçin.';
-  if (!Array.isArray(b.zor) || (!hata.kur && !b.zor.every(z => konular.some(k => k.ad === z && (k.kur === b.kur || k.kur === 'A1'))))) hata.zor = 'Konuları yeniden seçin.';
+  if (!Array.isArray(b.zor) || (!hata.kur && !b.zor.every(z => konular.some(k => k.ad === z && secenekler.hedef.indexOf(k.kur) <= secenekler.hedef.indexOf(b.kur))))) hata.zor = 'Konuları yeniden seçin.';
   if (typeof b.not !== 'string' || b.not.length > 1000) hata.not = 'En çok 1000 karakter yazın.';
   if (b.kural !== true) hata.kural = 'Devam etmek için bunu işaretleyin.';
   if (b.onay !== true) hata.onay = 'Devam etmek için onayınız gerekiyor.';
@@ -421,6 +427,8 @@ const numaraDuzelt = function numaraDuzelt_(yazi) {
 };
 const SURELER = {"enCok":16,"dakika":[60,90,120,180,240],"gun":[2,3,4,5,6,7],"deneme":{"goethe-a1":90,"goethe-a2":115,"osd-a1":75,"osd-a2":95,"telc-a1":90,"telc-a2":95},"tablo":{"goethe-a1-sinav":"g88g66g44d44b33933g55f33c33922822722g44c33922722622511c33822622511411411a22722511411411311g88g66g44d44b33933g55f33c33922822722g44c33922722622511c33822622511411411a22722511411411311g88g66g44d44b33933g55f33c33922822722g44c33922722622511c33822622511411411a22722511411411311g88g66g44d44b33933g55f33c33922822722g44c33922722622511c33822622511411411a22722511411411311g55g33g33d22b22922g33f22c22922811711g33c22922711611511c33822622511411411a22711511411411311g55g33g33d22b22922g33f22c22922811711g33c22922711611511c33822622511411411a22711511411411311g55g33g33d22b22922g33f22c22922811711g33c22922711611511c33822622511411411a22711511411411311g55g33g33d22b22922g33f22c22922811711g33c22922711611511c33822622511411411a22711511411411311","goethe-a1-tam":"g8Ag6og4ig4fg3cg3bg5ng3gg3cg2ae28c27g4hg3bg29d27b26915g3be27b26915714613f28a25814613513513g8ug6kg4fg4cg3af39g5jg3dg3af28d27b26g4eg3af27c26a25814g39d26a25814713613e27925714613513412g8qg6hg4dg4ag39e38g5gg3bg38e27c26a25g4cg38e26b25924814g38c25924713613513d26924713513512412g8lg6eg4ag48f37d36g5dg39g37d25b25924g4ag37d25a24924713g37b25924713613512c25823613512412412g6eg49g37f36d25b24g48g36e24b24923813g36f24b23923712612f34a23822612512512b23712612512411311g6ag46g35e34c24a23g46f34e23b23922812g35e23b23922712612e33a22722612511411a23712512411411311g59g46g35e24c23a23g45g34d23b22922812g34e23a22822712612e33a22722611511411a23712512411411311g58g46g35e24c23a23g45g33d23b22922812g34e23a22822712611e33922722611511411a23712512411411311","goethe-a1-kisa":"Czzpoojiifffdccbaapoogggdccaaa988877jhhdcca99877766655ccc888666555444444988666544444333333usskjjfffcccaaa988ljjeddbaa988777666gffbaa877666555544aaa766555444433333777555444333333222pnngffccca99888777gffcaa988766655555dbb988666555444444888655444433333333655444333322222222liiecca99877766655ecca88766655544444b99766555444433333766544433333322222544433322222222222d99966744544433433966644533433322322744533322322222222533322222211211211322222211211111111a55733522422322311733522322311211211522422311211211211322211211211111111211211111111111111944633422422311311633422311211211211422311211211211211311211211111111111211211111111111111833622422311311211622422311211211211411311211211211111311211211111111111211211111111111111","goethe-a1-genel":"LKKvuujiifeecccaaavuugggdcca99888766ihhccc988777655555cbb777555544444433888555444433333333EDDnmmeeecbb999888ommdddaaa888666555eeea99777555444444a99666444444333333666444333333222222zyyihhcbba99877666ihhbaa888666555444cbb877655444444433877544433333322222555333333322222222uqqecca99877666555edd988766544444433a88766544433333333655433333322222222444333222222222222gcca77744544433333a66644533422322222744433322222222211433322211211211211322211211211111111d66733522422322311733422322311211211522322211211211211322211211111111111211211111111111111c55733522422311311733422311211211211422311211211111111311211111111111111211111111111111111b44722422322311211622411311211211211411311211211111111311211111111111111211111111111111111","goethe-a2-sinav":"gaag77g55g44e44c33g66g44e33c33a22822g44e33b22922722611f33a22822622511511a33722522411411311gaag77g55g44e44c33g66g44e33c33a22822g44e33b22922722611f33a22822622511511a33722522411411311gaag77g55g44e44c33g66g44e33c33a22822g44e33b22922722611f33a22822622511511a33722522411411311gaag77g55g44e44c33g66g44e33c33a22822g44e33b22922722611f33a22822622511511a33722522411411311g77g55g44g33e33c22g44g33e22c22a22822g33e22b22922711611f33a22822611511511a22711511411411311g77g55g44g33e33c22g44g33e22c22a22822g33e22b22922711611f33a22822611511511a22711511411411311g77g55g44g33e33c22g44g33e22c22a22822g33e22b22922711611f33a22822611511511a22711511411411311g77g55g44g33e33c22g44g33e22c22a22822g33e22b22922711611f33a22822611511511a22711511411411311","goethe-a2-tam":"gaEg7rg5kg4gg4dg3cg6sg4jg3eg3bg2af28g4ig3cg29e28c26a16g3cg28c26a25814714g39b26925714613513gazg7og5ig4eg4cg3ag6og4hg3cf3ag28e27g4hg3bg29d27b26a15g3be27b26925714613g38b25824713613513gatg7jg5eg4cg4ag38g6kg4df3ag38e27c26g4dg39f27c26a25914g39d26a25824713613e36924723613512412gapg7hg5dg4ag49g37g6hg4cg39g37d26c25g4cf38e26b25a24814g37d25a24823713612d36924723613512412g7ng5fg4cg39g38f37g5eg3ag37f26d25b24g3ag27e25b24914813g37d25a24813713612d25923713512512412g8lg5eg4bg39g37f36g5dg39g37e26c25a24g39g26d25b24913813g36c24923813612612c24813612512412412g8hg5cg49g37g36e35g5bg37g36e25b24a23g37g25c24a23813712g35c24923712612512c24813612512412411g7hg5bg49g37g36e25g5ag37g35d24b24a23g37g25d24a23913712g35c23923712612512c24813612512412411","goethe-a2-kisa":"DCCrqqkjjgffdddcbbuttkjjfffcbbaaa988kjjdddaaa888777666ddd999777555555444a99766555444433333ywwnmmgggeddcbbaaaqppihhdddaaa988877gggcbb988777666555cbb877666555444433888655444433333333qoogggdccaaa988777jiidddaaa877777655dcc988766555544444988655444433333333666444333333222222nkkgddbaa999877766gffbbb988777655555baa777655544444333777555444333333222555433333222222222kiicbba99877766655edda99777655555444a99766544444333333666444333333222222544333322222222222gffbaa888766655544bbb877666544444333877655444333333322655433333222222222444333222222222211dbb877666555444433988655444433333322655444333322222222433322222222211211333222222211111111c88877644544433433866644433333322322655433333222222222433322222211211111322222211111111111","goethe-a2-genel":"QPPxwwmllgggdddbbbBBBlkkfffbbb999888kjjedda99877666666ddd888666555444444988655544444333333MLLrqqjiieeebbba99xwwgggdddaaa888777ihhcbb988666555555bbb777555544444333777555444333333322FEEljjeddaaa888777mmmbbb999777666555dcc888666555444444888555444333333322655433333333222222Bxxgggcbb988777666iiia99888666555444bbb777555444333333777444333333222222544333322222222222wrrgeea99877666555fff988666555444333988666444433333333666444333322222222444322222222222211snnecc988766555544dbb766655444333333877655444333322222555333222222222222433222222222211111ggga99766544444433a99644444333322222666433322222222222433322222222211111322222211111111111gffa77655544433333977544433333322222644433322222222222433322211211111111322211211111111111","osd-a1-sinav":"g88g55f44c33a33933g55g33c33a22822722g44c33922822622611c33822622511411411922622511411311311g88g55f44c33a33933g55g33c33a22822722g44c33922822622611c33822622511411411922622511411311311g88g55f44c33a33933g55g33c33a22822722g44c33922822622611c33822622511411411922622511411311311g88g55f44c33a33933g55g33c33a22822722g44c33922822622611c33822622511411411922622511411311311g55g33f33c22a22922g33g22c22a22811711g33c22922811611611c22811611511411411911611511411311311g55g33f33c22a22922g33g22c22a22811711g33c22922811611611c22811611511411411911611511411311311g55g33f33c22a22922g33g22c22a22811711g33c22922811611611c22811611511411411911611511411311311g55g33f33c22a22922g33g22c22a22811711g33c22922811611611c22811611511411411911611511411311311","osd-a1-tam":"g8zg5og4ig3eg3cg3ag5ng3gg3cg2ae28c27g4hg3bg29d27b26915g3be27a26815714613f28a25814613513513g8tg5jg4fg3cg3af39g5kg3dg3ag28d27b26g4eg39f27c26a25914g3ac27925814614613d27925714613513412g8pg5hg4dg3ag39e37g5hg3bg39e27c26a25g4cg38e26b25924814g38b25924713613513c26824613513412412g8kg5eg4ag38e37c36g5dg39g37d26b25a24g4ag37d25a24924713g36b24823713612512b25823613512412412g5dg49g37f25c25b24g48g36e24b24923813g36f24b23923812712e24a23712612512412a23712512412411311g5ag47g35e24b24a23g46g34e23b23922812g34e23b22922712612d23922712612511411923612512411311311g59g46g35e24b23a23g45g34e23b22922812g34e23b22922712612d23922712612511411923612512411311311g58g46g34d24b23a23g45g34e23b22922812g34e23b22922712612d23922712512511411923612512411311311","osd-a1-kisa":"BAApoojiifeecccbaaqpphhhdddbaa999877iiiccc999877666655ccc888666555444444988666544444333333usskjjeeecbba99888lkkeddaaa888777666fffaaa888666555555a99766555444433333777555444333333222pmmgffcbba99888777gffcaa988766655555dbb988666555444444877655444433333322655444333322222222lhhdcca99877766655ecca88766655544444b99766544444433333766544433333322222544333322222222222d99966644544433433a66744533433322322744533322322222222533322222211211211322222211211111111a55733522422322311833522422311211211522322211211211211322211211211111111211211111111111111844633422422311311633422311311211211422311211211211211311211211111111111211211111111111111833622422311311211622422311211211211411311211211211111311211211111111111211211111111111111","osd-a1-genel":"JIIussjiifeecccaaaxuugggdcca99888766ihhccc999777655655cbb777555544444433888555444433333333DCCnmmfffcbb999888nmmeeeaaa888666555edda99777555444444999666444444333333666444333333222222Ayyjhhccca99877766jiibaa888666555444cbb877655444444433877544433333322222555433333322222222voofdda99877666555fee988766555444433a88766544433333333655433333322222222444333222222222222gdda77744544433433a66644533422322222744433322222222211433322222211211111322211211111111111e77744522422322311733422322311211211522322211211211111322211211111111111211211111111111111d55733422422311211633422311211211211422311211211111111311211111111111111211111111111111111c44633422422311211622422311211211211411311211211111111311211111111111111211111111111111111","osd-a2-sinav":"g66g55g44f33d33b22g55g44f33c22a22922g33g22c22a22811711g22b22811711611511b22811611511411411g66g55g44f33d33b22g55g44f33c22a22922g33g22c22a22811711g22b22811711611511b22811611511411411g66g55g44f33d33b22g55g44f33c22a22922g33g22c22a22811711g22b22811711611511b22811611511411411g66g55g44f33d33b22g55g44f33c22a22922g33g22c22a22811711g22b22811711611511b22811611511411411g55g33g33f22d22b22g55g33f33c22a22922g33g22c22a22811711g22b22811711611511b22811611511411411g55g33g33f22d22b22g55g33f33c22a22922g33g22c22a22811711g22b22811711611511b22811611511411411g55g33g33f22d22b22g55g33f33c22a22922g33g22c22a22811711g22b22811711611511b22811611511411411g55g33g33f22d22b22g55g33f33c22a22922g33g22c22a22811711g22b22811711611511b22811611511411411","osd-a2-tam":"g6Bg5og4ig3fg3cg2bg5rg4jg3eg2bg29f28g3ig2cg29f28d16b16g2cg28c16a15814714g28c16914714613513g6wg5lg4gg3dg3bg29g5og4gg3cg2ag28e27g3gg2bg28e27c16a15g2af27c15914814713g28b15814713613513g6pg5ig4dg3ag39g27g5jg4dg3ag28f27d26g3cg28g26d25b14914g28e26b14914713613f26a14813613512512g6mg5eg4bg39g37f26g5gg4bg38g27e26c25g3bg27f26c25a14913g27e25a14813713612e25a14713612512412g6kg4eg3ag38g27f26g5eg4ag37g26d25c24g39g26f25c24a13913f26d24a13813712612e25913713612512412g6ig4cg39g37g26e25g5dg49g37f25d25b24g39g26e25b24a13813g26d24a13813712612d24913712612512412g6eg49g37g36f25d24g5ag47g35e24c24a23g37g25d24b23913812g24c23912812612612d23912712612511411g5eg49g37g26f25d24g5ag47g35e24c24a23g36g24d23b23912812g24c23912712612512d23912712612511411","osd-a2-kisa":"EBBrqqljjgffdddcbbusskjjfffcccaaa988lkkeddaaa888777666ddd999777655555444a99766555444433333xwwmllgggeddbbba99qppihhdddaaa999877hhhcbb999777666555bbb877666555444433888655444433333333qnngggdccbaa988777jiidddaaa888766655dcc988766555544444988655444433333333666444333333222222nkkfeebaa999777666gffbbb888666555555bbb877655544444433777555444333333222555433333222222222gggccca99877666655edda99777655555444a99766555444433333666444333333222222544333322222222222geebaa888766655544bbb877666544444333977655444433333322655433333222222222444333222222222211baa877655544444433988655444433333322755544333322222222433322222222211211333222222211111111b99866655544433333866544433333322322655433322322222222433322222222211111322222211111111111","osd-a2-genel":"SRRzyymllgggdddbbbCCClkkfffbbb999888llleeeaaa877666666edd888666555444444999666555444333333ONNussjjjfeecbba99BAAjhhdddaaa888777iiicbb888766555555cbb777555544444433877555444433333333IGGmkkeddbaa888777nnnccc999777666555ddd988666555444444988555444333333333655433333333222222FBBjhhcbb988777666lllaaa888666555444bbb777555444333333777544333333222222544333322222222222Auugeeaaa877666555ggg988666555444333a99766544433333333666444333322222222444322222222222211uoodcc988766655544ebb866655444333333988655444333322222555333222222222222433222222222211111gggb99766544444433a99655444333322222766544322222222222433322222222211211322222211211111111gffa88655544433333a77544433333322222655444322222222222433322211211111111322211211111111111","telc-a1-sinav":"g88g66g44d44b33933g55f33c33922822722g44c33922722622511c33822622511411411a22722511411411311g88g66g44d44b33933g55f33c33922822722g44c33922722622511c33822622511411411a22722511411411311g88g66g44d44b33933g55f33c33922822722g44c33922722622511c33822622511411411a22722511411411311g88g66g44d44b33933g55f33c33922822722g44c33922722622511c33822622511411411a22722511411411311g55g33g33d22b22922g33f22c22922811711g33c22922711611511c33822622511411411a22711511411411311g55g33g33d22b22922g33f22c22922811711g33c22922711611511c33822622511411411a22711511411411311g55g33g33d22b22922g33f22c22922811711g33c22922711611511c33822622511411411a22711511411411311g55g33g33d22b22922g33f22c22922811711g33c22922711611511c33822622511411411a22711511411411311","telc-a1-tam":"g8Ag6og4ig4fg3cg3bg5ng3gg3cg2ae28c27g4hg3bg29d27b26915g3be27b26915714613f28a25814613513513g8ug6kg4fg4cg3af39g5jg3dg3af28d27b26g4eg3af27c26a25814g39d26a25814713613e27925714613513412g8qg6hg4dg4ag39e38g5gg3bg38e27c26a25g4cg38e26b25924814g38c25924713613513d26924713513512412g8lg6eg4ag48f37d36g5dg39g37d25b25924g4ag37d25a24924713g37b25924713613512c25823613512412412g6eg49g37f36d25b24g48g36e24b24923813g36f24b23923712612f34a23822612512512b23712612512411311g6ag46g35e34c24a23g46f34e23b23922812g35e23b23922712612e33a22722612511411a23712512411411311g59g46g35e24c23a23g45g34d23b22922812g34e23a22822712612e33a22722611511411a23712512411411311g58g46g35e24c23a23g45g33d23b22922812g34e23a22822712611e33922722611511411a23712512411411311","telc-a1-kisa":"Czzpoojiifffdccbaapoogggdccaaa988877jhhdcca99877766655ccc888666555444444988666544444333333usskjjfffcccaaa988ljjeddbaa988777666gffbaa877666555544aaa766555444433333777555444333333222pnngffccca99888777gffcaa988766655555dbb988666555444444888655444433333333655444333322222222liiecca99877766655ecca88766655544444b99766555444433333766544433333322222544433322222222222d99966744544433433966644533433322322744533322322222222533322222211211211322222211211111111a55733522422322311733522322311211211522422311211211211322211211211111111211211111111111111944633422422311311633422311211211211422311211211211211311211211111111111211211111111111111833622422311311211622422311211211211411311211211211111311211211111111111211211111111111111","telc-a1-genel":"LKKvuujiifeecccaaavuugggdcca99888766ihhccc988777655555cbb777555544444433888555444433333333EDDnmmeeecbb999888ommdddaaa888666555eeea99777555444444a99666444444333333666444333333222222zyyihhcbba99877666ihhbaa888666555444cbb877655444444433877544433333322222555333333322222222uqqecca99877666555edd988766544444433a88766544433333333655433333322222222444333222222222222gcca77744544433333a66644533422322222744433322222222211433322211211211211322211211211111111d66733522422322311733422322311211211522322211211211211322211211111111111211211111111111111c55733522422311311733422311211211211422311211211111111311211111111111111211111111111111111b44722422322311211622411311211211211411311211211111111311211111111111111211111111111111111","telc-a2-sinav":"g77g55g44d33b33922g55g44e33c22a22822g33f33b22922822711e22a22711611511411a22722511411411311g77g55g44d33b33922g55g44e33c22a22822g33f33b22922822711e22a22711611511411a22722511411411311g77g55g44d33b33922g55g44e33c22a22822g33f33b22922822711e22a22711611511411a22722511411411311g77g55g44d33b33922g55g44e33c22a22822g33f33b22922822711e22a22711611511411a22722511411411311g44g33g22d22b22922g44g33e22c22a22822g33f22b22922811711e22a22711611511411a22711511411411311g44g33g22d22b22922g44g33e22c22a22822g33f22b22922811711e22a22711611511411a22711511411411311g44g33g22d22b22922g44g33e22c22a22822g33f22b22922811711e22a22711611511411a22711511411411311g44g33g22d22b22922g44g33e22c22a22822g33f22b22922811711e22a22711611511411a22711511411411311","telc-a2-tam":"g7Bg5og4jg3fg3cg2bg5sg4jg3eg2bg2af28g3ig3cg29f27c26b15g2cf28b16915814714g29b26815714613513g7xg5ng4gg3dg3bg2ag5og4gg3cg2ag28e27g3gg3bg28d27b26a15g2ae27b15914714613f28a25814613513513g7qg5hg4dg3ag39e28g5ig4cg39g28e26c26g3cg38f26c25a24914g28d26a14814713613e26924713613512412g7ng5fg4bg39g38e27g5gg4bg38g27d26b25g3bf38f26c25a24914g27c25914813613612d25924713512512412g5kg3dg3ag28f27d26g5eg39g37f26d25b24g3ag27e25b24914813g26c24913713612512d25913713512512412g5ig4cg39g27e26c25g5dg39g37e25c25a24g39g26d25a24913813g26b24913713612512c24813612512412412g5fg3ag38g26d25b25g5ag37g35d24b24a23g37g25c24a23813712g24b23812712612512c23812612512411411g5eg39g37f26d25b24g5ag37g35d24b24a23g36g24d23a23912712g24b23812712612512b23812612512411411","telc-a2-kisa":"DCCrppkjjgffdddbbbuttljjfeecccaaa988ljjeddaaa888777666dcc988766655544444a99766555444433333ywwmmmgggeddbbba99qppihhdccbaa988877gggcbb988777666555cbb877666555444433888655444433333333pnngggdccaaa888777jjjdddaaa888777666dcc988766655544444988666544444333333666444333333222222mkkeddbaa999777666gffbaa888766555555baa877655544444333877555444333333222555433333222222222gggcbba99877666555ddd999777655555444a99766544444333333766444333322222222544333322222222222geebaa877766555544cbb888666555444433977655444333333322655433333222222222444333222222222211caa877655544444433988655544433333322766444333333222222433322222222211211333222222211111111b88866644544433333966644433333322322655433333322222222433322222222211111322222211111111111","telc-a2-genel":"POOxwwmllgggdddbbbBBBlkkfffbbb999888lkkeeea99888666666edd888666555444444999655555444333333LKKtrrjiifeecbba99xwwihhdddaaa888777ihhdcc988777655555cbb777555555444433877555444433333322EDDmlleddbaa988777nmmddd999777666555dcc999666555444444988555444333333333655444333333222222Byyjiicbb999777666jjjaaa888666555444bbb777555444333333777444333333222222544333322222222222xttgeebaa877666555gff988766555444433a99766544433333333666444333322222222444333222222222211tppdcc988766655544ddd888655444433333877655444333322322555433322222222222433322222222211111nhhb99766544444433aaa655444333322222666544333222222222433322222222211211322222211211111111gffa88655544433333988555433333322222644433322222222222433322211211111111322211211111111111"}}, YOL_ADLARI = {"sinav":"Yalnız sınav","tam":"Sınav ağırlıklı","kisa":"Genel ağırlıklı","genel":"Yalnız genel"};
 const sureHesapla = function programSuresi_(b, sureler, bugun) {
+  // Programı hazır olmayan kurda süre hesaplanmaz, başka kurun tablosuna düşülmez. Yalnız parametreye bakar: tabloda kurun kendi süresi yoksa kur hazır değildir.
+  if (b.kur && b.hedef && !Object.keys(sureler.tablo).some(ad => ad.split('-')[1] === b.kur.toLowerCase())) return { incele: true, kur: b.kur, hedef: b.hedef };
   if (b.baslangic && b.baslangic > bugun && /^\d{4}-\d{2}-\d{2}$/.test(b.baslangic) && !isNaN(Date.parse(b.baslangic))) bugun = b.baslangic;
   const yol = Object.keys(YOL_ADLARI).filter(y => YOL_ADLARI[y] === b.hazirlik)[0], genel = yol === 'genel';
   if (!yol || !b.kur || !b.modul || !(b.kurum || genel) || !b.hedef || !b.dakika || sureler.gun.indexOf(b.gun) === -1) return null;
@@ -527,6 +535,24 @@ function basvuruTaslagi(depo, surum) {
   };
 }
 
+// Sahibi: İletişim (KABUL-01). Program üretimine hazır olmayan kurun başvuru metinleri. Hangi kurun hazır olduğuna HAZIR_KURLAR karar verir.
+// Hafta sayısı, tarih, yetişme ya da hazır olma sözü içermez. Formda öğretmenin ağzından yazılır.
+const ustKurAdi = (kur, hedef) => kur + (hedef && hedef !== kur ? ' kurunuz ve ' + hedef + ' hedefiniz' : ' kurunuz');
+const UST_KUR = {
+  /** Formdaki süre kutusu */
+  sure: (kur, hedef) => ustKurAdi(kur, hedef) + ' için programı başvurunuzu inceledikten sonra belirleyeceğim. Süresi bu incelemeden sonra belli olacak. Formu doldurmaya devam edin.',
+  /** Form özetindeki "Tahmini süre" satırı */
+  ozet: 'Öğretmen incelemesinden sonra belli olacak.',
+  /** Başvuru gönderildikten sonraki ekran, "Başvurunuz ulaştı" başlığının altı */
+  gonderildi: (kur, hedef) => 'Başvurunuzu aldım. ' + ustKurAdi(kur, hedef) + ' için bilgilerinizi kendim inceleyeceğim. Programınız ve süresi bu incelemeden sonra belli olacak. Sonucu size yazacağım. Bu arada yapmanız gereken bir şey yok, kursunuza devam edin.',
+  /** Masaüstündeki kuyruk ve ayrıntı etiketi */
+  ogretmenEtiketi: 'Öğretmen incelemesi',
+  /** Masaüstünde kapalı onayın nedeni */
+  onayKapali: (kur, hedef) => 'Onay kapalı: ' + kur + ' için program hesabı ve kitapçık üretimi hazır değil.' + (hedef && hedef !== kur ? ' Öğrencinin hedefi ' + hedef + '.' : '') + ' Başvuruyu okuyabilirsiniz. Yerine başka bir kurun programı verilmez.'
+};
+
+/** Programı hazır olmayan kur: bilgiler alınır, süre ve tarih yazılmaz, programı öğretmen belirler */
+const incelenecek = b => !!b.kur && !SECENEKLER.hazirKur.includes(b.kur);
 const taslak = basvuruTaslagi(() => sessionStorage, "2026-12-26-3"), eski = taslak.al();
 let gonderildi = false;
 // Yenilenen sayfa aynı numarayla gönderir: yanıtı kaybolan başvuru ikinci kez yazılmaz
@@ -643,6 +669,10 @@ function sureYaz() {
   if (imza === sureImzasi) return;
   sureImzasi = imza;
   if (!s) return kutu.replaceChildren();
+  if (s.incele) {
+    kutu.className = 'sonuc';
+    return kutu.replaceChildren(paragraf(UST_KUR.sure(s.kur, s.hedef)));
+  }
   const tempo = 'Haftada ' + b.gun + (sinavSuresi()?' gün, sınav hazırlığı için günde ':' gün, kitapçık için günde ') + saat(b.dakika), ikiKur = s.destek ? 'A1 destekli A2 sınav hazırlığınız' : s.ikiKur ? 'A1 ve A2 programı birlikte' : 'Programınız', ic = [];
   if (s.yeter) {
     // Yetişme sözü verilmez: tekrarlar bu sayfada ölçülemez, tam hesap onaydan önce yapılır
@@ -692,12 +722,16 @@ function sureYaz() {
   kutu.prepend(sayac);
 }
 
-// Yalnız öğrencinin bulunduğu modüle kadarki konular. A2 öğrencisi A1 konularını da seçebilir.
+// Yalnız öğrencinin bulunduğu modüle kadarki konular, ardından bütün alt kurların konuları. Aynı addaki konu yalnız en üst kurunda görünür.
 function konulariYaz() {
   const kur = secilen('kur')[0], modul = sayi('modul'), isaretli = secilen('zor');
   const hazir = kur && modul;
   const kendi = hazir ? KONULAR.filter(k => k.kur === kur && k.modul <= modul) : [];
-  const onceki = hazir && kur === 'A2' ? KONULAR.filter(k => k.kur === 'A1' && !kendi.some(x => x.ad === k.ad)) : [];
+  const onceki = [];
+  if (hazir) for (const alt of SECENEKLER.hedef.slice(0, SECENEKLER.hedef.indexOf(kur)).reverse()) {
+    const yazilan = new Set([...kendi, ...onceki].map(k => k.ad));
+    onceki.push(...KONULAR.filter(k => k.kur === alt && !yazilan.has(k.ad)));
+  }
   const gruplar = new Map();
   for (const k of [...kendi, ...onceki]) {
     const ad = k.kur + ' · Modül ' + k.modul;
@@ -716,7 +750,8 @@ function konulariYaz() {
   }
   bul('konular').replaceChildren(...gruplar.values());
   konuSuz();
-  bul('zor-ipucu').textContent = saltSinav() ? 'İsteğe bağlı. Seçtiğiniz konuları sınavdan sonraki modül çalışmaları için not alıyorum.' : hazir ? 'İsteğe bağlı. Seçtiğiniz konulara programda daha çok yer ayırıyorum.' : 'Önce kurunuzu ve modülünüzü seçin.';
+  bul('zor-ipucu').textContent = hazir && incelenecek({ kur }) ? 'İsteğe bağlı. Seçtiğiniz konuları başvurunuzu incelerken dikkate alacağım.' : saltSinav() ? 'İsteğe bağlı. Seçtiğiniz konuları sınavdan sonraki modül çalışmaları için not alıyorum.' : hazir ? 'İsteğe bağlı. Seçtiğiniz konulara programda daha çok yer ayırıyorum.' : 'Önce kurunuzu ve modülünüzü seçin.';
+  if (hazir && !kendi.length) bul('zor-ipucu').append(' ' + kur + ' konuları bu listede yok. Zorlandığınız ' + kur + ' konusunu aşağıdaki nota yazın.');
 }
 
 // ---------------- Adımlar ----------------
@@ -739,6 +774,7 @@ function konuSuz() {
 bul('arama').onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
 alan('zor').addEventListener('input', konuSuz);
 function tahminOzeti(b, s) {
+  if (s && s.incele) return { 'Tahmini süre': UST_KUR.ozet };
   // Genel ağırlıklı programda sınava kadar dolan haftalar burada yaklaşık hesaplanır
   const dolar = s && s.yol === 'kisa' && s.kalan !== null && b.hedef === b.kur && s.yeter && !s.sikisik;
   if (!s) return {};
@@ -780,10 +816,10 @@ function kontrolYaz() {
   };
   const adres = document.createElement('section'), buyuk = document.createElement('p');
   adres.className = 'kart adres'; buyuk.className = 'buyuk'; buyuk.textContent = b.eposta.trim();
-  adres.append(paragraf('Bağlantınız ve PIN\'iniz bu adrese gelecek:'), buyuk, paragraf('Harf harf kontrol edin. Yanlışsa aşağıdaki "Düzenle" düğmesine dokunun.'));
+  adres.append(paragraf((sureHesapla(b, SURELER, bugun()) || {}).incele ? 'Size bu adresten ulaşacağım:' : 'Bağlantınız ve PIN\'iniz bu adrese gelecek:'), buyuk, paragraf('Harf harf kontrol edin. Yanlışsa aşağıdaki "Düzenle" düğmesine dokunun.'));
   bul('kontrol').replaceChildren(adres,
     bol(1, 'Kişisel bilgiler', {'Ad soyad':b.ad, Hitap:b.hitap, 'E-posta':b.eposta, WhatsApp:b.whatsapp}),
-    bol(2, 'Kurs ve hedef', {Kur:b.kur+' · Modül '+b.modul, Hedef:b.hedef, Başlangıç:b.baslangic ? uzunTarih(b.baslangic) : 'Onaydan sonra', Program:b.hazirlik, Sınav:b.kurum, Tarih:b.tarih && uzunTarih(b.tarih)}),
+    bol(2, 'Kurs ve hedef', {Kur:b.kur+' · Modül '+b.modul, Hedef:b.hedef, Başlangıç:(sureHesapla(b, SURELER, bugun()) || {}).incele ? (b.baslangic ? uzunTarih(b.baslangic) + ' (isteğiniz)' : 'İncelemeden sonra belli olacak') : b.baslangic ? uzunTarih(b.baslangic) : 'Onaydan sonra', Program:b.hazirlik, Sınav:b.kurum, Tarih:b.tarih && uzunTarih(b.tarih)}),
     bol(3, 'Çalışma düzeni', {...(sinavSuresi()?{'Günlük sınav hazırlığı':sureMetni(b.dakika)}:{'Dersler dahil toplam':sureMetni(+bul('toplamSure').value), 'Video ve ders':sureMetni(+bul('videoSure').value + +bul('dersSure').value), 'Günlük kitapçık':sureMetni(b.dakika)}), Günler:b.gunler.map(g => g.charAt(0).toLocaleUpperCase('tr') + g.slice(1)).join(', ') || 'Değişiyor', [sinavSuresi()?'Haftalık sınav hazırlığı':'Haftalık kitapçık']:b.gun+' gün · '+Math.floor(dk/60)+' saat'+(dk%60?' '+dk%60+' dakika':''), 'Canlı ders':b.canli.join(', '), ...tahminOzeti(b, sureHesapla(b, SURELER, bugun()))}),
     bol(4, 'Zorlandığınız konular', {Konular:b.zor.join(', ') || 'Seçilmedi', Not:b.not}));
 }
@@ -884,6 +920,7 @@ for (const ad of zamanAlanlari) {
   kutu.addEventListener('change',()=>netHesap(true));
 }
 function payMetni(dk) {
+  if (incelenecek({ kur: secilen('kur')[0] })) return ' Bu süreyi başvurunuzu incelerken esas alacağım.';
   const mola = 5*Math.round(dk/60), pay = dk===60 ? 5 : 5*Math.round(dk/40);
   return ' Normal bir günde '+(dk-mola-pay)+' dk görev, '+pay+' dk zorlanma ve düzeltme, '+mola+' dk mola. Tam denemeler için daha uzun bir oturum gerekebilir.';
 }
@@ -923,7 +960,7 @@ function netHesap(yeni) {
   bul('netOnayYazi').textContent = 'Dersler ve ayrıca izlediğim videolar bittikten sonra kitapçık için her çalışma gününde '+sureMetni(dk)+' ayırabilirim.';
   bul('kalanSure').textContent = eksik ? 'Üç süreyi de seçin. Dersiniz olmayan günler için "Yok" seçebilirsiniz.' :
     net<0 ? 'Video ve ders süreleri toplam sürenizi aşıyor. Seçimlerinizi kontrol edin.' :
-    sureMetni(+toplam)+' toplam − '+sureMetni(+video)+' video − '+sureMetni(+ders)+' ders = '+sureMetni(net)+' kaldı. '+(uygun ? 'Kitapçık planınız '+sureMetni(Number(secilen('dakika')[0]))+'.'+payMetni(Number(secilen('dakika')[0])) : 'Program için en az 1 saat ayırmanız gerekiyor. Birlikte planlamak için bana yazabilirsiniz.');
+    sureMetni(+toplam)+' toplam − '+sureMetni(+video)+' video − '+sureMetni(+ders)+' ders = '+sureMetni(net)+' kaldı. '+(uygun ? (incelenecek({ kur: secilen('kur')[0] }) ? '' : 'Kitapçık planınız '+sureMetni(Number(secilen('dakika')[0]))+'.')+payMetni(Number(secilen('dakika')[0])) : 'Program için en az 1 saat ayırmanız gerekiyor. Birlikte planlamak için bana yazabilirsiniz.');
 }
 const YAZILAN = [...zamanAlanlari, 'ad', 'eposta', 'whatsapp', 'tarih', 'baslangic', 'not'], SECILEN = ['hitap', 'kur', 'modul', 'hazirlik', 'kurum', 'hedef', 'dakika', 'gunler', 'gun', 'canli', 'zor'];
 function taslakYaz() {
@@ -941,6 +978,8 @@ function taslakKoy(t) {
 
 function guncelle() {
   netHesap(false);
+  const incele = incelenecek({ kur: secilen('kur')[0] });
+  document.querySelectorAll('[data-inceleme]').forEach(x => { x.hidden = (x.dataset.inceleme === 'var') !== incele; });
   alan('canli').hidden = saltSinav();
   alan('kurum').hidden = !sinavli();
   alan('tarih').hidden = !sinavli() || !secilen('kurum').length;
@@ -996,7 +1035,10 @@ bul('form').addEventListener('submit', async olay => {
   if (!sonuc.tamam) { bul('genel-hata').textContent = sonuc.mesaj; return; }
   gonderildi = true;
   taslak.sil();
-  bul('bitti-adres').textContent = b.eposta.trim().toLowerCase();
+  const adres = b.eposta.trim().toLowerCase();
+  bul('bitti-adres').textContent = adres;
+  // Programı hazır olmayan kurda sayfa, PIN ya da kitapçık sözü verilmez
+  if (incelenecek(b)) bul('bitti').querySelector('.adimlar').replaceWith(paragraf(UST_KUR.gonderildi(b.kur, b.hedef)), paragraf('Yazdığınız e-posta adresi: ', kalin(adres), '. Yanlışsa sayfayı yenileyip formu doğru adresle yeniden doldurun.'));
   bul('form').hidden = true;
   bul('bitti').hidden = false;
   scrollTo(0, 0);
