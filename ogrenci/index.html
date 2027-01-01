@@ -1107,26 +1107,72 @@ function ayarOku07(no) {
   try { return JSON.parse(localStorage.getItem('lp-sure-1-' + no)); } catch { return null; }
 }
 
+/** Sunucu seçimi saklayabiliyorsa programda geciciSure alanı vardır, boş da olabilir. */
+const sunucuSure07 = p => !!p && 'geciciSure' in p;
+/** Bu cihazdaki seçim sunucuya ulaşana kadar geçerlidir, ulaşınca silinir. */
+const ayarSec07 = p => ayarOku07(p.no) || (sunucuSure07(p) ? p.geciciSure : null);
+function ayarYaz07(no, ayar) {
+  ayarBellek07.set(no,ayar);
+  try {
+    if (ayar) localStorage.setItem('lp-sure-1-' + no, JSON.stringify(ayar));
+    else localStorage.removeItem('lp-sure-1-' + no);
+  } catch { /* Bellekteki seçim oturum boyunca geçerli. */ }
+}
+
+const sureGonderimi07 = { suruyor:false, mesaj:'', denenen:'' };
+async function sureGonder07() {
+  const p = durum?.program, ayar = p && ayarOku07(p.no);
+  if (!pin || !ayar || !sunucuSure07(p) || sureGonderimi07.suruyor) return;
+  const bitir = mesaj => { ayarYaz07(p.no,null); sureGonderimi07.mesaj = mesaj; };
+  sureGonderimi07.denenen = p.no;
+  // Süresi cihazda dolmuş seçim gönderilmez.
+  if (ayar.dk !== null && ayar.son < bugun()) return bitir('');
+  const h = p.haftalar.find(h => h.acik && h.gunler?.length);
+  if (!h) return;
+  sureGonderimi07.suruyor = true;
+  let yenile = true;
+  try {
+    await sira.sirayla(async () => {
+      const y = await cagir('gunKaydet', pin, { program:p.no, hafta:h.no, gun:1, durum:'tamamlayamadım', islem:kimlik(),
+        surum:-1, // Alanı tanımayan eski sunucu bunu gün bildirimi sanıp yazmasın, reddetsin.
+        gecici: ayar.dk === null ? { dk:null } : { son:ayar.son, dk:ayar.dk } });
+      if (durum?.program?.no !== p.no) { yenile = false; return; }
+      if (y.giris) { yenile = false; return cikis(y.mesaj); }
+      // Bu arada yapılan yeni seçim silinmez, aşağıda ayrıca gönderilir.
+      const ayni = JSON.stringify(ayarOku07(p.no)) === JSON.stringify(ayar);
+      if (y.durum) { durum = y.durum; if (ayni) bitir('Seçiminiz kaydedildi.'); }
+      else if (y.bekle) sureGonderimi07.mesaj = 'Seçiminiz bu cihazda geçerli, daha gönderilemedi.';
+      else if (ayni) bitir((y.mesaj || 'Seçiminiz kaydedilemedi.') + ' Seçiminiz uygulanmadı.');
+    });
+  } catch { sureGonderimi07.mesaj = 'Seçiminiz bu cihazda geçerli. Bağlantı gelince gönderilecek.'; }
+  finally { sureGonderimi07.suruyor = false; }
+  if (!yenile) return;
+  delete cizilen.siradaki;
+  ciz();
+  const son = ayarOku07(p.no);
+  if (son && JSON.stringify(son) !== JSON.stringify(ayar)) return sureGonder07();
+}
+if (typeof addEventListener === 'function') addEventListener('online', () => sureGonder07());
+
 function gunlukKart07(plan, sinav=false) {
+  const ortak = sunucuSure07(durum?.program);
   const { no, normal, etkin, satirlar, harcanan, sorun, risk } = plan;
   const bugunku = satirlar.filter(s => s.tarih === plan.bugun);
   const toplam = bugunku.reduce((n,s) => n + s.dk, 0);
-  const ilk = satirlar[0];
+  const ilk = satirlar[0], sifir = etkin?.dk === 0;
   const baslik = toplam ? 'Bugün ' + toplam + ' dk' : ilk ? 'Sıradaki çalışma · ' + tarih(ilk.tarih) : 'Çalışma planınız';
   const sure = o('input', { type:'number', min:0, max:normal, required:true, inputMode:'numeric', value:etkin?.dk ?? normal, 'aria-label':'Günlük süre (dk)' });
   const aralik = o('select', {'aria-label':'Kaç gün'}, ...Array.from({length:14}, (_,i) =>
     o('option',{value:i+1}, i ? (i+1) + ' gün' : 'Yalnız bugün')));
   if (etkin) aralik.value = 1 + Math.round((Date.parse(etkin.son)-Date.parse(plan.bugun))/86400000);
   function uygula(ayar) {
-    ayarBellek07.set(no,ayar);
-    try {
-      if (ayar) localStorage.setItem('lp-sure-1-' + no, JSON.stringify(ayar));
-      else localStorage.removeItem('lp-sure-1-' + no);
-    } catch { /* Bellekteki seçim oturum boyunca geçerli. */ }
+    ayarYaz07(no, ortak && !ayar ? { dk:null } : ayar);
+    sureGonderimi07.mesaj = ortak ? 'Seçiminiz gönderiliyor.' : '';
     delete cizilen.siradaki;
     ciz();
     const detay = document.querySelector('.takvim07 details');
     if (detay) { detay.open = true; detay.querySelector('summary').focus(); }
+    sureGonder07();
   }
   const form = o('form', { onsubmit:e => {
     e.preventDefault();
@@ -1136,18 +1182,20 @@ function gunlukKart07(plan, sinav=false) {
     etkin && o('button',{type:'button',className:'yan',onclick:()=>uygula(null)},'Normal süreye dön'));
   return o('div',{className:'takvim07'},
     o('strong',{},baslik),
+    sifir ? o('p',{},'Bugün için 0 dakika seçtiniz.' + (ortak && !ayarOku07(no) ? ' Bugün size hatırlatma göndermem.' : '')) :
     plan.pay && o('p',{},bugunku.some(s=>s.test) && toplam+harcanan>plan.pay.gorev ?
       'Süreli oturum için normal çalışma payı aşılıyor. Oturum sırasında ara vermeyin.' :
       'Bugünkü hedef '+plan.pay.gorev+' dk çalışma. Ayrıca '+plan.pay.duzeltme+' dk düzeltme ve '+plan.pay.mola+' dk mola payınız var.'),
-    !toplam && ilk && o('p',{},'Bugün için yeni çalışma planlanmadı.'),
+    !toplam && ilk && !sifir && o('p',{},'Bugün için yeni çalışma planlanmadı.'),
     etkin && o('p',{},tarih(etkin.son) + ' dahil günlük sınırınız ' + etkin.dk + ' dk.'),
+    ortak && sureGonderimi07.mesaj && o('p',{className:'soluk',role:'status'},sureGonderimi07.mesaj),
     harcanan > 0 && o('p',{},'Bugün kaydedilen çalışma ' + harcanan + ' dk.'),
     toplam > 0 && o('p',{},ilk.ad + ' için ' + ilk.dk + ' dk ayırın.' + (ilk.bolundu ? ' Süre dolunca bitirdiğiniz işleri işaretleyin.' : '')),
     sorun && o('p',{className:'not'},sorun),
     risk && o('p',{className:'not'},'Açık çalışmalarınız sınava yetişmeyebilir. Öğretmeninizle görüşün.'),
     o('details',{},o('summary',{},'Süremi ayarla ve planı gör'),
       o('p',{className:'soluk'},sinav?'Yalnızca sınav çalışmaları için ayıracağınız dakikayı yazın.':'Dersler ve kitapçık dışındaki videolar bittikten sonra kalan süreyi yazın. Örneğin 4 saatin 2 saati derse ve videoya gidiyorsa 120 yazın. Kitapçıkta istenen videoları tekrar çıkarmayın.'),
-      o('p',{className:'soluk'},'Bu ayar yalnız bu cihazda geçerlidir. Çalışamayacağınız günler için 0 yazın. Kalıcı değişiklik için Program bilgileriniz bölümünden bana yazın.'),form,
+      o('p',{className:'soluk'},(ortak ? 'Seçiminizi ben de görürüm.' : 'Bu ayar yalnız bu cihazda geçerlidir.') + ' Çalışamayacağınız günler için 0 yazın.' + (ortak ? ' O günlerde hatırlatma göndermem.' : '') + ' Kalıcı değişiklik için Program bilgileriniz bölümünden bana yazın.'),form,
       o('p',{},'Açık kitapçıklarınız için tahmini takvim' + (plan.hiz !== 1 ? ' · Çalışma hızınıza göre uyarlandı' : '')),
       plan.tahmin && o('p',{},'Kalan süreyi işaretlediğiniz işler ve bildirdiğiniz süreye göre tahmin ettik.'),
       o('ol',{},satirlar.map(s=>o('li',{},o('b',{},tarih(s.tarih) + ' · ' + s.dk + ' dk'),o('br'),s.ad + ' · ' + s.konu,
@@ -4211,7 +4259,9 @@ function ciz() {
 
   const acikAnaliz = p?.sinav127 && acik.flatMap(h=>h.gunler.map((g,i)=>({h,i,g}))).find(({g})=>
     g.oturum && !g.oturum.bekleyen && !g.oturum.tamam && g.durum==='tamamladım');
-  const takvim = !biten && yer && p.haftalik && p.dakika > 0 ? takvim07(takvimGirdisi07(p, ilerleme?.liste() || []), bugun(), ayarOku07(p.no), gunIsareti) : null;
+  const takvim = !biten && yer && p.haftalik && p.dakika > 0 ? takvim07(takvimGirdisi07(p, ilerleme?.liste() || []), bugun(), ayarSec07(p), gunIsareti) : null;
+  // Bekleyen süre seçimi sayfa açılınca bir kez gönderilir, sonrası bağlantı gelince ya da yeni seçimde.
+  if (takvim && sureGonderimi07.denenen !== p.no) Promise.resolve().then(sureGonder07);
   bolum('siradaki', [takvim, acikAnaliz, d, durum.cikarildi, biten, simdi && [simdi.no, simdi.kitapcik, biten ? bitenGun : yer && [yer.i, simdi.gunler[yer.i]]], p && [p.no, p.haftalar.length, acik.length, p.baslangic], !biten && yer && gunDestegi(durum.program, yer.h, yer.i)], () => [
     d && mesajKarti(o('h2', {}, 'Önce Deneme 1'), o('p', {}, 'Programınızı bu denemenin sonucuna göre hazırlayacağım. Süre tutarak çözün, sonra puanınızı yazın.'),
       o('div', { style: 'margin-top:16px' }, kitapcik(d.kitapcik, 'Denemeyi aç')), d.test.sonuc && puanCubuklari(d.test), puanFormu(d.test, 0, 0)),
