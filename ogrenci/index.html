@@ -978,6 +978,7 @@ function gunIsareti(h, i) {
 
 // Günlük kart ve Programım aynı gün kaydını kullanır. Hızlı form puanları ve notu değiştirmez.
 function gunBildir(h, i, kagit = false) {
+  const programNo = durum.program.no;
   const gun = i + 1, g = h.gunler[i], secim = gunIsareti(h, i);
   const bekleyen = ilerleme?.liste().filter(x => x.hafta === h.no && x.gun === gun && x.ayrinti).pop();
   const a = { ...g.ayrinti, ...bekleyen?.ayrinti };
@@ -1062,6 +1063,16 @@ function gunBildir(h, i, kagit = false) {
   const form = o('form', { onsubmit: e => {
     e.preventDefault();
     if (kaydet.disabled) return;
+    const simdi = guncelHafta(h.no);
+    const son = simdi?.gunler?.[i];
+    if (durum.program?.no !== programNo || !son || simdi.sira !== h.sira ||
+        son.aktarildi || son.oturum?.kilit || son.durum === 'tamamladım' ||
+        gunBekleyenleri(h.no, i).some(x => x.durum === 'tamamladım' && !x.parca) ||
+        JSON.stringify(son.isler) !== JSON.stringify(g.isler)) {
+      kaydet.disabled = true;
+      aciklama.textContent = 'Bu günün kaydı veya programınız değişti. Yeni kayıt gönderilmedi. Pencereyi kapatıp günleri kontrol edin.';
+      return;
+    }
     if (!tarih.validity.valid) { zaman.open = true; tarih.reportValidity(); return; }
     kaydet.disabled = true;
     const ayrinti = { biten: kutular.map(k => tumu || k.checked), dakika: dakika.value === '' ? hazir : dakika.valueAsNumber,
@@ -1084,10 +1095,15 @@ function gunBildir(h, i, kagit = false) {
   o('header', {}, o('div', {}, o('span', {}, h.sira + '. hafta · Gün ' + gun),
     o('h2', { id: 'bildirim-baslik' }, 'Günlük bildirim')),
     o('button', { type: 'button', className: 'kapat', 'aria-label': 'Kapat', onclick: () => pencere.close() }, '×')),
+  o('p', { className: 'soluk' }, g.ad),
   zaman, grup('Ne kadarını bitirdiniz?', satir(tam, yarim)), isler,
   grup(durum.program?.yol==='sinav'?'Bugün sınav hazırlığı için kaç dakika çalıştınız?':'Bugün kitapçık için kaç dakika çalıştınız?', o('p',{className:'soluk'},durum.program?.yol==='sinav'?'Sadece bugünkü sınav görevlerine ayırdığınız süreyi yazın.':'Yalnız planınızdaki işleri sayın. Örneğin 60 dakika canlı ders ve 30 dakika kitapçık çalıştıysanız 30 seçin.'), satir(sureler, dakika)), beceri, zorlukGrubu,
-  o('footer', {}, aciklama, kaydet));
+  o('footer', {}, o('strong', {}, h.sira + '. hafta · Gün ' + gun), aciklama, kaydet));
   tarih.addEventListener('invalid', () => { zaman.open = true; });
+  bildirimAc(pencere, form);
+}
+
+function bildirimAc(pencere, form) {
   pencere.append(form);
   document.body.prepend(pencere);
   if (pencere.showModal) return pencere.showModal();
@@ -1095,6 +1111,51 @@ function gunBildir(h, i, kagit = false) {
   pencere.close = () => pencere.remove();
   pencere.setAttribute('open', '');
   Object.assign(pencere.style, { display: 'block', position: 'fixed', top: 0, left: 0, right: 0, maxHeight: '100%', margin: '0 auto', zIndex: 50, background: 'var(--kart)' });
+}
+
+
+// Sıradaki çalışma önerisi, bildirilecek günün kimliği değildir.
+function bildirimGunleri(p, kuyruk) {
+  const sonuc = [];
+  for (const h of p.haftalar) {
+    if (!h.acik) continue;
+    h.gunler.forEach((g, i) => {
+      const bekleyen = kuyruk.filter(x => x.hafta === h.no && x.gun === i + 1 && !x.parca).pop();
+      if (g.aktarildi || g.oturum?.kilit || g.durum === 'tamamladım' || bekleyen?.durum === 'tamamladım') return;
+      sonuc.push({ h, i, yarim: g.durum === 'tamamlayamadım' || bekleyen?.durum === 'tamamlayamadım' ||
+        !!g.ayrinti?.biten?.some(Boolean) });
+    });
+  }
+  return sonuc;
+}
+
+function gunSecerekBildir(h, i, kagit = false, sec = false) {
+  const p = sira.uygula(durum.program);
+  if (!p) return;
+  const liste = bildirimGunleri(p, ilerleme?.liste() || []);
+  const hedef = liste.find(x => x.h.no === h.no && x.i === i);
+  // Tek ve açık öneride hızlı yolu koru. Daha önce yarım gün varsa önce kitapçık gününü sor.
+  if (hedef && !sec && !kagit && liste[0] === hedef && !hedef.yarim && !bekleyenGun(h.no, i + 1)) return gunBildir(hedef.h, i);
+  const dialog = o('dialog', { className:'gun-bildir', 'aria-labelledby':'gun-sec-baslik', onclose:()=>dialog.remove() });
+  const bilgi = o('p', { role:'status' }, liste.length ?
+    'Kitapçıkta çalıştığınız hafta ve günü seçin. Tarih ve ses kaydı gününüzü belirlemez.' :
+    'Bildirilebilecek açık gün kalmadı. Bekleyen kayıtları ve Programım bölümünü kontrol edin.');
+  const dugmeler = liste.map(x => {
+    const g = x.h.gunler[x.i];
+    return o('button', { type:'button', className:'yan', style:'width:100%;height:auto;white-space:normal;text-align:left;margin-bottom:8px', onclick:()=>{
+      const hafta = guncelHafta(x.h.no);
+      if (durum.program?.no !== p.no || !hafta || !hafta.gunler[x.i] ||
+          gunBildirildi(hafta,x.i) || hafta.gunler[x.i].oturum?.kilit ||
+          JSON.stringify(hafta.gunler[x.i].isler) !== JSON.stringify(g.isler)) {
+        bilgi.textContent='Gün bilgisi değişti. Pencereyi kapatıp günleri yeniden açın.';
+        return;
+      }
+      dialog.close();
+      gunBildir(hafta,x.i,kagit);
+    } }, x.h.sira + '. hafta · Gün ' + (x.i+1) + (x.yarim ? ' · Yarım kaldı' : '') + ' — ' + g.ad);
+  });
+  bildirimAc(dialog, o('div', {style:'padding:16px'}, o('header', {}, o('h2', {id:'gun-sec-baslik'}, 'Hangi günü çalıştınız?'),
+    o('button', { type:'button', className:'kapat', 'aria-label':'Kapat', onclick:()=>dialog.close() }, '×')), bilgi, ...dugmeler));
 }
 
 // Yanıt ve destek beyanı yalnız çevrimiçi gönderilir. Değerlendirme sunucudadır.
@@ -3944,8 +4005,9 @@ function gunKarti(h, i, plan) {
     !plan && butce && g.dk - butce >= 10 ? o('p', { className: 'not' }, 'Bugünkü çalışma bu haftanın günlük planını ' + (g.dk - butce) + ' dakika aşıyor. ' + (g.testler.length ? 'Testi tek oturumda çözebilmek için bu süreyi önceden ayırın.' : 'Programım bölümünden bitirdiğiniz işleri ayrı ayrı kaydedebilirsiniz.')) : null,
     o('div', { className: 'gun-yollari' },
       kitapcik(h.kitapcik, 'Kitapçığı aç', 'yan'),
-      o('button', { type: 'button', className: 'dugme', onclick: () => gunBildir(h, i) }, 'Günü bildir')),
-    o('button', { type: 'button', className: 'duz kagit-yolu', onclick: () => gunBildir(h, i, true) }, 'Kağıtta çalıştım'),
+      o('button', { type: 'button', className: 'dugme', onclick: () => gunSecerekBildir(h, i) }, 'Günü bildir')),
+    o('button', { type: 'button', className: 'duz kagit-yolu', onclick: () => gunSecerekBildir(h, i, true) }, 'Kağıtta çalıştım'),
+    o('button', { type: 'button', className: 'duz kagit-yolu', onclick: () => gunSecerekBildir(h, i, false, true) }, 'Başka bir günü bildir'),
     (isler.length > 1 || isYazisi(isler[0]) !== baslik) ? gorevKartlari(h, i) :
       videoIpucu(isler[0],durum.program?.program) && o('p',{className:'ipucu'},videoIpucu(isler[0],durum.program?.program)),
     o('div', { className: 'dugmeler' },
