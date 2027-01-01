@@ -1727,6 +1727,27 @@ const ALISTIRMA = {
   Textaufbau: ['___ Anna, (Liebe / Grüße)|Liebe', 'Viele ___ (Grüße / Hallo)|Grüße', 'Sehr ___ Damen und Herren,|geehrte', 'Mit freundlichen ___|Grüßen']
 };
 
+function izlemFormu(h, g, gun) {
+  const a = g.ayrinti || {}, program = durum.program.no;
+  const sec = g.izlem.dersler.map(ad => o('select', {},
+    o('option', { value: '' }, 'Değiştirmeyin'),
+    o('option', { value: '1', selected: a.dersBeyani?.[ad] === true }, 'Tamamladım'),
+    o('option', { value: '0', selected: a.dersBeyani?.[ad] === false }, 'Desteğe ihtiyacım var')));
+  const alan = g.izlem.sozluk.map(() => o('input', { lang: 'de', maxLength: 100, autocomplete: 'off', spellcheck: false }));
+  const kayit = o('button', { className: 'yan' }, 'Kontrol et ve kaydet');
+  const form = o('form', { onsubmit: async e => {
+    e.preventDefault();
+    const izlem = { dersler: sec.map(x => x.value === '' ? null : x.value === '1'), cevaplar: alan.map(x => x.value.trim()) };
+    if (await kaydet('gunKaydet', { program, hafta: h.no, gun, durum: 'tamamladım', islem: kimlik(), surum: a.surum || 0, izlem }, 'Sonuçlarınız kaydedildi.', kayit)) ciz();
+  } },
+  sec.length > 0 && o('p', {}, 'Derslerinizi isteğe bağlı bildirebilirsiniz. Yalnızca değiştirmek istediğiniz konuları seçin.'),
+  sec.map((x, i) => o('label', { className: 'soru' }, g.izlem.dersler[i], x)),
+  alan.length > 0 && o('p', {}, 'Almancasını kitapçıktaki biçimiyle yazın. Büyük harflere ve artikellere dikkat edin. Boş bıraktığınız kelimeler değerlendirilmez.'),
+  alan.map((x, i) => o('label', { className: 'soru' }, g.izlem.sozluk[i][1], x)),
+  kayit, (a.kelimeSonucu || []).map(([de, tr, ok]) => o('p', {}, (ok ? 'Doğru · ' : 'Tekrar edin · ') + de + ' — ' + tr)));
+  return acilir('izlem-' + h.no + '-' + gun, o('b', {}, sec.length && alan.length ? 'Derslerim ve kelime kontrolü' : sec.length ? 'Derslerim' : 'Kelime kontrolü'), form);
+}
+
 function ayrintiFormu(h, g, gun) {
   const a = g.ayrinti || {}, program = durum.program.no;
   const tarih = o('input', { id: 'calisma-' + h.no + '-' + gun, type: 'date', max: bugun(), required: true, value: a.calismaGunu || a.tamamlandi || a.tarih || bugun() });
@@ -4059,6 +4080,7 @@ function gunSatiri(h, g, i) {
   tamam && g.ornekler?.length > 0 && acilir('ornek-' + h.no + '-' + gun, o('b', {}, 'Örnek konuşmaları dinleyin'),
     g.ornekler.map(metin => o('div', {}, o('p', { lang: 'de' }, metin), dinlet(metin)))),
   !g.aktarildi && ayrintiFormu(h, g, gun),
+  g.izlem && g.durum === 'tamamladım' && izlemFormu(h, g, gun),
   tamam && zorlukDugmeleri(g, gun, (z, yazi, basili) => dugme(yazi, basili, 'tamamladım', z)),
   g.aktarildi ? o('p', { className: 'soluk kucuk' }, 'Bu günün işleri ' + g.aktarildi + '. haftanın kitapçığına geçti.')
     : yarim && o('p', { className: 'soluk kucuk' }, 'Sorun değil. Bitirince "Tamamladım"a dokunun.'),
@@ -4601,7 +4623,9 @@ function gorevKartlari(h, i) {
     const sirada = isler.find((_, n) => !bittiMi(n));
     liste.replaceChildren(...isler.map((x, n) => {
       const ad = isYazisi(x), bitti = bittiMi(n);
-      const kutu = o('input', { type: 'checkbox', checked: bitti, onchange: () => {
+      const adet = indeks[n].filter(k => secim[k]).length;
+      const kismi = !bitti && adet > 0;
+      const kutu = o('input', { type: 'checkbox', checked: bitti, indeterminate: kismi, onchange: () => {
         indeks[n].forEach(k => { secim[k] = kutu.checked; });
         ilerlemeEkle({ hafta: h.no, gun: i + 1, durum: 'tamamlayamadım',
           parca: indeks[n], secili: kutu.checked, surum: g.ayrinti?.surum || 0 });
@@ -4609,7 +4633,7 @@ function gorevKartlari(h, i) {
         [...liste.querySelectorAll('input')][isler.indexOf(x)].focus();
       } });
       return o('li', { className: bitti ? 'bitti' : x === sirada ? 'sirada' : '' }, o('label', {}, kutu, resim(simge(isSimgesi(x))),
-        o('span', {}, x === sirada && o('span', { className: 'ustetiket' }, 'Sıradaki iş'), o('span', { className: 'is' }, ad), !bitti && AMACLAR[x.tur] && o('span', { className: 'ipucu' }, videoIpucu(x, durum.program?.program || durum.program?.ad) || 'Amacı: ' + AMACLAR[x.tur]))),
+        o('span', {}, x === sirada && o('span', { className: 'ustetiket' }, 'Sıradaki iş'), o('span', { className: 'is' }, ad, kismi && ' · ' + adet + '/' + indeks[n].length + ' parça tamamlandı'), !bitti && AMACLAR[x.tur] && o('span', { className: 'ipucu' }, videoIpucu(x, durum.program?.program || durum.program?.ad) || 'Amacı: ' + AMACLAR[x.tur]))),
         !bitti && o('button', { type: 'button', className: 'duz', 'aria-label': 'Yardım isteyin: ' + ad, onclick: () => soruyaGit(h, h.sira + '. hafta, Gün ' + (i + 1) + ', ' + ad + ': ') }, 'Yardım isteyin'));
     }));
     const biten = isler.filter((_, n) => bittiMi(n));
