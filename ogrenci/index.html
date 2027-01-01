@@ -139,6 +139,16 @@
   .sinav b { display: block; font-size: 26px; }
 
   .not { margin-top: 16px; padding: 14px 18px; border-radius: 12px; background: var(--acik); }
+  .duzen-secimi label { display: block; margin: 12px 0 0; } .duzen-secimi label b, .duzen-secimi label .ipucu { display: block; }
+  .duzen-secimi select, .duzen-secimi input { display: block; width: 100%; min-width: 0; min-height: 48px; margin-top: 6px; padding: 8px 10px; font: inherit; color: inherit; background: var(--kart, #fff); border: 1px solid var(--cizgi, #b9b9b9); border-radius: 12px; }
+  .duzen-sureler { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 0 10px; }
+  .duzen-ay-ustu { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
+  .duzen-secimi button { min-height: 46px; min-width: 0; margin: 0; padding: 4px 0; font: inherit; color: inherit; background: var(--kart, #fff); border: 1px solid var(--cizgi, #b9b9b9); border-radius: 10px; cursor: pointer; }
+  .duzen-ay-ustu button { width: 48px; font-size: 1.3em; }
+  .duzen-ay { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 8px; text-align: center; } .duzen-ay > b { font-size: .8em; }
+  .duzen-ay button span, .duzen-ay button small { display: block; line-height: 1.25; } .duzen-ay button small { font-size: 12px; letter-spacing: -.02em; white-space: nowrap; }
+  .duzen-ay button[data-calisma=true] { border: 2px solid var(--ana, #0b5d4e); font-weight: 700; } .duzen-ay button:disabled { opacity: .45; cursor: default; }
+
   .takvim07 { padding: 14px 16px; margin: 14px 0; border: 1px solid var(--cizgi); border-radius: 16px; background: var(--kart); }
   .takvim07 summary { cursor:pointer; font-weight:700; padding: 5px 0; }
   .takvim07 ol { padding:0; list-style:none; margin:8px 0; }
@@ -865,7 +875,7 @@ async function esitle(oku = false) {
           continue;
         }
         if (uyum === 'yenile') kuyruk.tabanYaz(x, sunucudakiGun(x).ayrinti.surum);
-        const y = x ? await cagir('gunKaydet', pin, x) : await cagir('ogrenciAc', pin);
+        let y = x ? await cagir('gunKaydet', pin, x) : await cagir('ogrenciAc', pin);
         if (kuyruk !== ilerleme) return;
         if (y.giris) return cikis(y.mesaj);
         if (!y.durum) {
@@ -898,13 +908,25 @@ async function esitle(oku = false) {
         // Eski bir sunucu parça isteğini tam gün bildirimi gibi ele alabilir.
         // İşlem kimliği onaylanmadıysa yerel kopyayı koru.
         if (x) {
-          const g = y.durum.program.haftalar.find(h => h.no === x.hafta)?.gunler?.[x.gun - 1];
-          if (!g?.ayrinti?.islemler?.includes(x.islem)) {
-            mesaj = 'Kayıt onayı alınamadı. Sayfayı yenileyin.';
-            return;
+          const onay = d => d?.program?.haftalar?.find(h => h.no === x.hafta)?.gunler?.[x.gun - 1]?.ayrinti;
+          if (!onay(y.durum)?.islemler?.includes(x.islem)) {
+            // Yanıt eski olabilir. Tekrar yazmadan önce işlem kimliğini sunucudan oku.
+            y = await cagir('ogrenciAc', pin);
+            if (kuyruk !== ilerleme) return;
+            if (y.giris) return cikis(y.mesaj);
+            if (!y.durum) { mesaj = y.mesaj || 'Kayıt doğrulanamadı.'; gecici = !!y.bekle; return; }
+            if (y.durum.program?.no !== durum.program.no) { mesaj = 'Program değişti. Sayfayı yenileyin.'; return; }
+            if (!onay(y.durum)?.islemler?.includes(x.islem)) {
+              // Yalnız bu günün zincirini durdur. Diğer günler de onay bekliyor.
+              sorun = x;
+              mesaj = 'Kayıt onayı alınamadı. İlerlemeyi eşitle ile yeniden deneyin.';
+              engelli.add(x.hafta + '-' + x.gun);
+              oku = false;
+              continue;
+            }
           }
           // Arkasında bekleyen kayıt da aynı sürümden sayılsın, sunucu zinciri öyle tanır.
-          const a = g.ayrinti;
+          const a = onay(y.durum);
           if (a.sonIslem === x.islem && (!x.parca || a.zincirTabani === x.surum)) {
             for (const v of kuyruk.liste()) if (v.ardindan === x.islem) kuyruk.tabanYaz(v, a.zincirTabani);
           }
@@ -1143,7 +1165,9 @@ function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten |
   const liste = acik.flatMap(h => h.gunler.map((g, i) => ({ h, i, g, a: g.ayrinti || {} })));
   let kisaGun=false;
   try { kisaGun=!!p.no && localStorage.getItem('lp-30-'+p.no)==='1'; } catch {}
-  const normal = kisaGun ? Math.min(30, Number(p.dakika)) : Number(p.dakika);
+  // Çalışma takvimi olan öğrencide her tarihin süresi ayrıdır, çalışmadığı gün 0
+  const gunSuresi = t => gunSuresi_(p, t), enUzun = Math.max(Number(p.dakika), ...(takvimGecerli_(p.takvim, bugun) ? takvimOrnegi_(takvimGecerli_(p.takvim, bugun)) : []));
+  const normal = kisaGun ? Math.min(30, enUzun) : enUzun;
   const etkin = ayar && ayar.ilk <= bugun && bugun <= ayar.son && Number.isInteger(ayar.dk) && ayar.dk >= 0 && ayar.dk <= normal ? ayar : null;
   const sonUc = acik.slice(-3);
   const olcum = liste.filter(({h,g,a}) => sonUc.includes(h) && !g.aktarildi && g.durum === 'tamamladım' &&
@@ -1167,13 +1191,15 @@ function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten |
     // Dersli yolda yarım gün sona kalır, analizi bekleyen deneme öne gelir.
     .sort((a,b) => p.sinav127 && p.yol !== 'tam' ? 0 : sira(a.g) - sira(b.g));
   if (!bekleyen.length) return null;
-  const limit = h => Math.min(normal, h.butce || normal);
-  const brut = (t,h) => Math.min(limit(h), etkin && t <= etkin.son ? etkin.dk : normal);
+  const limit = h => takvimGecerli_(p.takvim, bugun) ? normal : Math.min(normal, h.butce || normal);
+  const brut = (t,h) => Math.min(gunSuresi(t) ?? limit(h), normal, etkin && t <= etkin.son ? etkin.dk : normal);
   function paylar(dk) {
     const mola=5*Math.round(dk/60), duzeltme=dk===60 ? 5 : 5*Math.round(dk/40);
-    return {gorev:dk-mola-duzeltme,mola,duzeltme};
+    // 30 dakikalık günde iş 25 dakikaya kadar çıkar, düzeltme payı o kadar azalır (Kitapcik/Birlesik/akis.py)
+    const gorev=dk===30 ? Math.max(20,Math.min(25,bekleyen[0].g.dk)) : dk-mola-duzeltme;
+    return {gorev,mola,duzeltme:dk-mola-gorev};
   }
-  const kapasite = (t,h) => paylar(brut(t,h)).gorev;
+  const kapasite = (t,h) => brut(t,h)===30 ? 25 : paylar(brut(t,h)).gorev;
   const pay = paylar(brut(bugun,bekleyen[0].h));
   const satirlar = [], haftalar = new Map();
   const hafta = t => Math.floor((Date.parse(t) - Date.parse(p.baslangic || bugun)) / 604800000);
@@ -1188,6 +1214,7 @@ function takvim07(p, bugun, ayar, secim = (h, i) => h.gunler[i].ayrinti?.biten |
   }
   function uygun(t) {
     if ((p.molalar || []).some(m => m.ilk <= t && t <= m.son)) return false;
+    if (gunSuresi(t) !== null) return gunSuresi(t) > 0;
     if (p.calismaGunleri?.length) return p.calismaGunleri.includes(gunler[new Date(t).getUTCDay()]);
     return say(t).has(t) || say(t).size < (p.gun || 5);
   }
@@ -1360,7 +1387,7 @@ function gunlukKart07(plan, sinav=false) {
     sifir ? o('p',{},'Bugün için 0 dakika seçtiniz.' + (ortak && !ayarOku07(no) ? ' Bugün size hatırlatma göndermem.' : '')) :
     plan.pay && o('p',{},bugunku.some(s=>s.test) && toplam+harcanan>plan.pay.gorev ?
       'Süreli oturum için normal çalışma payı aşılıyor. Oturum sırasında ara vermeyin.' :
-      'Bugünkü hedef '+plan.pay.gorev+' dk çalışma. Ayrıca '+plan.pay.duzeltme+' dk düzeltme ve '+plan.pay.mola+' dk mola payınız var.'),
+      'Bugünkü hedef '+plan.pay.gorev+' dk çalışma. Ayrıca '+(plan.pay.duzeltme ? plan.pay.duzeltme+' dk düzeltme ve ' : '')+plan.pay.mola+' dk mola payınız var.'),
     !toplam && ilk && !sifir && o('p',{},'Bugün için yeni çalışma planlanmadı.'),
     etkin && o('p',{},tarih(etkin.son) + ' dahil günlük sınırınız ' + etkin.dk + ' dk.'),
     ortak && sureGonderimi07.mesaj && o('p',{className:'soluk',role:'status'},sureGonderimi07.mesaj),
@@ -1698,7 +1725,7 @@ function kartSiniri(p, acik, gun) {
   if (!p?.haftalik || !(p.dakika > 0)) return Infinity;
   const ayar = ayarSec07(p), h = acik.find(h => h.gunler.some(g => g.durum !== 'tamamladım' && !g.aktarildi));
   const gecici = ayar && Number.isInteger(ayar.dk) && ayar.dk >= 0 && ayar.ilk <= gun && gun <= ayar.son ? ayar.dk : Infinity;
-  return Math.floor(Math.min(p.dakika, h?.butce || p.dakika, gecici) * KART_YUZDESI * DAKIKADA_KART / 100);
+  return Math.floor(Math.min(gunSuresi_(p, gun) ?? Math.min(p.dakika, h?.butce || p.dakika), gecici) * KART_YUZDESI * DAKIKADA_KART / 100);
 }
 
 /**
@@ -1707,7 +1734,7 @@ function kartSiniri(p, acik, gun) {
  * Önce ilk turlar, aynı turda daha az bakılan, sonra en eski kelimeler gelir. B1 kapalıdır: kartın gerçek süresi daha ölçülmedi.
  */
 function tekrarKelimeleri(acik, bugun, p, { sinir = Infinity, gecmis = {}, cevap = {} } = {}) {
-  if (!sinir || /-b1$/.test(p?.program) || p?.mola || (p?.calismaGunleri.length && !calismaGunu_(p, bugun))) return [];
+  if (!sinir || /-b1$/.test(p?.program) || p?.mola || (p && gunleriBelli_(p, bugun) && !calismaGunu_(p, bugun))) return [];
   const kelimeler = new Map(), tur = yas => KELIME_GUNLERI.filter(n => n <= yas).length;
   for (const h of acik) for (const [j, g] of h.gunler.entries()) {
     const gun = g.ayrinti?.tamamlandi;
@@ -1795,7 +1822,7 @@ function kelimeTekrari(p, kartlar) {
       o('p', {}, 'Tekrar zamanı gelen kelimeler bu kartta kendiliğinden çıkar.')]);
   };
   yaz();
-  return acilir('tekrar-kelimeleri', o('span', { className: 'yazi' }, o('b', {}, 'Bugünün kelime tekrarı (' + n + ')'), o('br'), ozet),
+  return acilir('tekrar-kelimeleri', o('span', { className: 'yazi' }, o('b', {}, 'Bugünün kelime tekrarı (' + n + ')'), o('br'), o('span', { className: 'soluk kucuk' }, 'Önce anlamı hatırlayın, sonra kartı açıp kontrol edin. Günlük sürenize dahildir. Göndermeniz gerekmez.'), o('br'), ozet),
     o('p', {}, o('b', {}, 'Nereden geliyor? '), gunler.length === 1 ? tarih(gunler[0].tarih) + ' tarihinde bitirdiğiniz ' + yer(gunler[0]) + ' çalışmasından.' : 'Bitirdiğiniz şu günlerden: ' + gunler.map(k => yer(k) + ' (' + tarih(k.tarih) + ')').join(' · ') + '.'),
     o('p', {}, o('b', {}, 'Neden bugün? '), 'Unutmamanız için her kelime, günü bitirdikten 1, 3, 7, 14 ve 30 gün sonra yeniden çıkar. Kartlar günlük sürenizin en çok beşte birini alır. Bugüne sığmayan ve hatırlamadığınız kelimeler sonraki çalışma gününüze kalır.'),
     o('p', {}, o('b', {}, 'Ne yapacaksınız? '), 'Türkçesini okuyun ve Almancasını yüksek sesle söyleyin. Sonra kelimeye dokunup cevabı görün ve hatırlayıp hatırlamadığınızı seçin.'),
@@ -1803,7 +1830,7 @@ function kelimeTekrari(p, kartlar) {
 }
 
 function tekrarSorulari(p, acik, tarih) {
-  if (!p || p.mola || (p.calismaGunleri?.length && !calismaGunu_(p, tarih))) return [];
+  if (!p || p.mola || (gunleriBelli_(p, tarih) && !calismaGunu_(p, tarih))) return [];
   const sorular = [];
   for (const h of acik) h.gunler.forEach((g, i) => {
     const a = g.ayrinti, konu = a?.konu || g.tekrarKonusu || (i === 0 && h.tekrarKonusu);
@@ -2981,22 +3008,136 @@ const molaHatasi = ({ ilk, son, not }, bugun, program) => {
   return '';
 };
 
+const TAKVIM_SURELERI = [30,60,90,120,180,240], EN_UZUN_DONGU = 56, EN_COK_TARIH = 400;
+// Çalışma düzeni seçimi: her güne ayrı süre, vardiya döngüsü ya da tek tek tarihler. Başvuru formu ve öğrenci sayfası birlikte kullanır.
+// Hesap ve denetim Sunucu/CalismaTakvimi.gs içindedir. Masaüstündeki karşılığı: Masaustu/src/Duzen.tsx.
+const DUZEN_GUNLERI = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+
+const DUZEN_METNI = {
+  soru: 'Çalışma düzeniniz nasıl?',
+  sabit: 'Her çalışma günü aynı süre',
+  turler: { hafta: 'Günlerin süresi farklı', dongu: 'Vardiyalı veya nöbetli', tarih: 'Yalnız belirli tarihler' },
+  yok: 'Çalışma yok',
+  aciklama: 'Derslerden sonra kitapçığa kalan süreyi seçin.',
+  dongu: 'Kaç günde bir tekrarlanıyor?',
+  donguIpucu: '2 ile 56 gün arasında. Örneğin nöbetiniz üç günde birse 3 yazın.',
+  donguBas: 'Döngünün ilk günü',
+  donguGunu: 'gün',
+  firca: 'Takvimde dokunduğum gün',
+  tarih: 'Süreyi seçin, sonra çalışacağınız günlere dokunun. Yeniden dokununca seçim kalkar. Sonraki ayların günlerini sonradan da bildirebilirsiniz.',
+  tek: 'Tek bir günün süresi farklıysa süreyi seçip o güne dokunun. Nöbet ertesi günü kısaltmak için de bunu kullanabilirsiniz. Yeniden dokununca düzeninize döner.',
+  bos: 'En az bir çalışma günü seçin.',
+  // Öğrencinin programı sürerken gönderdiği istek
+  baslik: 'Çalışma düzeninizi değiştirin',
+  istekAciklama: 'Yeni düzeninizi seçin. İsteğiniz bana soru olarak gelir. Ben onaylayana kadar programınız aynı kalır.',
+  ilk: 'Yeni düzen hangi günden başlasın?',
+  ilkIpucu: 'Hazırlanmış kitapçığınız değişmez. Yeni düzen sonraki kitapçığınızdan başlar.',
+  not: 'Notunuz',
+  notIpucu: 'İsteğe bağlı. Sağlık, aile ya da benzeri kişisel bilgileri yazmanıza gerek yok.',
+  dugme: 'Düzen isteğini gönder',
+  ulasti: 'Düzen isteğiniz ulaştı. Henüz onaylanmadı, programınız şimdilik aynı. Cevabımı bu sayfada görürsünüz.',
+  gonderilemedi: 'Düzen isteğiniz gönderilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.',
+  uzun: 'Seçtiğiniz tarihler tek istekte gönderilemeyecek kadar uzun bir süreye yayılıyor. Daha yakın tarihleri seçin.'
+};
+const DUZEN_NOT_SINIRI = 300;
+
+const duzenTarihi = t => new Date(t + 'T00:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const yeniDuzen = (tur, ilk) => tur === 'hafta' ? { v: 1, ilk, tur, hafta: [60, 60, 60, 60, 60, 0, 0] } : tur === 'dongu' ? { v: 1, ilk, tur, dongu: { bas: ilk, dk: [0, 60, 60] } } : { v: 1, ilk, tur, gunler: {} };
+
+/** Hazırlanmış son haftanın bittiği günün ertesi: sıradaki kitapçık en erken o gün başlar */
+const duzenIlkGunu = (haftalar, bugun) => {
+  const son = (haftalar || []).filter(h => h.gunler && h.gunler.length).map(h => h.ilk).sort().pop(), gun = son ? takvimIleri_(son, 7) : bugun;
+  return gun < bugun ? bugun : gun;
+};
+
+/** Kısa uyarı, sorun yoksa '' */
+const duzenHatasi = (t, bugun, not) => {
+  if (!t || !takvimOku_(t)) return DUZEN_METNI.bos;
+  if (t.ilk < bugun) return 'Yeni düzen en erken bugün başlayabilir.';
+  if (t.tur === 'tarih' && !Object.keys(t.gunler).some(g => g >= t.ilk && t.gunler[g])) return 'Yeni düzenin ilk gününden sonra en az bir çalışma günü seçin.';
+  if (String(not || '').trim().length > DUZEN_NOT_SINIRI) return 'Notunuz en çok ' + DUZEN_NOT_SINIRI + ' karakter olabilir.';
+  return duzenIstegi(t, not).length > 1000 ? DUZEN_METNI.uzun : '';
+};
+/** Öğretmene giden soru. Kod satırı öğretmenin takvimi elle yeniden yazmasını önler. */
+const duzenIstegi = (t, not) => ['Çalışma düzenimi değiştirmenizi rica ediyorum.', 'İlk gün: ' + duzenTarihi(t.ilk), 'Düzen: ' + takvimYazisi_(t).replace('Seçtiğiniz ', '').replace('çalışırsınız', 'çalışma'),
+  'Düzen kodu: ' + takvimKodu_(t), String(not || '').trim() && 'Not: ' + String(not).trim()].filter(Boolean).join('\n');
+
+/** t: seçili düzen ya da null (her gün aynı süre). sabit: null seçeneği sorulsun mu? degis(t): her değişiklikte çağrılır, t eksik olabilir. */
+function duzenSecimi({ t, ilk, sabit, degis }) {
+  const kap = document.createElement('div');
+  kap.className = 'duzen-secimi';
+  let d = t, ay = '', firca = 60;
+  const ekle = (ad, oz, ...ic) => { const e = document.createElement(ad); Object.entries(oz || {}).forEach(([k, x]) => { if (k in e) e[k] = x; else e.setAttribute(k, x); }); e.append(...ic.filter(x => x || x === 0)); return e; };
+  const yaz = yeni => { d = yeni; ciz(); degis(d); };
+  const sec = (anahtar, liste, deger, olunca) => { const s = ekle('select', { 'data-odak': anahtar }, ...liste.map(([x, yazi]) => ekle('option', { value: x }, yazi))); s.value = String(deger); s.onchange = () => olunca(s.value); return s; };
+  const sureler = [0].concat(TAKVIM_SURELERI).map(x => [x, x ? x + ' dakika' : DUZEN_METNI.yok]);
+  const etiket = (yazi, giris, ipucu) => ekle('label', {}, ekle('b', {}, yazi), ipucu && ekle('span', { className: 'ipucu' }, ipucu), giris);
+  const tarih = (anahtar, deger, olunca) => { const g = ekle('input', { type: 'date', value: deger, 'data-odak': anahtar }); g.onchange = () => g.value && olunca(g.value); return g; };
+  const sureListesi = (liste, ad, olunca) => ekle('div', { className: 'duzen-sureler' }, ...liste.map((dk, i) => etiket(ad(i), sec('s' + i, sureler, dk, x => olunca(liste.map((y, j) => j === i ? Number(x) : y))))));
+
+  function takvim() {
+    const gosterilen = ay || d.ilk.slice(0, 7), bas = gosterilen + '-01', gecerli = takvimOku_(d);
+    const git = n => { const x = new Date(bas); x.setUTCMonth(x.getUTCMonth() + n); ay = x.toISOString().slice(0, 7); ciz(); };
+    const ok = (yazi, ad, n) => { const b = ekle('button', { type: 'button', 'aria-label': ad, 'data-odak': ad }, yazi); b.onclick = () => git(n); return b; };
+    const gunler = Array.from({ length: 31 }, (_, i) => takvimIleri_(bas, i)).filter(g => g.startsWith(gosterilen)).map((g, i) => {
+      const dk = gecerli && g >= d.ilk ? takvimSuresi_(gecerli, g) : 0, ozel = (d.gunler || {})[g] !== undefined;
+      const b = ekle('button', { type: 'button', disabled: g < d.ilk, 'data-odak': g, 'data-calisma': dk > 0, 'aria-label': new Date(g).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' }) + ', ' + (dk ? dk + ' dakika' : 'çalışma yok') + (ozel ? ', ayrıca seçildi' : '') },
+        ekle('span', {}, String(i + 1)), ekle('small', {}, dk ? dk + ' dk' : ozel ? 'yok' : ''));
+      if (!i) b.style.gridColumnStart = (new Date(g).getUTCDay() + 6) % 7 + 1;
+      b.onclick = () => {
+        const ek = { ...d.gunler }, { gunler: _, ...kalan } = d;
+        if (ek[g] === firca) delete ek[g]; else ek[g] = firca;
+        yaz(d.tur === 'tarih' || Object.keys(ek).length ? { ...kalan, gunler: ek } : kalan);
+      };
+      return b;
+    });
+    return [ekle('p', { className: 'ipucu' }, d.tur === 'tarih' ? DUZEN_METNI.tarih : DUZEN_METNI.tek),
+      etiket(DUZEN_METNI.firca, sec('firca', sureler, firca, x => { firca = Number(x); })),
+      ekle('div', { className: 'duzen-ay-ustu' }, ok('‹', 'Önceki ay', -1), ekle('b', { 'aria-live': 'polite' }, new Date(bas).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' })), ok('›', 'Sonraki ay', 1)),
+      ekle('div', { className: 'duzen-ay', role: 'group', 'aria-label': 'Aylık takvim' }, ...['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'].map(x => ekle('b', {}, x)), ...gunler)];
+  }
+  function ciz() {
+    const odak = kap.contains(document.activeElement) ? document.activeElement.dataset.odak : '';
+    const turler = (sabit ? [['', DUZEN_METNI.sabit]] : []).concat(Object.entries(DUZEN_METNI.turler));
+    const ic = [etiket(DUZEN_METNI.soru, sec('tur', turler, d ? d.tur : '', x => { ay = ''; yaz(x ? yeniDuzen(x, d ? d.ilk : ilk()) : null); }))];
+    if (d) {
+      if (d.tur !== 'tarih') ic.push(ekle('p', { className: 'ipucu' }, DUZEN_METNI.aciklama));
+      if (d.tur === 'hafta') ic.push(sureListesi(d.hafta, i => DUZEN_GUNLERI[i], hafta => yaz({ ...d, hafta })));
+      if (d.tur === 'dongu') {
+        const sayi = ekle('input', { type: 'number', min: 2, max: 56, inputMode: 'numeric', value: d.dongu.dk.length, 'data-odak': 'uzunluk' });
+        sayi.onchange = () => { const n = Math.max(2, Math.min(56, Math.round(Number(sayi.value)) || 2)); yaz({ ...d, dongu: { ...d.dongu, dk: Array.from({ length: n }, (_, i) => d.dongu.dk[i] === undefined ? 60 : d.dongu.dk[i]) } }); };
+        ic.push(etiket(DUZEN_METNI.dongu, sayi, DUZEN_METNI.donguIpucu), etiket(DUZEN_METNI.donguBas, tarih('bas', d.dongu.bas, bas => yaz({ ...d, dongu: { ...d.dongu, bas } }))),
+          sureListesi(d.dongu.dk, i => i + 1 + '. ' + DUZEN_METNI.donguGunu, dk => yaz({ ...d, dongu: { ...d.dongu, dk } })));
+      }
+      ic.push(...takvim(), ekle('p', { role: 'status' }, takvimOku_(d) ? takvimYazisi_(d) + '.' : DUZEN_METNI.bos));
+    }
+    kap.replaceChildren(...ic);
+    if (odak) { const e = kap.querySelector('[data-odak="' + odak + '"]'); if (e) e.focus({ preventScroll: true }); }
+  }
+  /** Dışarıdan değişen düzeni (taslak, yeni ilk gün) yerleştirir, degis çağrılmaz */
+  kap.koy = yeni => { d = yeni; ay = ''; ciz(); };
+  ciz();
+  return kap;
+}
+
 // Sahibi: İletişim (BİLDİRİM-03). "Çalışmalarım" bölümünün metinleri ve haftanın gönderim listesi. Çizimi Ogrenci.html yapar.
 const GONDERIM = {
   /** n: gonderimListesi uzunluğu */
   baslik: n => n ? 'Bu hafta göndereceğiniz ' + n + ' çalışma' : 'Bu hafta göndereceğiniz çalışma yok',
   /** kalan: listede gönderilmemiş çalışma sayısı */
   durum: (n, kalan) => !n ? '' : !kalan ? 'Bu haftanın gönderimleri tamam.' : kalan === n ? '' : kalan + ' çalışma kaldı.',
-  aciklama: 'Her birini bu sayfadan bir kez göndermeniz yeter. Yazınız da ses kaydınız da gelişim raporunuza girer.',
+  aciklama: 'Her alıştırmayı göndermeniz gerekmiyor. Aşağıdaki çalışmalar gelişiminizi değerlendirmek için seçildi. Her birini bu sayfadan bir kez göndermeniz yeter. Yazınız da ses kaydınız da gelişim raporunuza girer.',
   bos: 'Kitapçığınızda gönderilecek bir yazı ya da ses kaydı görüyorsanız "Soru sorun" bölümünden bana yazın.',
   haftaYok: 'Haftanız açılınca göndereceğiniz çalışmalar burada yazar.',
   /** x: gonderimListesi öğesi */
   yer: x => 'Kitapçıkta: ' + x.yer + (x.sayfa ? ', sayfa ' + x.sayfa : ''),
+  /** Sayfası bilinmeyen çalışmada kitapçıkta nasıl bulunacağı */
+  yerIpucu: x => x.sayfa ? '' : 'Kitapçığınızda bu başlığı arayın.',
   gonderildi: 'Gönderildi',
   bekliyor: 'Gönderilmedi',
   diger: [
     { baslik: 'Öbür alıştırmalar', metin: 'Göndermeniz gerekmez. Cevap anahtarıyla kontrol edin. Takıldığınız soruyu "Soru sorun" bölümünden iletin.' },
-    { baslik: 'Listede olmayan diğer ödevler', metin: 'Diğer ödevleri modül ödevi gibi Alfa Almanca sisteminden gönderin. Aynı çalışmayı iki kez göndermeyin.' },
+    { baslik: 'Listede olmayan diğer ödevler', metin: 'Listede olmayan yazılarınızı kontrol ettirmek isterseniz modül ödevlerinde olduğu gibi Alfa Almanca sisteminden gönderin. Aynı çalışmayı iki kez göndermeyin.' },
     { baslik: 'Kendi kendinize konuşun', metin: 'Her çalışma gününde birkaç dakika sesli okuyun ve öğrendiğiniz cümleleri kendinizle ilgili söyleyin. Bunu göndermeniz gerekmez. Karşılıklı konuşmanın yerini tutmaz, ona hazırlar.' }
   ],
   yaziIpucu: 'Metni yazın ya da okunaklı bir fotoğrafını ekleyin.',
@@ -3168,7 +3309,74 @@ function calismaGunuSayisi_(p, ilk, son) {
   return sayi;
 }
 function calismaGunu_(p, gun) {
+  const dk = gunSuresi_(p, gun);
+  if (dk !== null) return dk > 0;
   return p.calismaGunleri.length ? p.calismaGunleri.indexOf(gunAdi_(gun).toLowerCase()) !== -1 : new Date(gun).getUTCDay() % 6 !== 0;
+}
+function takvimTarihi_(t) { return typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t) && !isNaN(Date.parse(t)) && new Date(t).toISOString().slice(0, 10) === t; }
+function takvimNet_(dk) { return dk === 30 ? 25 : dk - 5 * Math.round(dk / 60) - (dk === 60 ? 5 : 5 * Math.round(dk / 40)); }
+function takvimOku_(x) {
+  try {
+    const t = typeof x === 'string' ? JSON.parse(x) : x;
+    const sure = l => Array.isArray(l) && l.every(dk => dk === 0 || TAKVIM_SURELERI.indexOf(dk) !== -1);
+    if (!t || t.v !== 1 || !takvimTarihi_(t.ilk)) return null;
+    const gunler = {}, tarihler = Object.keys(t.gunler || {}).sort();
+    if (tarihler.length > EN_COK_TARIH || !tarihler.every(takvimTarihi_) || !sure(tarihler.map(g => t.gunler[g]))) return null;
+    tarihler.forEach(g => { gunler[g] = t.gunler[g]; });
+    const y = { v: 1, ilk: t.ilk, tur: t.tur };
+    if (t.tur === 'hafta') {
+      if (!sure(t.hafta) || t.hafta.length !== 7) return null;
+      y.hafta = t.hafta.slice();
+    } else if (t.tur === 'dongu') {
+      if (!t.dongu || !takvimTarihi_(t.dongu.bas) || !sure(t.dongu.dk) || t.dongu.dk.length < 2 || t.dongu.dk.length > EN_UZUN_DONGU) return null;
+      y.dongu = { bas: t.dongu.bas, dk: t.dongu.dk.slice() };
+    } else if (t.tur !== 'tarih') return null;
+    if (tarihler.length) y.gunler = gunler;
+    if (!takvimOrnegi_(y).some(Boolean)) return null;
+    const once = t.once && takvimOku_({ ...t.once, once: null });
+    if (once) y.once = once;
+    return y;
+  } catch (hata) { return null; }
+}
+function takvimFarki_(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); }
+function takvimIleri_(t, n) { return new Date(Date.parse(t) + n * 864e5).toISOString().slice(0, 10); }
+function takvimOrnegi_(t) {
+  if (t.tur !== 'tarih') return t.hafta || t.dongu.dk;
+  const l = Object.keys(t.gunler || {}).sort(), ilk = l.filter(g => t.gunler[g])[0], son = l[l.length - 1];
+  if (!ilk) return [];
+  const n = 7 * Math.max(1, Math.ceil((takvimFarki_(ilk, son) + 1) / 7));
+  return Array.from({ length: n }, (_, i) => t.gunler[takvimIleri_(son, i - n + 1)] || 0);
+}
+function takvimGecerli_(t, gun) { return !t ? null : gun >= t.ilk ? t : takvimGecerli_(t.once, gun); }
+function takvimSuresi_(t, gun) {
+  if (t.gunler && t.gunler[gun] !== undefined) return t.gunler[gun];
+  if (t.tur === 'hafta') return t.hafta[(new Date(gun).getUTCDay() + 6) % 7];
+  const ornek = takvimOrnegi_(t), n = ornek.length;
+  if (t.tur === 'dongu') return ornek[(takvimFarki_(t.dongu.bas, gun) % n + n) % n];
+  const son = Object.keys(t.gunler).sort().pop();
+  return gun > son ? ornek[(takvimFarki_(son, gun) - 1) % n] : 0;
+}
+function gunSuresi_(p, gun) {
+  const t = takvimGecerli_(p.takvim, gun);
+  return t ? takvimSuresi_(t, gun) : null;
+}
+function gunleriBelli_(p, gun) { return (p.calismaGunleri || []).length > 0 || !!takvimGecerli_(p.takvim, gun); }
+function takvimYazisi_(t) {
+  const adlar = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'], sure = dk => dk ? dk + ' dakika' : 'çalışma yok', ek = Object.keys(t.gunler || {}).length;
+  if (t.tur === 'hafta') {
+    return t.hafta.filter((x, i, l) => x && l.indexOf(x) === i).map(dk => adlar.filter((_, i) => t.hafta[i] === dk).join(', ') + ': ' + dk + ' dakika').join('. ') + (ek ? '. ' + ek + ' gün ayrıca düzenlendi' : '');
+  }
+  if (t.tur === 'dongu') return t.dongu.dk.length + ' günde bir tekrarlanan düzen (' + (t.dongu.dk.length > 14 ? t.dongu.dk.filter(Boolean).length + ' çalışma günü' : t.dongu.dk.map(sure).join(', ')) + ')' + (ek ? '. ' + ek + ' gün ayrıca düzenlendi' : '');
+  const l = Object.keys(t.gunler).filter(g => t.gunler[g]);
+  return 'Seçtiğiniz ' + l.length + ' tarihte çalışırsınız';
+}
+function takvimKodu_(t) {
+  if (t.tur === 'tarih') {
+    const l = Object.keys(t.gunler).sort(), n = takvimFarki_(l[0], l[l.length - 1]) + 1;
+    return 'T' + [l[0]].concat(Array.from({ length: n }, (_, i) => t.gunler[takvimIleri_(l[0], i)] || 0)).join('.');
+  }
+  const ek = Object.keys(t.gunler || {}).sort().map(g => '+' + g + '=' + t.gunler[g]).join('');
+  return (t.tur === 'hafta' ? 'H' + t.hafta.join('.') : 'D' + [t.dongu.bas].concat(t.dongu.dk).join('.')) + ek;
 }
 function gunAdi_(tarih) {
   return ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'][new Date(tarih).getUTCDay()];
@@ -4056,6 +4264,41 @@ function molaFormu() {
   hata, dugme);
 }
 
+/** Çalışma düzeni isteği de soru olarak gider, program öğretmen onaylayınca değişir. Metin ve denetim: DuzenSecimi.js */
+let duzenUlasti = false;
+function duzenFormu() {
+  const program = durum.program.no, kayit = metinAc(KOD, program, 'duzen');
+  yazilanlar.add(kayit);
+  let eski = {};
+  try { eski = JSON.parse(kayit.veri.metin) || {}; } catch { /* Taslak yok. */ }
+  const onerilen = duzenIlkGunu(durum.program.haftalar, bugun()), ilk = o('input', { type: 'date', min: bugun(), value: eski.t ? eski.t.ilk : onerilen });
+  let t = eski.t || yeniDuzen('hafta', onerilen);
+  const not = o('textarea', { rows: 3, maxLength: DUZEN_NOT_SINIRI, value: eski.not || '' });
+  const hata = o('span', { className: 'hata', role: 'alert' }), dugme = o('button', { className: 'dugme' }, DUZEN_METNI.dugme);
+  const ulasti = o('p', { className: 'kutu', hidden: !duzenUlasti }, DUZEN_METNI.ulasti);
+  const sakla = () => { hata.textContent = ''; ulasti.hidden = !(duzenUlasti = false); kayit.yaz(JSON.stringify({ t, not: not.value }), false); };
+  const secim = duzenSecimi({ t, ilk: () => ilk.value || onerilen, sabit: false, degis: yeni => { t = yeni; sakla(); } });
+  ilk.addEventListener('change', () => { if (ilk.value) { t = { ...t, ilk: ilk.value }; secim.koy(t); sakla(); } });
+  not.addEventListener('input', sakla);
+  return o('form', { noValidate: true,
+    onsubmit: async olay => {
+      olay.preventDefault();
+      const no = kayit.veri.no;
+      hata.textContent = duzenHatasi(t, bugun(), not.value);
+      if (hata.textContent) return hata.scrollIntoView({ block: 'center' });
+      if (await kaydet('teslimEt', { program, no, tur: 'soru', gorev: '', metin: duzenIstegi(t, not.value), dosyalar: [] }, DUZEN_METNI.ulasti, dugme, DUZEN_METNI.gonderilemedi)) {
+        duzenUlasti = true;
+        kayit.temizle(no);
+        ciz();
+      }
+    } },
+  ulasti, o('p', {}, DUZEN_METNI.istekAciklama),
+  o('label', { className: 'soru' }, o('b', {}, DUZEN_METNI.ilk), o('span', { className: 'ipucu' }, DUZEN_METNI.ilkIpucu), ilk),
+  secim,
+  o('label', { className: 'soru' }, o('b', {}, DUZEN_METNI.not), o('span', { className: 'ipucu' }, DUZEN_METNI.notIpucu), not),
+  hata, dugme);
+}
+
 // ---------------- Sayfa ----------------
 const whatsapp = yazi => WHATSAPP && o('p', {}, o('a', { className: 'whatsapp', href: WHATSAPP, target: '_blank', rel: 'noopener' }, yazi));
 const mesajKarti = (...ic) => o('section', { className: 'kart bugun', id: 'bugun', tabIndex: -1 }, ...ic);
@@ -4066,7 +4309,7 @@ const kullanim = genel => o('ul', {},
     'Yazı ödevini önce elle yazın' + (genel ? '. ' : ', çünkü sınavda da çoğunlukla elle yazılır. ') + 'Sonra fotoğrafını ekleyin veya metni bu sayfaya yazıp gönderin.'].map(x => o('li', {}, x)));
 
 const kurallar = p => o('ul', {},
-  ['Haftada ' + p.gun + ' gün çalışırsınız' + (p.calismaGunleri.length ? ': ' + p.calismaGunleri.map(buyuk).join(', ') + '. Günleri sırayla yapın. Bir gün yetişmezse sonraki çalışma gününüzde devam edin.' : '. Günleri sırayla yapın. Bir gün yetişmezse ertesi gün devam edin.'),
+  [takvimGecerli_(p.takvim, bugun()) ? 'Çalışma düzeniniz: ' + takvimYazisi_(takvimGecerli_(p.takvim, bugun())) + '. Günleri sırayla yapın. Bir gün yetişmezse sonraki çalışma gününüzde devam edin.' : 'Haftada ' + p.gun + ' gün çalışırsınız' + (p.calismaGunleri.length ? ': ' + p.calismaGunleri.map(buyuk).join(', ') + '. Günleri sırayla yapın. Bir gün yetişmezse sonraki çalışma gününüzde devam edin.' : '. Günleri sırayla yapın. Bir gün yetişmezse ertesi gün devam edin.'),
     p.yol === 'genel' ? 'Haftanın bütün günlerini tamamlayınca sıradaki kitapçığınızı işaretlerinize göre hazırlarım. Bu yüzden her günü buraya işaretleyin.'
       : 'Haftanın bütün günlerini tamamlayınca sıradaki kitapçığınızı işaretlerinize ve puanlarınıza göre hazırlarım. Bu yüzden her günü ve her test puanını buraya yazın.',
     p.yol !== 'genel' && 'Mini testleri ve denemeleri tek oturumda çözün. Günlük sürenizi aşan testler için kitapçıktaki süreyi önceden ayırın.',
@@ -4254,13 +4497,14 @@ function panelYaz(p,acik,simdi,h,yer) {
     o('p',{className:'ustetiket'},beceriler[0].sonuclar.map(x=>x.ad).join(' → ')),
     beceriler.map(b=>satirYaz(b.ad,b.sonuclar.map(x=>'%'+x.oran).join(' → ')))
   ]);
-  bolum('profil',[durum.hitap,p?.ad,p?.gun,p?.dakika,p?.calismaGunleri,p?.sinav,p?.yol],()=>[
+  const duzen = p && takvimGecerli_(p.takvim,bugun()), yeniDuzen = p?.takvim && p.takvim.ilk > bugun();
+  bolum('profil',[durum.hitap,p?.ad,p?.gun,p?.dakika,p?.calismaGunleri,p?.takvim,p?.sinav,p?.yol],()=>[
     o('h3',{},'Program bilgileriniz'),satirYaz('Hitap',durum.hitap),
     p && [satirYaz('Program',p.ad),satirYaz('Çalışma türü',YOL_ADLARI[p.yol]),
-      satirYaz('Haftalık',p.gun+' gün'),p.dakika>0 && (p.yol==='sinav' ? [satirYaz('Günlük sınav hazırlığı',p.dakika+' dakika'),o('p',{},'Bu süre yalnız sınav çalışmaları içindir. Sürenizi kalıcı olarak değiştirmek için bana yazın.')] : [satirYaz('Günlük kitapçık',p.dakika+' dakika'),
+      duzen ? satirYaz('Çalışma düzeniniz',takvimYazisi_(duzen)) : satirYaz('Haftalık',p.gun+' gün'),yeniDuzen && satirYaz(tarih(p.takvim.ilk)+' gününden sonra',takvimYazisi_(p.takvim)),p.dakika>0 && (p.yol==='sinav' ? [satirYaz('Günlük sınav hazırlığı',p.dakika+' dakika'),o('p',{},'Bu süre yalnız sınav çalışmaları içindir. Sürenizi kalıcı olarak değiştirmek için bana yazın.')] : [satirYaz('Günlük kitapçık',p.dakika+' dakika'),
       o('p',{},'Bu süreye canlı ders, ders kaydı veya kitapçık dışında izlediğiniz videolar dahil değildir.'),
       o('p',{},'Örneğin 4 saatin 1 saati derse, 1 saati videoya gidiyorsa kitapçık için 120 dakika kalır. Toplam süreyi seçtiyseniz aşağıdan bana yazın. Yalnızca kitapçığa ayırabileceğiniz süreyi belirtin.')]),
-      p.calismaGunleri.length>0 && satirYaz('Günler',p.calismaGunleri.map(buyuk).join(', ')),p.sinav && satirYaz('Sınav',tarih(p.sinav,true))],
+      !duzen && p.calismaGunleri.length>0 && satirYaz('Günler',p.calismaGunleri.map(buyuk).join(', ')),p.sinav && satirYaz('Sınav',tarih(p.sinav,true))],
     whatsapp('Değişiklik için bana yazın')
   ]);
 }
@@ -4419,7 +4663,8 @@ function istenenCalisma(h, x) {
   const liste = h.teslimler.filter(t => t.tur === x.tur && (!yazi || (t.gorev || '') === x.gorev)), etiket = gonderimDurumu(anahtar, liste, x.tur);
   return o('li', { className: x.gonderildi ? 'ok' : '' }, acilir(anahtar, [
     o('span', { className: 'nokta' + (x.gonderildi ? ' ok' : ''), 'aria-hidden': 'true' }, x.gonderildi && resim(simge('tik'))),
-    o('span', { className: 'yazi' }, o('b', {}, x.baslik), o('br'), o('span', { className: 'soluk' }, GONDERIM.yer(x)), o('br'),
+    o('span', { className: 'yazi' }, o('b', {}, x.baslik), o('br'), o('strong', {}, GONDERIM.yer(x)), o('br'),
+      GONDERIM.yerIpucu(x) && o('span', { className: 'soluk' }, GONDERIM.yerIpucu(x), o('br')),
       o('span', { className: 'etiket' + (etiket ? '' : ' eksik') }, etiket || GONDERIM.bekliyor))],
   gonderilenler(liste, x.tur),
   yazi ? metinFormu({ anahtar, gorev: x.gorev, tur: 'yazı', hafta: h.no, etiket: liste.length ? 'Yeniden gönderin' : 'Yazınız', ipucu: GONDERIM.yaziIpucu, satir: 7, sinir: METIN_SINIRI, fotograf: true, dugmeYazisi: 'Yazıyı gönder', sonuc: 'Yazınız gönderildi. Düzeltmesini bu sayfada görürsünüz.' })
@@ -4443,6 +4688,7 @@ function gonderBolumu(h) {
         acilir('soru', [resim(simge('soru')), o('span', { className: 'yazi' }, o('b', {}, 'Soru sorun')), soru && o('span', { className: 'etiket' }, soru)],
           metinFormu({ anahtar: 'soru', tur: 'soru', etiket: 'Sorunuz', ipucu: GONDERIM.soruIpucu, satir: 4, sinir: 1000, dugmeYazisi: 'Soruyu gönder', sonuc: 'Sorunuz gönderildi. Cevabı bu sayfada görürsünüz.' }), gonderilenler(durum.sorular, 'soru')),
         durum.program && acilir('mola', [resim(simge('takvim')), o('span', { className: 'yazi' }, o('b', {}, MOLA_METNI.baslik))], molaFormu()),
+        durum.program && durum.program.haftalik && acilir('duzen', [resim(simge('takvim')), o('span', { className: 'yazi' }, o('b', {}, DUZEN_METNI.baslik))], duzenFormu()),
         o('dl', {}, GONDERIM.diger.flatMap(x => [o('dt', {}, x.baslik), o('dd', {}, x.metin)])),
         whatsapp('WhatsApp\'tan bana yazın'))];
   });
@@ -4470,7 +4716,7 @@ function ciz() {
 
   bolum('bas', [durum.hitap, p && [p.ad, p.sinav, p.mola, p.kur, p.hedef]], () => [
     o('div', { className: 'isim' }, o('h1', { tabIndex: -1 }, 'Merhaba ' + durum.hitap),
-      p?.kur && o('span', { className: 'etiket' }, o('span', { className: 'gizli' }, 'Kurunuz: '), p.kur)),
+      p?.kur && o('span', { className: 'etiket' }, 'Kurunuz: ', p.kur)),
     p?.hedef && o('p', { className: 'hedefi' }, 'Hedefiniz: ' + p.hedef),
     p && o('p', { className: 'soluk' }, p.ad + (p.sinav ? ', sınavınız ' + tarih(p.sinav, true) : '')),
     p && p.mola && o('p', { className: 'not' }, 'Programınız molada. ' + tarih(p.mola.son) + ' tarihinden sonra kaldığınız yerden devam edin.')]);
@@ -4519,7 +4765,7 @@ function ciz() {
   bolum('geri', cevap, () => cevap && [o('h3', {}, 'Öğretmeninizin son cevabı'), o('p', { className: 'soluk' }, cevap.ad), o('p', { className: 'kutu cevap yazi' }, cevap.cevap)]);
   const deneme = p && denemeSonuclari_(p).slice(-1)[0];
   bolum('sonuc', deneme, () => deneme && [o('h3', {}, deneme.hafta ? deneme.ad + ' sonucunuz' : 'Başlangıç denemenizin sonucu'), puanCubuklari(deneme)]);
-  bolum('bilgi', [p && p.haftalik && [p.gun, p.calismaGunleri, p.yol]], () => [
+  bolum('bilgi', [p && p.haftalik && [p.gun, p.calismaGunleri, p.takvim, p.yol]], () => [
     acilir('kullanim', [resim(simge('kitap')), o('span', { className: 'yazi' }, o('b', {}, 'Kitapçığı nasıl kullanacaksınız?'))], kullanim(p && p.yol === 'genel')),
     p && p.haftalik && acilir('kurallar', [resim(simge('bilgi')), o('span', { className: 'yazi' }, o('b', {}, 'Programınız nasıl işliyor?'))], kurallar(p)),
     acilir('eposta', [resim(simge('zarf')), o('span', { className: 'yazi' }, o('b', {}, 'E-postalarımı göremiyorsanız'))], o('p', {}, "E-postalarım metehan.alfademy@gmail.com adresinden gelir. Göremezseniz spam klasörüne bakın ve \"Spam değil\" seçeneğine dokunun."))]);
