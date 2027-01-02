@@ -151,7 +151,10 @@
   .duzen-ay-ustu button { width: 48px; font-size: 1.3em; }
   .duzen-ay { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 8px; text-align: center; } .duzen-ay > b { font-size: .8em; }
   .duzen-ay button span, .duzen-ay button small { display: block; line-height: 1.25; } .duzen-ay button small { font-size: 12px; letter-spacing: -.02em; white-space: nowrap; }
-  .duzen-ay button[data-calisma=true] { border: 2px solid var(--ana, #0b5d4e); font-weight: 700; } .duzen-ay button:disabled { opacity: .45; cursor: default; }
+  .duzen-ay button[data-calisma=true], .duzen-firca button[aria-pressed=true] { border-color: var(--dolu, #1f7a6d); background: var(--dolu, #1f7a6d); color: #fff; font-weight: 700; }
+  .duzen-adim { display: block; margin-top: 18px; } .duzen-firca { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .duzen-firca button { padding: 8px 14px; }
+  .duzen-secimi .duzen-gun-adi { min-height: 44px; border-color: transparent; background: none; font-size: .8em; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; } .duzen-ay button:disabled { opacity: .45; cursor: default; }
+  .duzen-secimi [role=status] { margin-top: 12px; }
 
   fieldset > p, .soru > p { margin-top: 10px; }
   #konular .secenek { max-width:100%; overflow-wrap:anywhere }
@@ -267,6 +270,7 @@
         </label>
         <input type="date" id="baslangic">
       </div>
+      <fieldset id="duzenSorusu"><legend>Çalışma düzeniniz nasıl?</legend><div class="secenekler"></div></fieldset>
       <fieldset data-alan="dakika"><legend id="sureSorusu">Her çalışma gününde kitapçığa ne kadar zaman ayırabilirsiniz?</legend>
         <p id="modulHesabi">Yalnızca <b>kitapçık için ayıracağınız süreyi</b> seçin. Canlı dersleri, ders kayıtlarını ve kitapçık dışında izlediğiniz videoları bu süreye eklemeyin.</p>
         <p id="sinavAciklama" hidden>Yalnızca sınav kitapçığındaki görevler ve denemeler için ayıracağınız süreyi seçin. Diğer derslerinizi bu süreye eklemeyin.</p>
@@ -274,7 +278,7 @@
         <div class="secenekler"></div>
         <p id="kalanSure" aria-live="polite"></p>
       </fieldset>
-      <fieldset data-alan="gun"><legend>Hangi günler çalışacaksınız? <span class="ipucu">Düzeniniz değişiyorsa günleri takvimden tek tek seçebilirsiniz. Sabit düzende en az 2 gün seçin.</span></legend>
+      <fieldset data-alan="gun"><legend>Hangi günler çalışacaksınız? <span class="ipucu" id="gunIpucu">En az 2 gün seçin.</span></legend>
         <div id="duzen"></div><input type="hidden" id="duzenVeri" autocomplete="off">
         <div id="sabitGunler"><p class="ipucu">Çalışacağınız günler</p><div class="gunler"></div>
         <div class="tek"></div></div>
@@ -562,23 +566,23 @@ function basvuruDuzeni_(b, bugun) {
   const butce = takvimButcesi_(t);
   return { ...b, takvim: t, dakika: butce[0], gun: butce[1], gunler: [] };
 }
-// Çalışma düzeni seçimi: her güne ayrı süre, vardiya döngüsü ya da tek tek tarihler. Başvuru formu ve öğrenci sayfası birlikte kullanır.
+// Çalışma düzeni seçimi. Başvuru formu yalnız takvimi, öğrenci sayfası haftalık süreleri de gösterir. Vardiya döngüsünü yalnız öğretmen masaüstünden girer.
 // Hesap ve denetim Sunucu/CalismaTakvimi.gs içindedir. Masaüstündeki karşılığı: Masaustu/src/Duzen.tsx.
 const DUZEN_GUNLERI = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
 
 const DUZEN_METNI = {
   soru: 'Çalışma düzeniniz nasıl?',
   sabit: 'Her çalışma günü aynı süre',
-  turler: { hafta: 'Günlerin süresi farklı', dongu: 'Tekrarlayan vardiya döngüsü', tarih: 'Günleri tek tek seçmek istiyorum' },
+  kendim: 'Günlerimi kendim seçeyim',
+  turler: { hafta: 'Günlerin süresi farklı', tarih: 'Günlerimi kendim seçeyim' },
   yok: 'Çalışma yok',
   aciklama: 'Derslerden sonra kitapçığa kalan süreyi seçin.',
-  dongu: 'Kaç günde bir tekrarlanıyor?',
-  donguIpucu: '2 ile 56 gün arasında. Örneğin nöbetiniz üç günde birse 3 yazın.',
-  donguBas: 'Döngünün ilk günü',
-  donguGunu: 'gün',
-  firca: 'Seçeceğiniz gün için kitapçık süresi',
-  tarih: 'Kitapçık için süre seçip istediğiniz tarihlere dokunun. Her tarih bağımsızdır. Süreyi değiştirmek için yeni süreyle aynı güne dokunun. Aynı süreyle tekrar dokunursanız gün silinir. Son tarihten sonrası için program süresi tahminidir. Yeni tarihleri sonradan ekleyebilirsiniz.',
-  tek: 'Tek bir günün süresi farklıysa süreyi seçip o güne dokunun. Nöbet ertesi günü kısaltmak için de bunu kullanabilirsiniz. Yeniden dokununca düzeninize döner.',
+  firca: '1. Kitapçık için süre seçin',
+  dokun: '2. Çalışacağınız günlere dokunun',
+  dokunTek: '2. Değişecek güne dokunun',
+  tarih: 'Silmek için aynı güne yeniden dokunun. Her hafta aynı gün çalışıyorsanız üstteki gün adına dokunun.',
+  sonra: 'Sonraki ayları daha sonra da ekleyebilirsiniz.',
+  tek: 'Yalnız bir günün süresi farklı olacaksa kullanın. Yeniden dokununca gün eski süresine döner.',
   bos: 'En az bir çalışma günü seçin.',
   // Öğrencinin programı sürerken gönderdiği istek
   baslik: 'Çalışma düzeninizi değiştirin',
@@ -595,7 +599,7 @@ const DUZEN_METNI = {
 const DUZEN_NOT_SINIRI = 300;
 
 const duzenTarihi = t => new Date(t + 'T00:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const yeniDuzen = (tur, ilk) => tur === 'hafta' ? { v: 1, ilk, tur, hafta: [60, 60, 60, 60, 60, 0, 0] } : tur === 'dongu' ? { v: 1, ilk, tur, dongu: { bas: ilk, dk: [0, 60, 60] } } : { v: 1, ilk, tur, gunler: {} };
+const yeniDuzen = (tur, ilk) => tur === 'hafta' ? { v: 1, ilk, tur, hafta: [60, 60, 60, 60, 60, 0, 0] } : { v: 1, ilk, tur, gunler: {} };
 
 /** Hazırlanmış son haftanın bittiği günün ertesi: sıradaki kitapçık en erken o gün başlar */
 const duzenIlkGunu = (haftalar, bugun) => {
@@ -615,8 +619,8 @@ const duzenHatasi = (t, bugun, not) => {
 const duzenIstegi = (t, not) => ['Çalışma düzenimi değiştirmenizi rica ediyorum.', 'İlk gün: ' + duzenTarihi(t.ilk), 'Düzen: ' + takvimYazisi_(t).replace('Seçtiğiniz ', '').replace('çalışırsınız', 'çalışma'),
   'Düzen kodu: ' + takvimKodu_(t), String(not || '').trim() && 'Not: ' + String(not).trim()].filter(Boolean).join('\n');
 
-/** t: seçili düzen ya da null (her gün aynı süre). sabit: null seçeneği sorulsun mu? degis(t): her değişiklikte çağrılır, t eksik olabilir. */
-function duzenSecimi({ t, ilk, sabit, degis }) {
+/** t: seçili düzen ya da null (kutu boş durur). yalnizTarih: düzen türü sorulmaz, yalnız takvim görünür. degis(t): her değişiklikte çağrılır, t eksik olabilir. */
+function duzenSecimi({ t, ilk, yalnizTarih, degis }) {
   const kap = document.createElement('div');
   kap.className = 'duzen-secimi';
   let d = t, ay = '', firca = 60;
@@ -625,9 +629,18 @@ function duzenSecimi({ t, ilk, sabit, degis }) {
   const sec = (anahtar, liste, deger, olunca) => { const s = ekle('select', { 'data-odak': anahtar }, ...liste.map(([x, yazi]) => ekle('option', { value: x }, yazi))); s.value = String(deger); s.onchange = () => olunca(s.value); return s; };
   const sureler = [0].concat(TAKVIM_SURELERI).map(x => [x, x ? x + ' dakika' : DUZEN_METNI.yok]);
   const etiket = (yazi, giris, ipucu) => ekle('label', {}, ekle('b', {}, yazi), ipucu && ekle('span', { className: 'ipucu' }, ipucu), giris);
-  const tarih = (anahtar, deger, olunca) => { const g = ekle('input', { type: 'date', value: deger, 'data-odak': anahtar }); g.onchange = () => g.value && olunca(g.value); return g; };
+  const sureYazisi = dk => !dk ? DUZEN_METNI.yok : dk === 30 ? '30 dakika' : String(dk / 60).replace('.', ',') + ' saat';
+  const sureDugmeleri = liste => ekle('div', { className: 'duzen-firca', role: 'group', 'aria-label': DUZEN_METNI.firca }, ...liste.map(dk => {
+    const b = ekle('button', { type: 'button', 'aria-pressed': String(dk === firca), 'data-odak': 'f' + dk }, sureYazisi(dk)); b.onclick = () => { firca = dk; ciz(); }; return b;
+  }));
   const sureListesi = (liste, ad, olunca) => ekle('div', { className: 'duzen-sureler' }, ...liste.map((dk, i) => etiket(ad(i), sec('s' + i, sureler, dk, x => olunca(liste.map((y, j) => j === i ? Number(x) : y))))));
 
+  /** Günlere seçili süreyi yazar. Hepsi zaten bu süredeyse siler. */
+  function isaretle(l) {
+    const ek = { ...d.gunler }, { gunler: _, ...kalan } = d, sil = l.every(g => ek[g] === firca);
+    l.forEach(g => { if (sil) delete ek[g]; else ek[g] = firca; });
+    yaz(d.tur === 'tarih' || Object.keys(ek).length ? { ...kalan, gunler: ek } : kalan);
+  }
   function takvim() {
     const gosterilen = ay || d.ilk.slice(0, 7), bas = gosterilen + '-01', gecerli = takvimOku_(d);
     const git = n => { const x = new Date(bas); x.setUTCMonth(x.getUTCMonth() + n); ay = x.toISOString().slice(0, 7); ciz(); };
@@ -635,34 +648,31 @@ function duzenSecimi({ t, ilk, sabit, degis }) {
     const gunler = Array.from({ length: 31 }, (_, i) => takvimIleri_(bas, i)).filter(g => g.startsWith(gosterilen)).map((g, i) => {
       const dk = d.tur === 'tarih' ? (d.gunler[g] || 0) : gecerli && g >= d.ilk ? takvimSuresi_(gecerli, g) : 0, ozel = (d.gunler || {})[g] !== undefined;
       const b = ekle('button', { type: 'button', disabled: g < d.ilk, 'data-odak': g, 'data-calisma': dk > 0, 'aria-label': new Date(g).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' }) + ', ' + (dk ? dk + ' dakika' : 'çalışma yok') + (ozel ? ', ayrıca seçildi' : '') },
-        ekle('span', {}, String(i + 1)), ekle('small', {}, dk ? dk + ' dk' : ozel ? 'yok' : ''));
+        ekle('span', {}, String(i + 1)), ekle('small', {}, dk ? (dk === 30 ? '30 dk' : String(dk / 60).replace('.', ',') + ' sa') : ozel ? 'yok' : ''));
       if (!i) b.style.gridColumnStart = (new Date(g).getUTCDay() + 6) % 7 + 1;
-      b.onclick = () => {
-        const ek = { ...d.gunler }, { gunler: _, ...kalan } = d;
-        if (ek[g] === firca) delete ek[g]; else ek[g] = firca;
-        yaz(d.tur === 'tarih' || Object.keys(ek).length ? { ...kalan, gunler: ek } : kalan);
-      };
+      b.onclick = () => isaretle([g]);
       return b;
     });
-    return [ekle('p', { className: 'ipucu' }, d.tur === 'tarih' ? DUZEN_METNI.tarih : DUZEN_METNI.tek),
-      etiket(DUZEN_METNI.firca, sec('firca', d.tur === 'tarih' ? sureler.slice(1) : sureler, firca, x => { firca = Number(x); })),
+    // Gün adı o ayın bütün o günlerini işaretler, hepsi zaten bu süredeyse siler
+    const adlar = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'].map((x, i) => {
+      if (d.tur !== 'tarih') return ekle('b', {}, x);
+      const l = gunler.filter(b => !b.disabled).map(b => b.dataset.odak).filter(g => (new Date(g).getUTCDay() + 6) % 7 === i);
+      const b = ekle('button', { type: 'button', className: 'duzen-gun-adi', disabled: !l.length, 'data-odak': 'ad' + i, 'aria-label': 'Bu ayın bütün ' + DUZEN_GUNLERI[i].toLocaleLowerCase('tr') + ' günleri' }, x);
+      b.onclick = () => isaretle(l);
+      return b;
+    });
+    return [ekle('b', { className: 'duzen-adim' }, DUZEN_METNI.firca), sureDugmeleri(d.tur === 'tarih' ? TAKVIM_SURELERI : [0].concat(TAKVIM_SURELERI)),
+      ekle('b', { className: 'duzen-adim' }, d.tur === 'tarih' ? DUZEN_METNI.dokun : DUZEN_METNI.dokunTek), ekle('p', { className: 'ipucu' }, d.tur === 'tarih' ? DUZEN_METNI.tarih : DUZEN_METNI.tek),
       ekle('div', { className: 'duzen-ay-ustu' }, ok('‹', 'Önceki ay', -1), ekle('b', { 'aria-live': 'polite' }, new Date(bas).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' })), ok('›', 'Sonraki ay', 1)),
-      ekle('div', { className: 'duzen-ay', role: 'group', 'aria-label': 'Aylık takvim' }, ...['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'].map(x => ekle('b', {}, x)), ...gunler)];
+      ekle('div', { className: 'duzen-ay', role: 'group', 'aria-label': 'Aylık takvim' }, ...adlar, ...gunler)];
   }
   function ciz() {
     const odak = kap.contains(document.activeElement) ? document.activeElement.dataset.odak : '';
-    const turler = (sabit ? [['', DUZEN_METNI.sabit]] : []).concat(Object.entries(DUZEN_METNI.turler));
-    const ic = [etiket(DUZEN_METNI.soru, sec('tur', turler, d ? d.tur : '', x => { ay = ''; if(x === 'tarih' && !firca) firca = 60; yaz(x ? yeniDuzen(x, d ? d.ilk : ilk()) : null); }))];
+    const ic = yalnizTarih ? [] : [etiket(DUZEN_METNI.soru, sec('tur', Object.entries(DUZEN_METNI.turler), d ? d.tur : '', x => { ay = ''; if(x === 'tarih' && !firca) firca = 60; yaz(yeniDuzen(x, d ? d.ilk : ilk())); }))];
     if (d) {
       if (d.tur !== 'tarih') ic.push(ekle('p', { className: 'ipucu' }, DUZEN_METNI.aciklama));
       if (d.tur === 'hafta') ic.push(sureListesi(d.hafta, i => DUZEN_GUNLERI[i], hafta => yaz({ ...d, hafta })));
-      if (d.tur === 'dongu') {
-        const sayi = ekle('input', { type: 'number', min: 2, max: 56, inputMode: 'numeric', value: d.dongu.dk.length, 'data-odak': 'uzunluk' });
-        sayi.onchange = () => { const n = Math.max(2, Math.min(56, Math.round(Number(sayi.value)) || 2)); yaz({ ...d, dongu: { ...d.dongu, dk: Array.from({ length: n }, (_, i) => d.dongu.dk[i] === undefined ? 60 : d.dongu.dk[i]) } }); };
-        ic.push(etiket(DUZEN_METNI.dongu, sayi, DUZEN_METNI.donguIpucu), etiket(DUZEN_METNI.donguBas, tarih('bas', d.dongu.bas, bas => yaz({ ...d, dongu: { ...d.dongu, bas } }))),
-          sureListesi(d.dongu.dk, i => i + 1 + '. ' + DUZEN_METNI.donguGunu, dk => yaz({ ...d, dongu: { ...d.dongu, dk } })));
-      }
-      ic.push(...takvim(), ekle('p', { role: 'status' }, takvimOku_(d) ? takvimYazisi_(d) + '.' : DUZEN_METNI.bos));
+      ic.push(...takvim(), ekle('p', { role: 'status' }, !takvimOku_(d) ? DUZEN_METNI.bos : d.tur === 'tarih' ? Object.keys(d.gunler).filter(g => g >= d.ilk && d.gunler[g]).length + ' gün seçtiniz. ' + DUZEN_METNI.sonra : takvimYazisi_(d) + '.'));
     }
     kap.replaceChildren(...ic);
     if (odak) { const e = kap.querySelector('[data-odak="' + odak + '"]'); if (e) e.focus({ preventScroll: true }); }
@@ -795,10 +805,25 @@ alan('gun').querySelector('.gunler').append(...SECENEKLER.gunler.map(g => {
   kutu.firstChild.setAttribute('aria-label', g);
   return kutu;
 }));
-// Güne özel süre, vardiya ya da tarih seçildiyse JSON olarak gizli alanda durur, taslakla birlikte saklanır
-const duzen = () => { try { return JSON.parse(bul('duzenVeri').value) || null; } catch { return null; } };
-const duzenKutusu = duzenSecimi({ t: null, ilk: () => bugun(), sabit: true, degis: t => { bul('duzenVeri').value = t ? JSON.stringify(t) : ''; guncelle(); } });
+// Öğrenci günlerini kendisi seçtiyse JSON olarak gizli alanda durur, taslakla birlikte saklanır. Eski taslaktaki başka düzen türleri artık sorulmaz.
+const duzen = () => { try { const t = JSON.parse(bul('duzenVeri').value); return t && t.tur === 'tarih' ? t : null; } catch { return null; } };
+const duzenKoy = t => { bul('duzenVeri').value = t ? JSON.stringify(t) : ''; };
+const duzenIlk = () => bul('baslangic').value > bugun() ? bul('baslangic').value : bugun();
+const duzenKutusu = duzenSecimi({ t: null, ilk: duzenIlk, yalnizTarih: true, degis: t => { duzenKoy(t); guncelle(); } });
 bul('duzen').append(duzenKutusu);
+/** Başlangıç değişince takvim o günden açılır. Başlangıçtan önceki seçimler saklanır, sayılmaz. */
+const duzenGonder = () => { const t = duzen(); return t && { ...t, gunler: Object.fromEntries(Object.entries(t.gunler || {}).filter(([g]) => g >= duzenIlk())) }; };
+let birakilanDuzen = null; // öğrenci seçenekler arasında gidip gelirse günleri kaybolmaz
+bul('duzenSorusu').querySelector('.secenekler').append(...[['sabit', DUZEN_METNI.sabit], ['tarih', DUZEN_METNI.kendim]].map(([deger, yazi]) => {
+  const kutu = secenek('radio', 'duzenTuru', deger, yazi);
+  kutu.firstChild.addEventListener('change', () => {
+    if (deger === 'sabit') birakilanDuzen = duzen();
+    duzenKoy(deger === 'sabit' ? null : { ...(birakilanDuzen || yeniDuzen('tarih', duzenIlk())), ilk: duzenIlk() });
+    duzenKutusu.koy(duzen());
+  });
+  return kutu;
+}));
+bul('baslangic').addEventListener('change', () => { const t = duzen(); if (t) { duzenKoy({ ...t, ilk: duzenIlk() }); duzenKutusu.koy(duzen()); } });
 alan('gun').querySelector('.tek').append(secenek('checkbox', 'gunler', DEGISIR, 'Günlerim haftadan haftaya değişiyor'));
 
 // Canlı ders: sol sütun hafta içi, sağ sütun hafta sonu. Sınırlar Türkiye saatidir. Almanya kışın 2, yazın 1 saat geridedir, fark bugüne göre hesaplanır. \u2060: aralık dar ekranda ortasından bölünmez.
@@ -841,7 +866,7 @@ const gunuDegisir = () => secilen('gunler').includes(DEGISIR);
 
 function oku() {
   const gunler = gunuDegisir() ? [] : secilen('gunler');
-  return basvuruDuzeni_({ takvim: duzen(),
+  return basvuruDuzeni_({ takvim: duzenGonder(),
     no, surum: "2026-12-26-3", web: bul('web').value, ad: adDuzenle(bul('ad').value), hitap: secilen('hitap')[0] || '', eposta: bul('eposta').value, whatsapp: numaraDuzelt(bul('whatsapp').value),
     kur: secilen('kur')[0] || '', modul: sayi('modul'), kurum: sinavli() ? secilen('kurum')[0] || '' : '', tarih: sinavli() ? bul('tarih').value : '',
     hedef: secilen('hedef')[0] || '', hazirlik: secilen('hazirlik')[0] || '', dakika: sayi('dakika'), gunler, gun: gunuDegisir() ? sayi('gun') : gunler.length || null, canli: saltSinav() ? [] : secilen('canli'), zor: secilen('zor'),
@@ -1081,7 +1106,7 @@ function ilkHatayaGit() {
   const n = Number(kutu.closest('[data-adim]').dataset.adim);
   if (n !== adim) adimaGit(n);
   kutu.scrollIntoView({ block: 'center' });
-  const odak = kutu.querySelector(duzen() && kutu.dataset.alan === 'gun' ? 'select' : 'input:not([type=hidden]), textarea');
+  const odak = kutu.querySelector(duzen() && kutu.dataset.alan === 'gun' ? '.duzen-ay [data-calisma]:enabled' : 'input:not([type=hidden]), textarea');
   odak.focus({ preventScroll: true });
 }
 
@@ -1109,7 +1134,8 @@ function sureMetni(d) {
 const sinavSuresi = () => secilen('hazirlik')[0] === 'Yalnız sınav';
 function netHesap() {
   const sinav = sinavSuresi();
-  alan('dakika').hidden = !!duzen();
+  alan('dakika').hidden = bul('gunIpucu').hidden = !!duzen();
+  document.querySelectorAll('input[name=duzenTuru]').forEach(x => { x.checked = x.value === (duzen() ? 'tarih' : 'sabit'); });
   bul('modulHesabi').hidden = sinav;
   bul('sinavAciklama').hidden = !sinav;
   bul('sureSorusu').textContent = sinav ? 'Her çalışma gününde sınav kitapçığına ne kadar zaman ayırabilirsiniz?' : 'Her çalışma gününde kitapçığa ne kadar zaman ayırabilirsiniz?';
