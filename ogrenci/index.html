@@ -599,6 +599,38 @@
     html{scroll-padding-bottom:130px}
   }
   @media(max-height:480px){#sekmeler{position:static}}
+  /* SEKME-02: başlık, gezinme ve içerik aynı eksende */
+  #sayfa[data-alan] {max-width:900px;margin-inline:auto}
+  #sayfa[data-alan="1"] {max-width:1100px}
+  #sayfa[data-alan]:not([data-alan="1"]) .duzen {grid-template-columns:minmax(0,1fr);max-width:none;gap:20px}
+  #sayfa #sekmeler button {display:flex;align-items:center;justify-content:center}
+  #sayfa #sekmeler button svg {flex:none}
+  #sayfa #sekmeler button:not([aria-current]):hover {background:var(--ince)}
+  #sayfa .yolsutunu,#sayfa .yanlar {gap:18px}
+  #ust:has(>#siradaki:only-child:empty),#sayfa #ust:empty {display:none}
+  #sayfa .yanlar > .kart:not(:empty),#sayfa #gonder:not(:empty) {border:1px solid var(--cizgi);padding:clamp(12px,2vw,22px);border-radius:16px}
+  #sayfa .gunic .isler li {padding-block:10px;row-gap:6px}
+  #sayfa .gunic .isler li .duz {align-self:start}
+  #sayfa .gunic .isler li.sirada {background:color-mix(in srgb,var(--acik) 65%,var(--kart))}
+  #sayfa .gunic .isler li label {line-height:1.55}
+  #sayfa .duzen :is(input,textarea,select) {max-width:100%}
+  @media(min-width:600px) and (max-width:899px){
+    #sayfa #sekmeler button {flex-direction:column;gap:4px}
+  }
+  @media(min-width:900px){
+    #sayfa #sekmeler {border:1px solid var(--cizgi);padding:5px;border-radius:16px;margin-top:22px}
+    #sayfa #sekmeler button {gap:9px;font-size:16px;min-height:50px}
+    #sayfa .duzen {gap:32px}
+    #sayfa #ozet {line-height:1.32}
+  }
+  @media(max-width:599px){
+    #sayfa #sekmeler {box-shadow:0 -4px 14px #0001}
+    #sayfa .gunic .isler li {display:flex;flex-wrap:wrap}
+    #sayfa .gunic .isler li label {width:100%}
+    #sayfa .gunic .isler li .duz {margin-inline-start:30px}
+  }
+
+
 </style>
 </head>
 <body>
