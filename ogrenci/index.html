@@ -570,6 +570,35 @@
   html { scroll-padding: 76px 0 100px; }
   @media (min-width: 900px) { html { scroll-padding-bottom: 24px; } }
   #inceleme { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--cizgi); }
+
+  /* Aynı form ve kartlar korunur. Yalnız etkin alan görünür. */
+  #sayfa:not([data-alan="1"]):not([data-alan="2"]) #yol,
+  #sayfa:not([data-alan="0"]) :is(#ozet,#devam,#kontroller,#geri,#rehber),
+  #sayfa:not([data-alan="1"]) :is(#takvim,#dersler,#kapalihafta),
+  #sayfa:not([data-alan="3"]) :is(#gelisimim,#gecmisim,#kazanim),
+  #sayfa:not([data-alan="4"]) #ayarlarim,
+  #sayfa:not([data-alan="2"]) #gonder,
+  #sayfa[data-alan="0"] .yol:has(>li.bugun) > li:not(.bugun),
+  #sayfa[data-alan="2"] :is(.yanlar,#gunler,#ust),
+  #sayfa:is([data-alan="3"],[data-alan="4"]) .yolsutunu {display:none}
+  #sayfa:is([data-alan="2"],[data-alan="3"],[data-alan="4"]) .duzen {grid-template-columns:minmax(0,1fr);max-width:800px;margin:auto}
+  #sayfa:not(.odak) #sekmeler {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  #sekmeler button[aria-current] {background:var(--acik);color:var(--koyu);box-shadow:inset 0 -3px var(--vurgu);border-radius:9px}
+  #sekmeler button:focus-visible {outline:3px solid var(--vurgu);outline-offset:-3px}
+  @media(min-width:900px){
+    #sekmeler {position:static;padding:6px 0;border-top:0;border-bottom:1px solid var(--cizgi);margin-top:16px}
+    #sekmeler button {display:flex;align-items:center;justify-content:center;gap:9px;font-size:16px}
+  }
+  @media(max-width:599px){
+    #sayfa:not(.odak) #sekmeler {grid-template-columns:repeat(6,minmax(0,1fr))}
+    #sekmeler button,#sekmeler button:nth-child(n+4){display:flex;align-items:center;justify-content:center;grid-column:span 2;min-height:44px;gap:4px;padding:4px 0;font-size:14px}
+    #sekmeler button:nth-child(n+4){grid-column:span 3}
+    #sekmeler svg{display:none}
+    main.genis{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
+    #bildirim{bottom:calc(112px + env(safe-area-inset-bottom))}
+    html{scroll-padding-bottom:130px}
+  }
+  @media(max-height:480px){#sekmeler{position:static}}
 </style>
 </head>
 <body>
@@ -4884,12 +4913,14 @@ const gunTarihi = t => gunAdi_(t) + ', ' + tarih(t);
         o('button', { type: 'button', className: 'yan', onclick: () => { elleEsitleme = true; esitle(true); } }, 'İlerlemeyi eşitle')), al('gorunum', 'bilgi')))), nav);
   yerler.forEach(e => e.remove());
   for (const id of ['gonder', 'rehber', 'kazanim']) bul(id).tabIndex = -1;
-  nav.setAttribute('aria-label', 'Sayfa içi');
-  nav.replaceChildren(...[['Bugün', 'tik', () => { if (!kaydedici) { elle = yol.kapali = null; ciz(); } git(bul('bugun') || bul('ozet')); }],
-    ['Kelime', 'tekrar', () => bul('rehber').hidden ? bildir('Bugün için kelime tekrarınız yok.') : git(bul('rehber'))],
-    ['Konular', 'kitap', () => git(bul('kazanim'))],
-    ['Yazın', 'soru', () => { if (yol.kapali) { yol.kapali = null; ciz(); } satirAc('Soru sorun') || git(bul('gonder')); }],
-    ['Diğer', 'bilgi', () => git(bul('gelisimim'))]].map(([ad, s, is]) => o('button', { type: 'button', onclick: is }, resim(simge(s)), ad)));
+  nav.setAttribute('aria-label', 'Çalışma alanları');
+  sayfa.insertBefore(nav, bul('yol'));
+  sayfa.dataset.alan = '0';
+  nav.replaceChildren(...sekmeler.map((ad,i) => o('button', {
+    type:'button', onclick:()=>sekmeAc(i), ...(i===0 ? {'aria-current':'page'} : {})
+  }, resim(simge(['tik','takvim','kalem','hedef','bilgi'][i])), ad)));
+  const bos = o('p',{id:'alan-bos',className:'soluk',hidden:true});
+  sayfa.append(bos);
 }
 
 /**
@@ -4921,18 +4952,34 @@ function satirAc(ad) {
   if (!d) return false;
   const gun = d.closest('.yolgunu');
   if (gun) gun.open = true;
+  if (!gun) sekmeAc(2);
   d.open = true;
   d.scrollIntoView({ block: 'start' });
   d.querySelector('summary').focus({ preventScroll: true });
   return true;
 }
 
-/** Eski sekme numaraları sayfadaki yerlere gider: 0 bugün, 1 günler, 2 gönderimler, 3 gelişim, 4 ayarlar */
+// Alan değiştirirken formları yeniden kurma. Gün içindeki teslimler aynı kaydı kullanır.
+function alanDurumu() {
+  const i = Number(bul('sayfa').dataset.alan), bos = bul('alan-bos');
+  bos.hidden = !(i === 2 && bul('gonder').hidden || i === 1 && bul('gunler').hidden && !yol.kapali);
+  if (!bos.hidden) bos.textContent = i === 2 ? 'Bu hafta için gönderilecek bir çalışma bulunmuyor.' : 'Henüz açık bir çalışma haftanız yok.';
+}
 sekmeAc = i => {
+  if (kaydedici) return bildir('Önce kaydı bitirin.', true);
   odak(false);
-  const e = [bul('bugun') || bul('ozet'), bul('gunler'), bul('gonder'), bul('gelisimim'), bul('ayarlarim')][i];
-  if (i > 2) e.open = true;
-  e.scrollIntoView({ block: 'start' });
+  const sayfa = bul('sayfa'), nav = bul('sekmeler');
+  sayfa.dataset.alan = String(i);
+  [...nav.children].forEach((e,n) => n===i ? e.setAttribute('aria-current','page') : e.removeAttribute('aria-current'));
+  if (i === 0 && (elle || yol.kapali) || i === 2 && yol.kapali) {
+    elle = yol.kapali = null;
+    ciz();
+  }
+  if (i === 0) bul('gunler').querySelector('.bugun > details')?.setAttribute('open','');
+  if (i === 3) bul('gelisimim').open = true;
+  if (i === 4) bul('ayarlarim').open = true;
+  alanDurumu();
+  window.scrollTo(0,0);
 };
 
 gonderimeGit = (h, ad) => {
@@ -4941,6 +4988,7 @@ gonderimeGit = (h, ad) => {
   yol.kapali = null;
   odak(false);
   ciz();
+  sekmeAc(ad === 'Soru sorun' ? 2 : 1);
   satirAc(ad) || git(bul('gonder'));
 };
 
@@ -4968,7 +5016,7 @@ haftalariYaz = (p, simdi, h) => {
   if (d) d.closest('ol').scrollLeft = d.parentNode.offsetLeft - 16;
 };
 const KILIT = '<svg class="simge" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-const donus = () => o('button', { type: 'button', className: 'haftasec donus', onclick: () => { elle = yol.kapali = null; ciz(); git(bul('bugun') || bul('ozet')); } }, 'Bugüne dönün');
+const donus = () => o('button', { type: 'button', className: 'haftasec donus', onclick: () => { elle = yol.kapali = null; ciz(); sekmeAc(0); git(bul('bugun') || bul('ozet')); } }, 'Bugüne dönün');
 
 function kapaliHaftaYaz(p, h) {
   const x = p?.haftalar.find(x => x.no === yol.kapali && !x.acik);
@@ -5142,6 +5190,7 @@ ciz = () => {
   kapaliHaftaYaz(p, h);
   ozetCumlesi(p, acik, simdi, yer);
   takvimYaz(p, acik);
+  alanDurumu();
 };
 
 // Kodsuz ya da yarım kopyalanmış adreste PIN sorulmaz, doğru PIN de açmaz
