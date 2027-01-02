@@ -605,8 +605,6 @@
   @media(max-height:480px){#sekmeler{position:static}}
 
   /* SEKME-02: başlık, gezinme ve içerik aynı eksende */
-  #sayfa[data-alan] {max-width:900px;margin-inline:auto}
-  #sayfa[data-alan="1"] {max-width:1100px}
   #sayfa[data-alan]:not([data-alan="1"]) .duzen {grid-template-columns:minmax(0,1fr);max-width:none;gap:20px}
   #sayfa #sekmeler button {display:flex;align-items:center;justify-content:center}
   #sayfa #sekmeler button svg {flex:none}
@@ -635,6 +633,38 @@
     #sayfa .gunic .isler li .duz {margin-inline-start:30px}
   }
 
+
+  /* GENİŞLİK-01: bütün sekmeler aynı genişlikte. Masaüstünde ekranı doldurur, yazı ve düğmeler ekranla orantılı büyür. */
+  :root {--olcek:1}
+  @media(min-width:1440px){:root {--olcek:1.06}}
+  @media(min-width:1680px){:root {--olcek:1.14}}
+  @media(min-width:1900px){:root {--olcek:1.22}}
+  @media(min-width:2300px){:root {--olcek:1.42}}
+  @media(min-width:2800px){:root {--olcek:1.65}}
+  @media(min-width:3400px){:root {--olcek:1.9}}
+  @media(min-width:900px){
+    main.genis {max-width:none;padding-inline:clamp(32px,3vw,64px);zoom:var(--olcek)}
+    :root[data-yazi=buyuk] main.genis {zoom:calc(var(--olcek) * 1.18)}
+    .gun-bildir {zoom:var(--olcek);max-height:calc(94dvh / var(--olcek))}
+    #bildirim {zoom:var(--olcek)}
+    html {overflow-y:scroll}
+  }
+  /* Geniş ekranda satırlar uzamasın diye içerik iki sütuna ayrılır. Son satır (1fr) uzun sütunun boyunu alır, öbür sütun açılmaz. */
+  @media(min-width:1200px){
+    #sayfa[data-alan="0"] .gunic .gun:has(> .takvim07),
+    #sayfa[data-alan="2"] #gonder:has(> .istenenler):has(> .istege-bagli) {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-rows:repeat(20,auto) 1fr;column-gap:36px;align-items:start}
+    #sayfa[data-alan="2"] #gonder:has(> .istenenler):has(> .istege-bagli) {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
+    #sayfa[data-alan="0"] .gunic .gun:has(> .takvim07) > *, #sayfa[data-alan="2"] #gonder:has(> .istege-bagli) > * {grid-column:1;min-width:0}
+    #sayfa[data-alan="0"] .gunic .gun > .takvim07, #sayfa[data-alan="2"] #gonder:has(> .istenenler) > .istege-bagli {grid-column:2;grid-row:1 / -1;margin-top:0}
+    #sayfa[data-alan="2"] #gonder:has(> .istenenler) > .istege-bagli {border-top:0;padding-top:0}
+    #sayfa[data-alan="3"] .yanlar {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;column-gap:40px;align-items:start}
+    #sayfa[data-alan="3"] #gelisimim {grid-column:1;grid-row:1 / -1;border-top:0}
+    #sayfa[data-alan="3"] #kazanim {grid-column:2;grid-row:1}
+    #sayfa[data-alan="3"] #gecmisim {grid-column:2;grid-row:2;margin-top:0;border-top:0}
+    #sayfa[data-alan="4"] #ayarlarim > div {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr;column-gap:40px;align-items:start}
+    #sayfa[data-alan="4"] #ayarlarim > div > * {grid-column:2}
+    #sayfa[data-alan="4"] #ayarlarim > div > #profil {grid-column:1;grid-row:1 / -1}
+  }
 </style>
 </head>
 <body>
