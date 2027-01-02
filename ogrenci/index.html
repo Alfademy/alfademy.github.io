@@ -469,7 +469,7 @@
   .durak { position: absolute; left: 0; top: 12px; display: grid; place-items: center; width: 28px; height: 28px; border: 4px solid var(--cizgi); border-radius: 50%; background: var(--kart); color: var(--uyari); font-size: 14px; font-weight: 700; line-height: 1; }
   .durak .simge { width: 16px; height: 16px; stroke-width: 3.5; }
   .bitti > .durak { border-color: var(--dolu); background: var(--dolu); color: #fff; }
-  .yarim > .durak { border-color: var(--uyari); }
+  .yol .yarim > .durak { border-color: var(--uyari); }
   .bugun > .durak { border-color: var(--vurgu); box-shadow: 0 0 0 5px var(--acik); }
   .yol > .bugun { border-top: 0; }
   .yolgunu { scroll-margin-top: 76px; }
@@ -5112,10 +5112,16 @@ function gunleriYaz() {
     const durumu = tamam ? 'bitti' : g.aktarildi ? 'aktarildi' : i === simdiki ? 'bugun' : g.durum === 'tamamlayamadım' ? 'yarim' : 'sirada';
     const { n, kalan } = gunIsleri(h, i), a = g.ayrinti || {}, planli = yol.plan?.satirlar.find(s => s.ad === h.sira + '. hafta · Gün ' + gun)?.tarih;
     const t = tamam ? a.calismaGunu || a.tamamlandi : planli, eksik = gonderimler.filter(x => gunYeri(x) === gun && !x.gonderildi).length;
-    const is = (kalan < n && kalan ? kalan + ' iş kaldı' : n + ' iş') + (g.dk > 0 && !g.oturum?.bol ? ', yaklaşık ' + g.dk + ' dk' : '');
-    const alt = { bitti: 'Bitti', aktarildi: g.aktarildi + '. haftaya geçti', bugun: (g.durum ? 'Yarım kaldı, ' : 'Sıradaki, ') + is, yarim: 'Yarım kaldı, ' + is, sirada: 'Sırada, ' + is }[durumu] + (eksik ? ', ' + eksik + ' gönderim var' : '');
+    // Sıradaki gün aynı zamanda yarım olabilir. Öne çıkarma kayıt durumunu örtmesin.
+    const yarim = !tamam && !g.aktarildi && g.durum === 'tamamlayamadım';
+    const sinif = durumu === 'bugun' && yarim ? 'bugun yarim' : durumu;
+    const adet = n && !kalan ? 'Tüm işler işaretli, günü onaylayın' :
+      kalan < n || yarim ? kalan + ' iş kaldı' : n + ' iş';
+    const is = adet + (g.dk > 0 && !g.oturum?.bol && kalan === n && !yarim ? ', yaklaşık ' + g.dk + ' dk' : '');
+    const alt = (yarim ? 'Yarım kaldı' + (bekliyor ? '' : ' · Kaydedildi') + ' · ' + is :
+      { bitti: 'Bitti', aktarildi: g.aktarildi + '. haftaya geçti', bugun: 'Sıradaki, ' + is, sirada: 'Sırada, ' + is }[durumu]) + (eksik ? ', ' + eksik + ' gönderim var' : '');
     const li = bul('yol-li-' + gun), durak = li.firstChild;
-    if (li.className !== durumu) { li.className = durumu; durak.replaceChildren(...durumu === 'bitti' ? [resim(simge('tik'))] : durumu === 'yarim' ? ['!'] : []); }
+    if (li.className !== sinif) { li.className = sinif; durak.replaceChildren(...durumu === 'bitti' ? [resim(simge('tik'))] : yarim ? ['!'] : []); }
     bolum('yol-ozet-' + gun, [g.ad, t, alt, bekliyor, tamam && g.testler.some(x => !x.sonuc)], () => [
       o('span', { className: 'yazi' }, o('b', {}, 'Gün ' + gun), t && o('span', { className: 'gunu' }, ' ' + gunTarihi(t)), o('span', { className: 'konusu' }, g.ad), o('span', { className: 'alt' }, alt)),
       bekliyor ? o('span', { className: 'etiket eksik' }, 'Bekliyor') : tamam && g.testler.some(x => !x.sonuc) && o('span', { className: 'etiket eksik' }, 'Puan eksik')]);
@@ -5170,7 +5176,7 @@ function ozetCumlesi(p, acik, simdi, yer) {
     if (yer && !biten) {
       // Dakika burada yazmaz: bugünkü hedefi günün kartı söyler, ikisi farklı olabilir
       const { n: isler, kalan } = gunIsleri(yer.h, yer.i);
-      cumle = 'Sırada ' + (yer.h === simdi ? '' : yer.h.sira + '. haftadan ') + 'Gün ' + (yer.i + 1) + ' var, ' + (kalan < isler && kalan ? kalan + ' iş kaldı.' : isler + ' iş.');
+      cumle = 'Sırada ' + (yer.h === simdi ? '' : yer.h.sira + '. haftadan ') + 'Gün ' + (yer.i + 1) + ' var, ' + (isler && !kalan ? 'tüm işler işaretli. Günü onaylayın.' : kalan < isler || yer.h.gunler[yer.i].durum === 'tamamlayamadım' ? kalan + ' iş kaldı.' : isler + ' iş.');
     } else cumle = n === simdi.gunler.length ? simdi.sira + '. haftanın günleri tamam.' : simdi.sira + '. haftada ' + n + ' gün tamam.';
     if (eksik) cumle += ' Bu hafta ' + eksik + ' gönderim kaldı.';
   }
